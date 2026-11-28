@@ -72,7 +72,5 @@ internal sealed class CapitalConfiguration : IEntityTypeConfiguration<Capital>
             .WithOne(t => t.SourceCapital)
             .HasForeignKey(t => t.SourceCapitalId)
             .OnDelete(DeleteBehavior.Restrict);
-
-        builder.HasData(Seeder.Parse<Capital>(SeederConstants.Capitals));
     }
 }

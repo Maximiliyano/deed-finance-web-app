@@ -15,14 +15,14 @@
   },
   {
     "id": 3,
-    "name": "Rent",
+    "name": "Housing",
     "type": 1,
     "createdAt": "2025-09-02T12:00:00Z",
     "createdBy": "System"
   },
   {
     "id": 4,
-    "name": "Transportation",
+    "name": "Car",
     "type": 1,
     "createdAt": "2025-09-02T12:00:00Z",
     "createdBy": "System"
@@ -57,55 +57,48 @@
   },
   {
     "id": 9,
-    "name": "Subscriptions",
-    "type": 1,
-    "createdAt": "2025-09-02T12:00:00Z",
-    "createdBy": "System"
-  },
-  {
-    "id": 10,
     "name": "Travel",
     "type": 1,
     "createdAt": "2025-09-02T12:00:00Z",
     "createdBy": "System"
   },
   {
-    "id": 11,
+    "id": 10,
     "name": "Gifts",
+    "type": 1,
+    "createdAt": "2025-09-02T12:00:00Z",
+    "createdBy": "System"
+  },
+  {
+    "id": 11,
+    "name": "Donate",
     "type": 1,
     "createdAt": "2025-09-02T12:00:00Z",
     "createdBy": "System"
   },
   {
     "id": 12,
-    "name": "Donations",
-    "type": 1,
-    "createdAt": "2025-09-02T12:00:00Z",
-    "createdBy": "System"
-  },
-  {
-    "id": 13,
     "name": "Salary",
     "type": 2,
     "createdAt": "2025-09-02T12:00:00Z",
     "createdBy": "System"
   },
   {
-    "id": 14,
+    "id": 13,
     "name": "Gifts",
     "type": 2,
     "createdAt": "2025-09-02T12:00:00Z",
     "createdBy": "System"
   },
   {
-    "id": 15,
-    "name": "Grants",
+    "id": 14,
+    "name": "Cashback",
     "type": 2,
     "createdAt": "2025-09-02T12:00:00Z",
     "createdBy": "System"
   },
   {
-    "id": 16,
+    "id": 15,
     "name": "Sales",
     "type": 2,
     "createdAt": "2025-09-02T12:00:00Z",
