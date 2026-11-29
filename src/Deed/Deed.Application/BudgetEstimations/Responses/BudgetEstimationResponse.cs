@@ -9,5 +9,6 @@ public sealed record BudgetEstimationResponse(
     string? CapitalName,
     decimal CapitalBalance,
     int OrderIndex,
-    bool IsCompleted
+    bool IsCompleted,
+    DateTimeOffset PlannedFor
 );

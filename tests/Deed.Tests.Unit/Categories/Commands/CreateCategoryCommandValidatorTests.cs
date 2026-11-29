@@ -19,13 +19,58 @@ public sealed class CreateCategoryCommandValidatorTests
     }
 
     private static CreateCategoryCommand ValidCommand => new(
-        "Food", CategoryType.Expenses, 0m, TimePeriodType.None);
+        "Food", CategoryType.Expenses);
 
     [Fact]
     public async Task Validate_ValidCommand_PassesValidation()
     {
         var result = await _validator.TestValidateAsync(ValidCommand);
         result.ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Theory]
+    [InlineData("fa-cart-shopping")]
+    [InlineData(" fa-house ")]
+    [InlineData("")]
+    [InlineData(null)]
+    public async Task Validate_ValidOrEmptyIcon_PassesValidation(string? icon)
+    {
+        var result = await _validator.TestValidateAsync(ValidCommand with { Icon = icon });
+        result.ShouldNotHaveValidationErrorFor(c => c.Icon);
+    }
+
+    [Theory]
+    [InlineData("#ef4444")]
+    [InlineData(" #A855F7 ")]
+    [InlineData("")]
+    [InlineData(null)]
+    public async Task Validate_ValidOrEmptyColor_PassesValidation(string? color)
+    {
+        var result = await _validator.TestValidateAsync(ValidCommand with { Color = color });
+        result.ShouldNotHaveValidationErrorFor(c => c.Color);
+    }
+
+    [Theory]
+    [InlineData("red")]
+    [InlineData("#fff")]
+    [InlineData("#ggggggg")]
+    [InlineData("ef4444")]
+    [InlineData("#ef4444ff")]
+    public async Task Validate_InvalidColor_FailsValidation(string color)
+    {
+        var result = await _validator.TestValidateAsync(ValidCommand with { Color = color });
+        result.ShouldHaveValidationErrorFor(c => c.Color);
+    }
+
+    [Theory]
+    [InlineData("cart")]
+    [InlineData("fa-Cart")]
+    [InlineData("fa-<script>")]
+    [InlineData("fa-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
+    public async Task Validate_InvalidIcon_FailsValidation(string icon)
+    {
+        var result = await _validator.TestValidateAsync(ValidCommand with { Icon = icon });
+        result.ShouldHaveValidationErrorFor(c => c.Icon);
     }
 
     [Theory]
@@ -63,18 +108,20 @@ public sealed class CreateCategoryCommandValidatorTests
     }
 
     [Fact]
-    public async Task Validate_NegativePlannedAmount_FailsValidation()
+    public async Task Validate_NegativeMonthlyLimit_FailsValidation()
     {
-        var command = ValidCommand with { PlannedPeriodAmount = -1m };
+        var command = ValidCommand with { MonthlyLimit = -1m };
         var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.PlannedPeriodAmount);
+        result.ShouldHaveValidationErrorFor(c => c.MonthlyLimit);
     }
 
-    [Fact]
-    public async Task Validate_ZeroPlannedAmount_PassesValidation()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1500.75)]
+    public async Task Validate_NonNegativeMonthlyLimit_PassesValidation(double limit)
     {
-        var command = ValidCommand with { PlannedPeriodAmount = 0m };
+        var command = ValidCommand with { MonthlyLimit = (decimal)limit };
         var result = await _validator.TestValidateAsync(command);
-        result.ShouldNotHaveValidationErrorFor(c => c.PlannedPeriodAmount);
+        result.ShouldNotHaveValidationErrorFor(c => c.MonthlyLimit);
     }
 }

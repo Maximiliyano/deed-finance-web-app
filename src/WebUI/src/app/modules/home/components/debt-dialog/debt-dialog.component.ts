@@ -7,6 +7,7 @@ import { NumericInputDirective } from '../../../../shared/directives/numeric-inp
 import { DIALOG_DATA } from '../../../../shared/components/dialogs/models/dialog-consts';
 import { Debt } from '../../models/debt.model';
 import { CapitalResponse } from '../../../capital/models/capital-response';
+import { toDateInput } from '../../../../shared/utils/date.util';
 import { DebtForm } from '../../models/debt-form';
 import { CURRENCIES, CURRENCY_DEFAULT } from '../../../../core/types/currency-type';
 
@@ -21,8 +22,6 @@ type Party = 'source' | 'recipient';
 
 const DEFAULT_ME = 'Me';
 
-const pad = (value: number): string => String(value).padStart(2, '0');
-const toDateInput = (date: Date): string => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 const daysFromToday = (days: number): string => {
   const today = new Date();
 
@@ -79,7 +78,9 @@ export class DebtDialogComponent implements OnInit {
       payFromCapitalId: [d?.capitalId ?? null]
     });
 
-    this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.samePerson.set(this.isSamePerson()));
+    this.form.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.samePerson.set(this.isSamePerson()));
     this.samePerson.set(this.isSamePerson());
   }
 
@@ -152,7 +153,9 @@ export class DebtDialogComponent implements OnInit {
   }
 
   private normalized(party: Party): string {
-    return String(this.form.get(party)?.value ?? '').trim().toLowerCase();
+    return String(this.form.get(party)?.value ?? '')
+      .trim()
+      .toLowerCase();
   }
 
   private isSamePerson(): boolean {

@@ -1,0 +1,46 @@
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <div class="dialog-header">
+    <h2 class="dialog-title">Add funds to "{{ goal.title }}"</h2>
+  </div>
+
+  <div class="dialog-body">
+    <div class="form-group">
+      <label for="capitalId" class="form-label">From capital</label>
+      <select id="capitalId" class="input" formControlName="capitalId">
+        <option [ngValue]="null" disabled>Select capital</option>
+        @for (cap of capitals; track cap.id) {
+          <option [ngValue]="cap.id">{{ cap.name }} — {{ cap.balance | number: '1.2-2' }} {{ cap.currency }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="amount" class="form-label">Take ({{ selectedCapital?.currency ?? '...' }})</label>
+      <input id="amount" appNumeric class="input" formControlName="amount" placeholder="0.00" />
+      @if (selectedCapital) {
+        <span class="form-hint"
+          >Available: {{ selectedCapital.balance | number: '1.2-2' }} {{ selectedCapital.currency }}</span
+        >
+      }
+    </div>
+
+    <div class="form-group">
+      <label for="goalAmount" class="form-label">Add to goal ({{ goal.currency }})</label>
+      <input id="goalAmount" appNumeric class="input" formControlName="goalAmount" placeholder="0.00" />
+      <span class="form-hint">
+        Still needed: {{ remaining | number: '1.2-2' }} {{ goal.currency }}
+        @if (isCrossCurrency) {
+          · Calculated from the exchange rate, edit if needed
+          @if (rateHint; as hint) {
+            · {{ hint }}
+          }
+        }
+      </span>
+    </div>
+  </div>
+
+  <div class="dialog-footer">
+    <button type="button" class="btn btn-secondary btn-sm" (click)="cancel()">Cancel</button>
+    <button type="submit" class="btn btn-primary btn-sm" [disabled]="form.invalid">Add funds</button>
+  </div>
+</form>

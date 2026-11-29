@@ -7,11 +7,11 @@ public sealed class Transfer
 
     public decimal DestinationAmount { get; set; }
 
-    public required int SourceCapitalId { get; init; }
+    public required int SourceCapitalId { get; set; }
 
     public Capital? SourceCapital { get; init; }
 
-    public required int DestinationCapitalId { get; init; }
+    public required int DestinationCapitalId { get; set; }
 
     public Capital? DestinationCapital { get; init; }
 

@@ -2,9 +2,9 @@ import { Component, Input } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 
 @Component({
-    selector: 'app-form-error',
-    templateUrl: './form-error.component.html',
-    standalone: true
+  selector: 'app-form-error',
+  templateUrl: './form-error.component.html',
+  standalone: true
 })
 export class FormErrorComponent {
   @Input({ required: true }) form: FormGroup;

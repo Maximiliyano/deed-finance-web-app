@@ -62,6 +62,51 @@ public sealed class PrivatAutoclientServiceTests
     }
 
     [Fact]
+    public async Task GetTransactionsAsync_RowsOfOtherAccounts_AreIgnored()
+    {
+        // Arrange
+        var service = CreateService((_, _) => Task.FromResult(Json("""
+            {
+              "exist_next_page": false,
+              "transactions": [
+                { "ID": "own", "SUM": "1", "CCY": "UAH", "TRANTYPE": "D", "AUT_MY_ACC": "UA213223130000026007233566001" },
+                { "ID": "own-lower", "SUM": "2", "CCY": "UAH", "TRANTYPE": "D", "AUT_MY_ACC": "ua213223130000026007233566001" },
+                { "ID": "foreign", "SUM": "3", "CCY": "USD", "TRANTYPE": "D", "AUT_MY_ACC": "UA213223130000026007233566002" },
+                { "ID": "unknown", "SUM": "4", "CCY": "UAH", "TRANTYPE": "C" }
+              ]
+            }
+            """)));
+
+        // Act
+        var result = await service.GetTransactionsAsync("t", Iban, From, To, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Select(t => t.ExternalId).Should().Equal("own", "own-lower", "unknown");
+    }
+
+    [Fact]
+    public async Task GetTransactionsAsync_NoIban_KeepsRowsOfEveryAccount()
+    {
+        // Arrange
+        var service = CreateService((_, _) => Task.FromResult(Json("""
+            {
+              "exist_next_page": false,
+              "transactions": [
+                { "ID": "a", "SUM": "1", "CCY": "UAH", "TRANTYPE": "D", "AUT_MY_ACC": "UA213223130000026007233566001" },
+                { "ID": "b", "SUM": "2", "CCY": "USD", "TRANTYPE": "D", "AUT_MY_ACC": "UA213223130000026007233566002" }
+              ]
+            }
+            """)));
+
+        // Act
+        var result = await service.GetTransactionsAsync("t", string.Empty, From, To, CancellationToken.None);
+
+        // Assert
+        result.Value.Select(t => t.ExternalId).Should().Equal("a", "b");
+    }
+
+    [Fact]
     public async Task GetTransactionsAsync_NoIban_RequestsAllAccounts()
     {
         // Arrange

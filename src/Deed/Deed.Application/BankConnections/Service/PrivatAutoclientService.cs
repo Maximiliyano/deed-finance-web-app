@@ -19,6 +19,8 @@ public sealed class PrivatAutoclientService(
     static PrivatAutoclientService() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
     private const string UserAgent = "DeedFinance/1.0";
+    private const int IbanLength = 29;
+    private const int AccountTailLength = 4;
 
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
 
@@ -77,7 +79,19 @@ public sealed class PrivatAutoclientService(
 
                 if (root.TryGetProperty("transactions", out var items) && items.ValueKind == JsonValueKind.Array)
                 {
-                    transactions.AddRange(items.EnumerateArray().Select(Map).OfType<BankTransaction>());
+                    var rows = items.EnumerateArray().ToList();
+                    var own = rows.Where(row => BelongsTo(row, account)).ToList();
+
+                    if (own.Count < rows.Count)
+                    {
+                        Log.Warning(
+                            "Autoclient returned {Foreign} of {Total} transactions of other accounts for {Account}, ignoring them",
+                            rows.Count - own.Count,
+                            rows.Count,
+                            account.Length > AccountTailLength ? account[^AccountTailLength..] : account);
+                    }
+
+                    transactions.AddRange(own.Select(Map).OfType<BankTransaction>());
                 }
 
                 followId = root.TryGetProperty("exist_next_page", out var more) && more.ValueKind == JsonValueKind.True
@@ -144,7 +158,14 @@ public sealed class PrivatAutoclientService(
                 {
                     foreach (var account in items.EnumerateArray().Select(MapAccount).OfType<PrivatAccount>())
                     {
-                        accounts.TryAdd(account.Iban, account);
+                        if (!accounts.TryAdd(account.Iban, account) && accounts[account.Iban].Currency != account.Currency)
+                        {
+                            Log.Warning(
+                                "Autoclient returned account {Account} in several currencies, keeping {Kept} and ignoring {Ignored}",
+                                account.Iban[^4..],
+                                accounts[account.Iban].Currency,
+                                account.Currency);
+                        }
                     }
                 }
 
@@ -274,6 +295,21 @@ public sealed class PrivatAutoclientService(
             return Encoding.GetEncoding(1251).GetString(bytes);
         }
     }
+
+    private static bool BelongsTo(JsonElement item, string account)
+    {
+        var own = ReadString(item, "AUT_MY_ACC");
+
+        if (string.IsNullOrEmpty(account) || own is null || !LooksLikeIban(own) || !LooksLikeIban(account))
+        {
+            return true;
+        }
+
+        return string.Equals(own, account, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool LooksLikeIban(string value)
+        => value.Length == IbanLength && value.StartsWith("UA", StringComparison.OrdinalIgnoreCase);
 
     private static BankTransaction? Map(JsonElement item)
     {

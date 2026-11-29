@@ -32,6 +32,11 @@
     </div>
 
     <div class="form-group">
+      <label for="plannedFor" class="form-label">Planned date</label>
+      <input id="plannedFor" type="date" class="input" formControlName="plannedFor" />
+    </div>
+
+    <div class="form-group">
       <label for="capitalId" class="form-label">Capital (optional)</label>
       <select id="capitalId" class="input" formControlName="capitalId">
         <option value="">None</option>
@@ -51,15 +56,15 @@
     @if (selectedCapital) {
       <div class="stat-tile">
         <div class="est-summary-row">
-          <span class="stat-label">Total spent</span>
-          <span class="est-summary-val text-danger"
-            >{{ totalSpent | number: '1.2-2' }} {{ selectedCapital.currency }}</span
+          <span class="stat-label">Capital balance</span>
+          <span class="est-summary-val"
+            >{{ selectedCapital.balance | number: '1.2-2' }} {{ selectedCapital.currency }}</span
           >
         </div>
         <div class="est-summary-row">
-          <span class="stat-label">Remains</span>
+          <span class="stat-label">Left after this estimation</span>
           <span class="est-summary-val" [class.text-success]="remains >= 0" [class.text-danger]="remains < 0">
-            {{ remains | number: '1.2-2' }} {{ form.get('budgetCurrency')?.value }}
+            {{ remains | number: '1.2-2' }} {{ selectedCapital.currency }}
           </span>
         </div>
       </div>

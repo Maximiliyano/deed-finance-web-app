@@ -27,6 +27,12 @@
     color: var(--text-muted);
   }
 
+  .txn-rate {
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+  }
+
   .txn-date {
     flex-shrink: 0;
     color: var(--text-light);

@@ -43,8 +43,9 @@ internal sealed class GetExpensesByCategoryHandler(
                     category?.Name ?? "Undefined",
                     categorySum,
                     percentage,
-                    category?.PlannedPeriodAmount ?? 0m,
-                    category?.Period.ToString() ?? nameof(TimePeriodType.None),
+                    category?.MonthlyLimit ?? 0m,
+                    category?.Icon,
+                    category?.Color,
                     g.ToResponses()
                 );
 

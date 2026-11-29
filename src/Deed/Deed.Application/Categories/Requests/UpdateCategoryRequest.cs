@@ -6,6 +6,7 @@ public sealed record UpdateCategoryRequest(
     int Id,
     string? Name,
     CategoryType? Type,
-    decimal? PeriodAmount,
-    TimePeriodType? PeriodType
+    decimal? MonthlyLimit = null,
+    string? Icon = null,
+    string? Color = null
 );

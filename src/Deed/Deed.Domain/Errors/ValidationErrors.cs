@@ -39,6 +39,12 @@ public static class ValidationErrors
 
         public static Error AlreadyExists
             => Error.Conflict(nameof(AlreadyExists), "The category was already exists.");
+
+        public static Error InvalidIcon
+            => Error.BadRequest(nameof(InvalidIcon), "The category icon is invalid.");
+
+        public static Error InvalidColor
+            => Error.BadRequest(nameof(InvalidColor), "The category color is invalid.");
     }
 
     public static class General
@@ -57,5 +63,11 @@ public static class ValidationErrors
 
         public static Error InvalidTheme
             => Error.BadRequest(nameof(InvalidTheme), "The theme is invalid.");
+
+        public static Error InvalidTimeZone
+            => Error.BadRequest(nameof(InvalidTimeZone), "The time zone is not recognised.");
+
+        public static Error InvalidCronExpression
+            => Error.BadRequest(nameof(InvalidCronExpression), "The schedule is not a valid cron expression, or it fires more often than once an hour.");
     }
 }

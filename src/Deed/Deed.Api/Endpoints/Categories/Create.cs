@@ -14,8 +14,9 @@ internal sealed class Create : IEndpoint
                 .Send(new CreateCategoryCommand(
                     request.Name,
                     request.Type,
-                    request.PlannedPeriodAmount,
-                    request.Period), ct))
+                    request.MonthlyLimit,
+                    request.Icon,
+                    request.Color), ct))
                 .Process())
             .RequireAuthorization()
             .WithTags(nameof(Categories));

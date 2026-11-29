@@ -2,7 +2,58 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { DIALOG_DATA } from '../../../../shared/components/dialogs/models/dialog-consts';
 import { DialogRef } from '../../../../shared/components/dialogs/models/dialog-ref';
 
-export type QuickAction = 'expense' | 'income' | 'transfer';
+export type QuickAction = 'expense' | 'income' | 'transfer' | 'capital' | 'debt' | 'goal';
+
+export interface QuickActionItem {
+  id: QuickAction;
+  title: string;
+  hint: string;
+  icon: string;
+  color: string;
+  requiresAuth?: boolean;
+}
+
+export const QUICK_ACTIONS: QuickActionItem[] = [
+  {
+    id: 'expense',
+    title: 'Expense',
+    hint: 'Money you spent',
+    icon: 'fa-arrow-trend-down',
+    color: 'var(--danger-text)'
+  },
+  {
+    id: 'income',
+    title: 'Income',
+    hint: 'Money you received',
+    icon: 'fa-arrow-trend-up',
+    color: 'var(--success-text)'
+  },
+  {
+    id: 'transfer',
+    title: 'Transfer',
+    hint: 'Move money between capitals',
+    icon: 'fa-right-left',
+    color: 'var(--primary)',
+    requiresAuth: true
+  },
+  { id: 'capital', title: 'Capital', hint: 'A new account or wallet', icon: 'fa-wallet', color: 'var(--primary)' },
+  {
+    id: 'debt',
+    title: 'Debt',
+    hint: 'Money you lent or borrowed',
+    icon: 'fa-handshake',
+    color: 'var(--primary)',
+    requiresAuth: true
+  },
+  {
+    id: 'goal',
+    title: 'Goal',
+    hint: 'Something you are saving for',
+    icon: 'fa-bullseye',
+    color: 'var(--primary)',
+    requiresAuth: true
+  }
+];
 
 @Component({
   selector: 'app-quick-action-sheet',
@@ -13,26 +64,12 @@ export type QuickAction = 'expense' | 'income' | 'transfer';
       <h2 class="dialog-title">Add</h2>
     </div>
     <div class="sheet-actions">
-      <button type="button" class="sheet-action sheet-action--expense" (click)="pick('expense')">
-        <i class="fas fa-arrow-trend-down"></i>
-        <span class="sheet-action-text">
-          <strong>Expense</strong>
-          <small>Money you spent</small>
-        </span>
-      </button>
-      <button type="button" class="sheet-action sheet-action--income" (click)="pick('income')">
-        <i class="fas fa-arrow-trend-up"></i>
-        <span class="sheet-action-text">
-          <strong>Income</strong>
-          <small>Money you received</small>
-        </span>
-      </button>
-      @if (data.canTransfer) {
-        <button type="button" class="sheet-action sheet-action--transfer" (click)="pick('transfer')">
-          <i class="fas fa-right-left"></i>
+      @for (item of actions; track item.id) {
+        <button type="button" class="sheet-action" [style.--action]="item.color" (click)="pick(item.id)">
+          <i class="fas" [class]="item.icon"></i>
           <span class="sheet-action-text">
-            <strong>Transfer</strong>
-            <small>Move money between capitals</small>
+            <strong>{{ item.title }}</strong>
+            <small>{{ item.hint }}</small>
           </span>
         </button>
       }
@@ -91,22 +128,11 @@ export type QuickAction = 'expense' | 'income' | 'transfer';
         color: var(--text-muted);
       }
     }
-
-    .sheet-action--expense {
-      --action: var(--danger-text);
-    }
-
-    .sheet-action--income {
-      --action: var(--success-text);
-    }
-
-    .sheet-action--transfer {
-      --action: var(--primary);
-    }
   `
 })
 export class QuickActionSheetComponent {
-  protected readonly data = inject<{ canTransfer: boolean }>(DIALOG_DATA);
+  private readonly data = inject<{ isAnonymous: boolean }>(DIALOG_DATA);
+  protected readonly actions = QUICK_ACTIONS.filter(item => !item.requiresAuth || !this.data.isAnonymous);
   private readonly dialogRef = inject<DialogRef<QuickAction | null>>(DialogRef);
 
   protected pick(action: QuickAction): void {

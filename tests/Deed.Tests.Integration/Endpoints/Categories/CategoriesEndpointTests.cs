@@ -12,9 +12,7 @@ public sealed class CategoriesEndpointTests(DeedApiFactory factory) : Integratio
         HttpResponseMessage response = await Client.PostAsJsonAsync("/api/categories", new
         {
             name = $"Cat_{Guid.NewGuid().ToString("N")[..8]}",
-            type,
-            plannedPeriodAmount = 0m,
-            period = 0
+            type
         });
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<int>();

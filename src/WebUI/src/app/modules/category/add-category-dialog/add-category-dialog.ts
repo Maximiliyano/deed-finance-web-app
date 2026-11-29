@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
 import { CategoryType } from '../../../core/types/category-type';
-import { PerPeriodType } from '../../../core/types/per-period-type';
 import { enumToOptions } from '../../../core/utils/enum';
 import { DIALOG_DATA } from '../../../shared/components/dialogs/models/dialog-consts';
 import { DialogRef } from '../../../shared/components/dialogs/models/dialog-ref';
@@ -24,7 +23,6 @@ export class AddCategoryDialog implements OnInit {
   form: FormGroup;
   fields: FormField[] = [];
 
-  private periodTypeOptions = enumToOptions(PerPeriodType);
   private categoryTypeOptions = enumToOptions(CategoryType, {
     exclude: ['None', ...this.exclude]
   });
@@ -37,11 +35,16 @@ export class AddCategoryDialog implements OnInit {
   private initForm(): void {
     this.form = new FormGroup({
       Name: new FormControl('', [Validators.required, Validators.minLength(1), Validators.maxLength(32)]),
-      Type: new FormControl({ value: this.categoryTypeOptions[0]?.value ?? CategoryType.Expenses, disabled: this.categoryTypeOptions.length < 2 }, [
-        Validators.required
-      ]),
-      PeriodAmount: new FormControl(0, [Validators.min(0)]),
-      PeriodType: new FormControl(PerPeriodType.None)
+      Type: new FormControl(
+        {
+          value: this.categoryTypeOptions[0]?.value ?? CategoryType.Expenses,
+          disabled: this.categoryTypeOptions.length < 2
+        },
+        [Validators.required]
+      ),
+      MonthlyLimit: new FormControl(0, [Validators.min(0)]),
+      Icon: new FormControl<string | null>(null),
+      Color: new FormControl<string | null>(null)
     });
   }
 
@@ -63,19 +66,22 @@ export class AddCategoryDialog implements OnInit {
         }
       },
       {
-        label: 'Planned amount',
-        controlName: 'PeriodAmount',
+        label: 'Monthly limit',
+        controlName: 'MonthlyLimit',
         input: {
           type: 'number',
-          placeholder: 'Please type period amount...'
+          placeholder: '0 means no limit'
         }
       },
       {
-        label: 'Period of amount',
-        controlName: 'PeriodType',
-        select: {
-          options: this.periodTypeOptions
-        }
+        label: 'Icon',
+        controlName: 'Icon',
+        iconPicker: true
+      },
+      {
+        label: 'Color',
+        controlName: 'Color',
+        colorPicker: true
       }
     ];
   }
@@ -91,9 +97,10 @@ export class AddCategoryDialog implements OnInit {
       id: -1,
       name: updated.Name,
       type: updated.Type,
-      periodAmount: updated.PeriodAmount,
-      periodType: updated.PeriodType,
-      isDeleted: false
+      monthlyLimit: Number(updated.MonthlyLimit) || 0,
+      isDeleted: false,
+      icon: updated.Icon,
+      color: updated.Color
     });
   }
 

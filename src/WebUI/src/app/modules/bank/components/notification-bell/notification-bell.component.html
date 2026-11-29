@@ -2,7 +2,7 @@
   <button
     type="button"
     class="btn btn-ghost btn-icon bell-btn"
-    [attr.aria-label]="unread() > 0 ? 'Bank notifications, ' + unread() + ' unread' : 'Bank notifications'"
+    [attr.aria-label]="unread() > 0 ? 'Notifications, ' + unread() + ' unread' : 'Notifications'"
     aria-haspopup="true"
     [attr.aria-expanded]="open()"
     (click)="toggle($event)"
@@ -14,10 +14,10 @@
   </button>
 
   @if (open()) {
-    <div class="bell-panel" role="dialog" aria-label="Bank activity" (click)="$event.stopPropagation()">
+    <div class="bell-panel" role="dialog" aria-label="Notifications" (click)="$event.stopPropagation()">
       <div class="bell-head">
-        <span class="bell-title">Bank activity</span>
-        @if (unread() > 0) {
+        <span class="bell-title">Notifications</span>
+        @if (bankUnread() > 0) {
           <button type="button" class="btn btn-ghost btn-sm" (click)="markAllRead()">Mark all read</button>
         }
       </div>
@@ -36,9 +36,9 @@
         }
       </div>
 
-      @if (items().length === 0) {
+      @if (items().length === 0 && goalItems().length === 0) {
         <div class="empty-state compact">
-          <p class="empty-title">No bank activity yet</p>
+          <p class="empty-title">No notifications yet</p>
           <p class="empty-hint">
             {{
               connected()
@@ -49,6 +49,34 @@
         </div>
       } @else {
         <ul class="bell-list">
+          @for (goal of goalItems(); track goal.id) {
+            <li>
+              <div class="bell-item unread bell-goal">
+                <span class="bell-icon in"><i class="fas fa-bullseye"></i></span>
+                <span class="bell-body">
+                  <span class="bell-line">
+                    <span class="bell-name">Goal reached: {{ goal.title }}</span>
+                  </span>
+                  <span class="bell-tag"
+                    >{{ goal.currentAmount | currencySymbol: goal.currency }} of
+                    {{ goal.targetAmount | currencySymbol: goal.currency }}</span
+                  >
+                  <span class="bell-meta bell-wrap">You have reached this goal. Mark it as completed?</span>
+                  <span class="bell-actions">
+                    <button
+                      type="button"
+                      class="btn btn-success btn-sm"
+                      [disabled]="completing().has(goal.id)"
+                      (click)="completeGoal(goal)"
+                    >
+                      <i class="fas fa-check"></i> Mark completed
+                    </button>
+                    <button type="button" class="btn btn-ghost btn-sm" (click)="dismissGoal(goal)">Not now</button>
+                  </span>
+                </span>
+              </div>
+            </li>
+          }
           @for (item of items(); track item.id) {
             <li>
               <button type="button" class="bell-item" [class.unread]="!item.isRead" (click)="read(item)">

@@ -60,6 +60,14 @@
           </select>
         }
 
+        @if (field.colorPicker) {
+          <app-color-picker [formControlName]="field.controlName" />
+        }
+
+        @if (field.iconPicker) {
+          <app-icon-picker [formControlName]="field.controlName" />
+        }
+
         @if (field.dateTimePicker) {
           <app-date-picker
             [formControlName]="field.controlName"

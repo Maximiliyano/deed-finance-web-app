@@ -51,13 +51,16 @@ export class MobileDockComponent implements OnInit {
 
   protected openSheet(): void {
     const ref = this.dialogService.open(QuickActionSheetComponent, {
-      data: { canTransfer: !this.store.isAnonymous() }
+      data: { isAnonymous: this.store.isAnonymous() }
     });
 
     ref.afterClosed$.subscribe((action: QuickAction | null) => {
       if (action === 'expense') void this.quickAdd.addTransaction('expense');
       else if (action === 'income') void this.quickAdd.addTransaction('income');
       else if (action === 'transfer') void this.quickAdd.transfer();
+      else if (action === 'capital') this.quickAdd.addCapital();
+      else if (action === 'debt') void this.quickAdd.addDebt();
+      else if (action === 'goal') this.quickAdd.addGoal();
     });
   }
 

@@ -20,7 +20,10 @@ internal sealed class Upsert : IEndpoint
                 request.DebtReminderCron,
                 request.EmailNotificationsEnabled,
                 request.BankAlertsEmailEnabled,
-                request.Theme), ct))
+                request.Theme,
+                request.UtilityBillReminderEnabled,
+                request.UtilityBillReminderCron,
+                request.TimeZoneId), ct))
                 .Process(ResultType.NoContent))
             .AllowAnonymous()
             .WithTags(nameof(UserSettings));

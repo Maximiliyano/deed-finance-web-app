@@ -1,4 +1,5 @@
 using Deed.Application.Reminders;
+using Deed.Application.UserSettings;
 using Deed.Domain.Entities;
 using Deed.Domain.Repositories;
 using Quartz;
@@ -21,10 +22,13 @@ public sealed class ReminderDigestJob(
 
         var allSettings = await userSettingsRepository.GetAllWithRemindersEnabledAsync(context.CancellationToken).ConfigureAwait(false);
 
+        Log.Information("Reminder check {Start:u} - {End:u}: {Count} user(s) with a reminder enabled", windowStart, now, allSettings.Count);
+
         foreach (var settings in allSettings)
         {
-            if (!settings.EmailNotificationsEnabled || string.IsNullOrWhiteSpace(settings.Email))
+            if (string.IsNullOrWhiteSpace(settings.Email))
             {
+                Log.Information("Reminders skipped for user {User}: no e-mail address is saved in the settings", settings.CreatedBy);
                 continue;
             }
 
@@ -37,7 +41,16 @@ public sealed class ReminderDigestJob(
 
             try
             {
-                await digestService.SendAsync(settings, request, now, context.CancellationToken).ConfigureAwait(false);
+                var sent = await digestService.SendAsync(settings, request, now, context.CancellationToken).ConfigureAwait(false);
+
+                Log.Information(
+                    "Reminder digest for user {User}: {Outcome} (balance {Balance}, debts {Debts}, utility bills {UtilityBills}, activity {Activity})",
+                    settings.CreatedBy,
+                    sent ? "sent" : "nothing to send",
+                    request.IncludeBalance,
+                    request.IncludeDebts,
+                    request.IncludeUtilityBills,
+                    request.ActivitySince is not null);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -50,18 +63,25 @@ public sealed class ReminderDigestJob(
 
     private static ReminderDigestRequest? BuildRequest(UserSettings settings, DateTimeOffset windowStart, DateTimeOffset now)
     {
-        var includeBalance = settings.BalanceReminderEnabled
-            && CronHelper.HasFiredInWindow(settings.BalanceReminderCron, windowStart, now);
+        var zone = UserTimeZone.Resolve(settings.TimeZoneId);
 
-        var includeDebts = settings.DebtReminderEnabled
-            && CronHelper.HasFiredInWindow(settings.DebtReminderCron, windowStart, now);
+        var summaryEnabled = settings.EmailNotificationsEnabled;
 
-        var activitySince = settings.ExpenseReminderEnabled
-            ? CronHelper.GetPeriodStart(settings.ExpenseReminderCron, windowStart, now)
+        var includeBalance = summaryEnabled && settings.BalanceReminderEnabled
+            && CronHelper.HasFiredInWindow(settings.BalanceReminderCron, windowStart, now, zone);
+
+        var includeDebts = summaryEnabled && settings.DebtReminderEnabled
+            && CronHelper.HasFiredInWindow(settings.DebtReminderCron, windowStart, now, zone);
+
+        var includeUtilityBills = settings.UtilityBillReminderEnabled
+            && CronHelper.HasFiredInWindow(settings.UtilityBillReminderCron, windowStart, now, zone);
+
+        var activitySince = summaryEnabled && settings.ExpenseReminderEnabled
+            ? CronHelper.GetPeriodStart(settings.ExpenseReminderCron, windowStart, now, zone)
             : null;
 
-        return includeBalance || includeDebts || activitySince is not null
-            ? new ReminderDigestRequest(includeBalance, includeDebts, activitySince)
+        return includeBalance || includeDebts || includeUtilityBills || activitySince is not null
+            ? new ReminderDigestRequest(includeBalance, includeDebts, activitySince, includeUtilityBills)
             : null;
     }
 }

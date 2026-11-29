@@ -48,6 +48,38 @@ public sealed class CreateBudgetEstimationCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_WhenPlannedForIsGiven_StoresIt()
+    {
+        // Arrange
+        var plannedFor = new DateTimeOffset(2026, 12, 15, 0, 0, 0, TimeSpan.Zero);
+        var command = new CreateBudgetEstimationCommand(
+            "Gifts", 300m, nameof(CurrencyType.UAH), null, plannedFor);
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        _repositoryMock.Received(1).Create(Arg.Is<BudgetEstimation>(e => e.PlannedFor == plannedFor));
+    }
+
+    [Fact]
+    public async Task Handle_WhenPlannedForIsMissing_DefaultsToNow()
+    {
+        // Arrange
+        var before = DateTimeOffset.UtcNow;
+        var command = new CreateBudgetEstimationCommand(
+            "Rent", 1000m, nameof(CurrencyType.UAH), null);
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        _repositoryMock.Received(1).Create(Arg.Is<BudgetEstimation>(e => e.PlannedFor >= before));
+    }
+
+    [Fact]
     public async Task Handle_CreateEstimationWithoutCapital_ReturnsSuccess()
     {
         // Arrange

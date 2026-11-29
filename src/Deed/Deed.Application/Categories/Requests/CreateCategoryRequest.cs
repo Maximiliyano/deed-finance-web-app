@@ -5,5 +5,6 @@ namespace Deed.Application.Categories.Requests;
 public sealed record CreateCategoryRequest(
     string Name,
     CategoryType Type,
-    decimal PlannedPeriodAmount,
-    TimePeriodType Period);
+    decimal MonthlyLimit = 0m,
+    string? Icon = null,
+    string? Color = null);

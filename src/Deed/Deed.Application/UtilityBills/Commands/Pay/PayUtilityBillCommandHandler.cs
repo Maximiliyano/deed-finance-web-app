@@ -62,14 +62,20 @@ internal sealed class PayUtilityBillCommandHandler(
                 .GetLatestMeterReadingsAsync([bill.Id], from, to, cancellationToken)
                 .ConfigureAwait(false);
 
-            var previousReading = previousReadings.GetValueOrDefault(bill.Id);
+            var storedReading = previousReadings.GetValueOrDefault(bill.Id);
+            var previousReading = storedReading > 0 ? storedReading : command.PreviousMeterReading;
 
-            if (currentReading <= previousReading)
+            if (previousReading is not { } baseline)
+            {
+                return Result.Failure<int>(DomainErrors.UtilityBill.PreviousMeterReadingRequired);
+            }
+
+            if (currentReading <= baseline)
             {
                 return Result.Failure<int>(DomainErrors.UtilityBill.MeterReadingNotIncreasing);
             }
 
-            billAmount = Math.Round((currentReading - previousReading) * unitPrice, 2, MidpointRounding.AwayFromZero);
+            billAmount = Math.Round((currentReading - baseline) * unitPrice, 2, MidpointRounding.AwayFromZero);
             meterReading = currentReading;
         }
 

@@ -14,12 +14,16 @@ internal sealed class CreateBudgetEstimationCommandHandler(
     IUnitOfWork unitOfWork)
     : ICommandHandler<CreateBudgetEstimationCommand, int>
 {
+    private const int FarFutureYear = 3000;
+
+    private static readonly DateTime AllTimeEnd = new(FarFutureYear, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
     public async Task<Result<int>> Handle(CreateBudgetEstimationCommand command, CancellationToken cancellationToken)
     {
         if (!user.IsAuthenticated)
         {
             var count = await repository.CountAsync(
-                new BudgetEstimationsByUserSpecification(DateTime.UnixEpoch, DateTime.UtcNow, user.Id, false), cancellationToken).ConfigureAwait(false);
+                new BudgetEstimationsByUserSpecification(DateTime.UnixEpoch, AllTimeEnd, user.Id, false), cancellationToken).ConfigureAwait(false);
 
             if (count >= AuthConstants.EntityLimit)
             {

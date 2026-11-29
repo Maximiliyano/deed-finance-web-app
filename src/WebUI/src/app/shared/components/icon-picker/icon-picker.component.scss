@@ -1,0 +1,52 @@
+:host {
+  display: block;
+}
+
+.icon-trigger {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 2.5rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.icon-current {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--primary);
+
+  &.is-empty {
+    color: var(--text-muted);
+  }
+}
+
+.icon-label {
+  flex: 1;
+  font-size: var(--fs-sm);
+}
+
+.icon-chevron {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.icon-dropdown {
+  margin-top: var(--space-2);
+}

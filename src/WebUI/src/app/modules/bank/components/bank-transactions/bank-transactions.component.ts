@@ -20,7 +20,6 @@ import { PopupMessageService } from '../../../../shared/services/popup-message.s
 import {
   BankConnection,
   BankHistoryImportResponse,
-  BankImportStatus,
   BankNotification,
   BankProvider,
   BankTransactionsPage,
@@ -32,7 +31,6 @@ import { BANK_TYPE_ICONS, bankTypeLabel, formatMoney, hasClockTime } from '../..
 import { BankSummaryComponent } from '../bank-summary/bank-summary.component';
 import { CollapsibleComponent } from '../collapsible/collapsible.component';
 import { ImportHistoryDialogComponent } from '../import-history-dialog/import-history-dialog.component';
-import { ImportTransactionDialogComponent } from '../import-transaction-dialog/import-transaction-dialog.component';
 
 type TypeFilter = 'all' | Exclude<BankTransactionType, 'None'>;
 
@@ -110,7 +108,6 @@ export class BankTransactionsComponent implements OnInit {
   private readonly appliedSearch = signal('');
 
   protected readonly typeFilter = signal<TypeFilter>('all');
-  protected readonly reviewOnly = signal(false);
   protected readonly page = signal(1);
   protected readonly pageSize = signal(20);
   protected readonly data = signal<BankTransactionsPage | null>(null);
@@ -128,9 +125,7 @@ export class BankTransactionsComponent implements OnInit {
   protected readonly emptyHint = computed(() => {
     if (this.narrowed()) return 'Try another search or period.';
 
-    return this.reviewOnly()
-      ? 'Nothing is waiting for your review.'
-      : 'Nothing matches these filters yet. Use Import history to bring in earlier activity.';
+    return 'Nothing matches these filters yet. Use Import history to bring in earlier activity.';
   });
   protected readonly showAccount = computed(() => this.accountId() === null && this.accountOptions().length > 1);
 
@@ -211,7 +206,9 @@ export class BankTransactionsComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.reload());
 
-    this.searchInput$.pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef)).subscribe(term => this.applySearch(term));
+    this.searchInput$
+      .pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef))
+      .subscribe(term => this.applySearch(term));
 
     this.reload$
       .pipe(
@@ -222,7 +219,6 @@ export class BankTransactionsComponent implements OnInit {
               this.page(),
               this.pageSize(),
               this.typeParam(),
-              this.statusParam(),
               this.accountId(),
               this.provider(),
               this.currency(),
@@ -325,12 +321,6 @@ export class BankTransactionsComponent implements OnInit {
     this.reload();
   }
 
-  protected setReviewOnly(value: boolean): void {
-    this.reviewOnly.set(value);
-    this.page.set(1);
-    this.reload();
-  }
-
   protected setPageSize(value: string): void {
     this.pageSize.set(Number(value));
     this.page.set(1);
@@ -428,33 +418,6 @@ export class BankTransactionsComponent implements OnInit {
       });
   }
 
-  protected add(item: BankNotification): void {
-    const connection = this.connections().find(c => c.id === item.bankConnectionId);
-
-    this.dialogService
-      .open(ImportTransactionDialogComponent, { data: { notification: item, connection } })
-      .afterClosed$.pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((added: boolean) => {
-        if (added) {
-          this.goTo(this.page());
-        }
-      });
-  }
-
-  protected skip(item: BankNotification): void {
-    if (this.busy()) return;
-
-    this.busy.set(true);
-
-    this.transactions
-      .dismiss(item.id)
-      .pipe(
-        finalize(() => this.busy.set(false)),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe(() => this.goTo(this.page()));
-  }
-
   protected icon(item: BankNotification): string {
     return BANK_TYPE_ICONS[item.type];
   }
@@ -479,9 +442,5 @@ export class BankTransactionsComponent implements OnInit {
     const filter = this.typeFilter();
 
     return filter === 'all' ? null : filter;
-  }
-
-  private statusParam(): BankImportStatus | null {
-    return this.reviewOnly() ? 'Pending' : null;
   }
 }

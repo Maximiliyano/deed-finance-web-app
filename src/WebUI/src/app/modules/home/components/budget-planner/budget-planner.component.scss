@@ -172,6 +172,12 @@
   font-size: var(--fs-xs);
   color: var(--text-muted);
 }
+.bp-item-date {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
 .bp-item-pct {
   font-weight: 500;
 }

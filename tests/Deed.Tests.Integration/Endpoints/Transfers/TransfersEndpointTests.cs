@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
+using Deed.Application.Capitals.Requests;
+using Deed.Application.Capitals.Responses;
 using Deed.Tests.Integration.Infrastructure;
 using FluentAssertions;
 
@@ -43,6 +45,41 @@ public sealed class TransfersEndpointTests(DeedApiFactory factory) : Integration
         int id = await CreateTransferAsync();
 
         id.Should().BeGreaterThan(0);
+    }
+
+    private async Task<int> CreateCapitalAsync(string currency, decimal balance)
+    {
+        CreateCapitalRequest request = new($"{currency}_{Guid.NewGuid().ToString("N")[..8]}", balance, currency, true, false);
+        HttpResponseMessage response = await Client.PostAsJsonAsync("/api/capitals", request);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<int>();
+    }
+
+    [Fact]
+    public async Task CrossCurrencyTransfer_CapitalTotalsUseEachSidesOwnAmount()
+    {
+        // Arrange
+        int eurId = await CreateCapitalAsync("EUR", 1000m);
+        int czkId = await CreateCapitalAsync("CZK", 0m);
+
+        // Act
+        HttpResponseMessage transfer = await Client.PostAsJsonAsync("/api/transfers", new
+        {
+            sourceCapitalId = eurId,
+            destinationCapitalId = czkId,
+            amount = 400m,
+            destinationAmount = 9770m
+        });
+        transfer.EnsureSuccessStatusCode();
+
+        // Assert
+        CapitalResponse? eur = await Client.GetFromJsonAsync<CapitalResponse>($"/api/capitals/{eurId}");
+        CapitalResponse? czk = await Client.GetFromJsonAsync<CapitalResponse>($"/api/capitals/{czkId}");
+
+        eur!.TotalTransferOut.Should().Be(400m);
+        eur.TotalTransferIn.Should().Be(0m);
+        czk!.TotalTransferIn.Should().Be(9770m);
+        czk.TotalTransferOut.Should().Be(0m);
     }
 
     [Fact]

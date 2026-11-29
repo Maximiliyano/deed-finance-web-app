@@ -1,0 +1,20 @@
+<button
+  type="button"
+  class="icon-trigger"
+  [disabled]="disabled"
+  [attr.aria-expanded]="compact ? null : open()"
+  aria-label="Choose category icon"
+  (click)="toggle()"
+>
+  <span class="icon-current" [class.is-empty]="!value">
+    <i class="fas" [class]="value ?? 'fa-icons'" aria-hidden="true"></i>
+  </span>
+  @if (!compact) {
+    <span class="icon-label">{{ value ? 'Change icon' : 'Choose icon' }}</span>
+    <i class="fas icon-chevron" [class.fa-chevron-down]="!open()" [class.fa-chevron-up]="open()" aria-hidden="true"></i>
+  }
+</button>
+
+@if (open() && !compact) {
+  <app-icon-grid class="icon-dropdown" [value]="value" (picked)="pick($event)" />
+}

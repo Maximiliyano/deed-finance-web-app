@@ -1,0 +1,26 @@
+<div class="icon-panel" role="listbox" aria-label="Category icons">
+  <button type="button" class="icon-clear" (click)="picked.emit(null)">
+    <i class="fas fa-ban" aria-hidden="true"></i> No icon
+  </button>
+  @for (group of groups; track group.title) {
+    <div class="icon-group">
+      <span class="icon-group-title">{{ group.title }}</span>
+      <div class="icon-grid">
+        @for (icon of group.icons; track icon) {
+          <button
+            type="button"
+            class="icon-option"
+            role="option"
+            [class.is-selected]="icon === value"
+            [attr.aria-selected]="icon === value"
+            [attr.aria-label]="label(icon)"
+            [title]="label(icon)"
+            (click)="picked.emit(icon)"
+          >
+            <i class="fas" [class]="icon" aria-hidden="true"></i>
+          </button>
+        }
+      </div>
+    </div>
+  }
+</div>

@@ -6,6 +6,10 @@ public static class ValidationConstants
 
     public const int MaxLengthName = 32;
 
+    public const int MaxLengthIcon = 32;
+
+    public const int MaxLengthColor = 7;
+
     public const int MaxLengthTagName = 75;
 
     public const int MaxLengthPurpose = 255;

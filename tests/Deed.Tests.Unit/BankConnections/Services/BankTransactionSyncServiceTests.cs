@@ -505,7 +505,7 @@ public sealed class BankTransactionSyncServiceTests
     {
         // Arrange
         _connection.BackfillFrom = Now.AddYears(-10);
-        _connection.BackfillCursor = Now.AddDays(-1000);
+        _connection.BackfillCursor = Now.AddDays(-2100);
         _connectionsMock
             .GetAllAsync(Arg.Any<BackfillBankConnectionsSpecification>(), Arg.Any<CancellationToken>())
             .Returns([_connection]);

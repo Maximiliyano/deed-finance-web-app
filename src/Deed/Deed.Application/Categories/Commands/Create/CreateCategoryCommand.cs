@@ -6,6 +6,7 @@ namespace Deed.Application.Categories.Commands.Create;
 public sealed record CreateCategoryCommand(
     string Name,
     CategoryType Type,
-    decimal PlannedPeriodAmount,
-    TimePeriodType Period)
+    decimal MonthlyLimit = 0m,
+    string? Icon = null,
+    string? Color = null)
     : ICommand<int>;

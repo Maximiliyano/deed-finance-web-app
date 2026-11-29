@@ -17,9 +17,11 @@ public sealed class Category : Entity, IAuditableEntity, ISoftDeletableEntity
 
     public required CategoryType Type { get; set; }
 
-    public decimal PlannedPeriodAmount { get; set; }
+    public string? Icon { get; set; }
 
-    public TimePeriodType Period { get; set; }
+    public string? Color { get; set; }
+
+    public decimal MonthlyLimit { get; set; }
 
     public ICollection<Expense> Expenses { get; init; } = [];
 

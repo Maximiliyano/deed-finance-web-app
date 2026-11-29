@@ -8,5 +8,6 @@ public sealed record UpdateBudgetEstimationCommand(
     decimal BudgetAmount,
     string BudgetCurrency,
     int? CapitalId,
-    bool IsCompleted)
+    bool IsCompleted,
+    DateTimeOffset? PlannedFor = null)
     : ICommand;

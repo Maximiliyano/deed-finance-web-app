@@ -1,6 +1,6 @@
 <form [formGroup]="form" (ngSubmit)="submit()">
   <div class="dialog-header">
-    <h2 class="dialog-title">Transfer between capitals</h2>
+    <h2 class="dialog-title">{{ editing ? 'Edit transfer' : 'Transfer between capitals' }}</h2>
   </div>
 
   <div class="dialog-body">
@@ -38,13 +38,20 @@
       <label for="destinationAmount" class="form-label">Receive ({{ selectedDest?.currency ?? '...' }})</label>
       <input id="destinationAmount" appNumeric class="input" formControlName="destinationAmount" placeholder="0.00" />
       @if (isCrossCurrency) {
-        <span class="form-hint">Calculated from the exchange rate, edit if needed</span>
+        <span class="form-hint"
+          >Calculated from the exchange rate, edit if needed
+          @if (rateHint; as hint) {
+            · {{ hint }}
+          }
+        </span>
       }
     </div>
   </div>
 
   <div class="dialog-footer">
     <button type="button" class="btn btn-secondary btn-sm" (click)="cancel()">Cancel</button>
-    <button type="submit" class="btn btn-primary btn-sm" [disabled]="form.invalid">Transfer</button>
+    <button type="submit" class="btn btn-primary btn-sm" [disabled]="form.invalid">
+      {{ editing ? 'Save' : 'Transfer' }}
+    </button>
   </div>
 </form>

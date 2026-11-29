@@ -178,26 +178,6 @@
               </button>
             }
           </div>
-          <div class="segmented" role="group" aria-label="Show">
-            <button
-              type="button"
-              class="segmented-btn"
-              [class.active]="!reviewOnly()"
-              [attr.aria-pressed]="!reviewOnly()"
-              (click)="setReviewOnly(false)"
-            >
-              All
-            </button>
-            <button
-              type="button"
-              class="segmented-btn"
-              [class.active]="reviewOnly()"
-              [attr.aria-pressed]="reviewOnly()"
-              (click)="setReviewOnly(true)"
-            >
-              To review
-            </button>
-          </div>
           <select class="input tx-type" aria-label="Transaction type" (change)="setType($any($event.target).value)">
             @for (option of typeOptions; track option.value) {
               <option [value]="option.value" [selected]="typeFilter() === option.value">{{ option.label }}</option>
@@ -246,16 +226,6 @@
                     >{{ money(item) }}</span
                   >
                   @switch (item.importStatus) {
-                    @case ('Pending') {
-                      <span class="tx-actions">
-                        <button type="button" class="btn btn-primary btn-sm" [disabled]="busy()" (click)="add(item)">
-                          Add
-                        </button>
-                        <button type="button" class="btn btn-ghost btn-sm" [disabled]="busy()" (click)="skip(item)">
-                          Skip
-                        </button>
-                      </span>
-                    }
                     @case ('Imported') {
                       <span class="badge badge-success">Added</span>
                     }

@@ -24,21 +24,15 @@ public sealed class DeleteCategoryCommandHandlerTests
     }
 
     [Theory]
-    [InlineData(CategoryType.Incomes, "IncomesWithHighAmountOfDollars", 0, TimePeriodType.None)]
-    [InlineData(CategoryType.Expenses, "E", 100, TimePeriodType.Day)]
-    public async Task Handle_ShouldDeleteCategory_ReturnSuccess(
-        CategoryType type,
-        string name,
-        decimal periodAmount,
-        TimePeriodType periodType)
+    [InlineData(CategoryType.Incomes, "IncomesWithHighAmountOfDollars")]
+    [InlineData(CategoryType.Expenses, "E")]
+    public async Task Handle_ShouldDeleteCategory_ReturnSuccess(CategoryType type, string name)
     {
         // Arrange
         var category = new Category(1)
         {
             Name = name,
-            Type = type,
-            PlannedPeriodAmount = periodAmount,
-            Period = periodType
+            Type = type
         };
         var command = new DeleteCategoryCommand(1);
 

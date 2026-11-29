@@ -216,6 +216,8 @@ export class IncomesPanelComponent implements OnInit {
       const group = byCategory.get(income.categoryId) ?? {
         key: income.categoryId,
         name: this.categories().find(category => category.id === income.categoryId)?.name ?? 'Unknown',
+        icon: this.categories().find(category => category.id === income.categoryId)?.icon ?? null,
+        color: this.categories().find(category => category.id === income.categoryId)?.color ?? null,
         count: 0,
         total: 0,
         percentage: null,

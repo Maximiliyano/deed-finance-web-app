@@ -8,11 +8,16 @@ import { BudgetEstimation } from '../../models/budget-estimation';
 import { CapitalResponse } from '../../../capital/models/capital-response';
 import { BudgetEstimationForm } from '../../models/budget-estimation-form';
 import { CURRENCIES, CURRENCY_DEFAULT } from '../../../../core/types/currency-type';
+import { toDateInput } from '../../../../shared/utils/date.util';
+import { convertCurrency } from '../../../../shared/utils/currency-conversion.util';
+import { Exchange } from '../../../../core/models/exchange-model';
 
 export interface BudgetEstimationDialogData {
   estimation?: BudgetEstimation;
   capitals: CapitalResponse[];
+  exchanges?: Exchange[];
   mode?: 'edit' | 'copy';
+  defaultDate?: Date;
 }
 
 @Component({
@@ -46,7 +51,11 @@ export class BudgetEstimationDialogComponent implements OnInit {
       budgetAmount: [src?.budgetAmount ?? 0, [Validators.required, Validators.min(0)]],
       budgetCurrency: [src?.budgetCurrency ?? CURRENCY_DEFAULT, Validators.required],
       capitalId: [src?.capitalId ?? ''],
-      isCompleted: [isCopy ? false : (src?.isCompleted ?? false)]
+      isCompleted: [isCopy ? false : (src?.isCompleted ?? false)],
+      plannedFor: [
+        this.isEdit && src ? toDateInput(new Date(src.plannedFor)) : toDateInput(this.data.defaultDate ?? new Date()),
+        Validators.required
+      ]
     });
   }
 
@@ -63,13 +72,14 @@ export class BudgetEstimationDialogComponent implements OnInit {
     return this.capitals.find(c => c.id === id) ?? null;
   }
 
-  get totalSpent(): number {
-    return this.selectedCapital?.totalExpense ?? 0;
-  }
-
   get remains(): number {
-    const budget = this.form.get('budgetAmount')?.value ?? 0;
-    return budget - this.totalSpent;
+    const capital = this.selectedCapital;
+    if (!capital) return 0;
+
+    const budget = Number(this.form.get('budgetAmount')?.value) || 0;
+    const currency = this.form.get('budgetCurrency')?.value;
+
+    return capital.balance - convertCurrency(budget, currency, capital.currency, this.data.exchanges ?? []);
   }
 
   submit(): void {
@@ -81,7 +91,8 @@ export class BudgetEstimationDialogComponent implements OnInit {
       budgetCurrency: val.budgetCurrency,
       capital: this.selectedCapital,
       capitalId: val.capitalId ? Number(val.capitalId) : null,
-      isCompleted: val.isCompleted
+      isCompleted: val.isCompleted,
+      plannedFor: new Date(`${val.plannedFor}T00:00:00`).toISOString()
     });
   }
 

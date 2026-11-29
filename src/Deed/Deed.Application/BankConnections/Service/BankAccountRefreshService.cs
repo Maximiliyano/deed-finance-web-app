@@ -11,6 +11,7 @@ namespace Deed.Application.BankConnections.Service;
 public sealed class BankAccountRefreshService(
     IBankConnectionRepository connectionRepository,
     IBankAccountRepository accountRepository,
+    IBankNotificationRepository notificationRepository,
     IPrivatAutoclientService privat,
     ITokenProtector tokenProtector,
     IDateTimeProvider dateTimeProvider,
@@ -97,6 +98,8 @@ public sealed class BankAccountRefreshService(
                     foreach (var linked in connections.Where(c => string.Equals(c.AccountIban, account.Iban, StringComparison.OrdinalIgnoreCase)))
                     {
                         linked.Currency = account.Currency;
+
+                        await notificationRepository.SetCurrencyAsync(createdBy, linked.Id, account.Currency, cancellationToken).ConfigureAwait(false);
                     }
                 }
 

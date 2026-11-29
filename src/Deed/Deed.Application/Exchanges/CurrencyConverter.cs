@@ -46,9 +46,9 @@ internal sealed class CurrencyConverter(IReadOnlyCollection<ExchangeResponse> ra
             var fromBase = Find(_baseCurrency, fromCode);
             var toBase = Find(_baseCurrency, toCode);
 
-            if (fromBase is not null && toBase is { Buy: > 0 })
+            if (fromBase is not null && toBase is { Sale: > 0 })
             {
-                converted = amount * fromBase.Sale / toBase.Buy;
+                converted = amount * fromBase.Sale / toBase.Sale;
                 return true;
             }
         }

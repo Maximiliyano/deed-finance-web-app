@@ -31,8 +31,9 @@ public sealed class UpdateCategoriesCommandHandler(
             selectedCategory.Name = updatedCategory.Name ?? selectedCategory.Name;
             selectedCategory.Type = updatedCategory.Type ?? selectedCategory.Type;
             selectedCategory.Name = updatedCategory.Name ?? selectedCategory.Name;
-            selectedCategory.Period = updatedCategory.PeriodType ?? selectedCategory.Period;
-            selectedCategory.PlannedPeriodAmount = updatedCategory.PeriodAmount ?? selectedCategory.PlannedPeriodAmount;
+            selectedCategory.MonthlyLimit = updatedCategory.MonthlyLimit ?? selectedCategory.MonthlyLimit;
+            selectedCategory.Icon = CategoryExtensions.NormalizeIcon(updatedCategory.Icon);
+            selectedCategory.Color = CategoryExtensions.NormalizeColor(updatedCategory.Color);
         }
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         await cache.RemoveCategoriesAsync(cancellationToken).ConfigureAwait(false);

@@ -3,7 +3,16 @@ import { catchError, firstValueFrom, of } from 'rxjs';
 import { CategoryType } from '../../../core/types/category-type';
 import { DialogService } from '../../../shared/components/dialogs/services/dialog.service';
 import { PopupMessageService } from '../../../shared/services/popup-message.service';
-import { TransferService } from '../../../shared/services/transfer.service';
+import { TransferResponse, TransferService } from '../../../shared/services/transfer.service';
+import { AddCapitalDialogComponent } from '../../capital/components/capital-dialog/add-capital-dialog.component';
+import { AddCapitalRequest } from '../../capital/models/add-capital-request';
+import { DebtDialogComponent, DebtDialogData } from '../components/debt-dialog/debt-dialog.component';
+import { FundGoalDialogComponent, FundGoalDialogData } from '../components/fund-goal-dialog/fund-goal-dialog.component';
+import { GoalDialogComponent, GoalDialogData } from '../components/goal-dialog/goal-dialog.component';
+import { DebtForm } from '../models/debt-form';
+import { DebtService } from './debt.service';
+import { FundGoalRequest, GoalService } from './goal.service';
+import { Goal } from '../models/goal.model';
 import { CapitalResponse } from '../../capital/models/capital-response';
 import { CapitalService } from '../../capital/services/capital.service';
 import { CategoryResponse } from '../../category/models/category-model';
@@ -34,6 +43,8 @@ export class QuickAddService {
   private readonly expenseService = inject(ExpenseService);
   private readonly incomeService = inject(IncomeService);
   private readonly transferService = inject(TransferService);
+  private readonly debtService = inject(DebtService);
+  private readonly goalService = inject(GoalService);
   private readonly dialogService = inject(DialogService);
   private readonly popup = inject(PopupMessageService);
 
@@ -85,6 +96,102 @@ export class QuickAddService {
     });
   }
 
+  addCapital(): void {
+    const ref = this.dialogService.open(AddCapitalDialogComponent);
+
+    ref.afterClosed$.subscribe((result: AddCapitalRequest | null) => {
+      if (!result) return;
+
+      this.capitalService.create(result).subscribe({
+        next: () => this.popup.success('Capital added'),
+        error: () => this.popup.error('Failed to add capital')
+      });
+    });
+  }
+
+  async addDebt(): Promise<void> {
+    const [capitals, debts] = await Promise.all([this.loadCapitals(), firstValueFrom(this.debtService.debts$)]);
+    const people = debts.flatMap(item => [item.source, item.recipient]);
+
+    const data: DebtDialogData = {
+      capitals,
+      me: this.store.user()?.fullname,
+      people: [...new Set(people)]
+    };
+    const ref = this.dialogService.open(DebtDialogComponent, { data });
+
+    ref.afterClosed$.subscribe((result: DebtForm | null) => {
+      if (!result) return;
+
+      this.debtService
+        .create({
+          item: result.item,
+          amount: result.amount,
+          currency: result.currency,
+          source: result.source,
+          recipient: result.recipient,
+          borrowedAt: result.borrowedAt,
+          deadlineAt: result.deadlineAt,
+          note: result.note,
+          capitalId: result.capitalId ?? null
+        })
+        .subscribe({
+          next: () => this.popup.success('Debt added'),
+          error: () => this.popup.error('Failed to add debt')
+        });
+    });
+  }
+
+  addGoal(): void {
+    const data: GoalDialogData = {};
+    const ref = this.dialogService.open(GoalDialogComponent, { data });
+
+    ref.afterClosed$.subscribe(result => {
+      if (!result) return;
+
+      this.goalService.create(result).subscribe({
+        next: () => this.popup.success('Goal added'),
+        error: () => this.popup.error('Failed to add goal')
+      });
+    });
+  }
+
+  async fundGoal(goal: Goal): Promise<void> {
+    const capitals = await this.loadCapitals();
+
+    const data: FundGoalDialogData = {
+      goal,
+      capitals: capitals.filter(capital => !capital.onlyForSavings),
+      exchanges: this.store.exchanges()
+    };
+    const ref = this.dialogService.open(FundGoalDialogComponent, { data });
+
+    ref.afterClosed$.subscribe((result: FundGoalRequest | null) => {
+      if (!result) return;
+
+      this.goalService.fund(goal.id, result).subscribe({
+        next: () => this.popup.success('Funds added to the goal'),
+        error: () => this.popup.error('Failed to add funds')
+      });
+    });
+  }
+
+  async editTransfer(transfer: TransferResponse): Promise<void> {
+    const capitals = await this.loadCapitals();
+
+    const data: TransferDialogData = { capitals, exchanges: this.store.exchanges(), transfer };
+    const ref = this.dialogService.open(TransferDialogComponent, { data });
+
+    ref.afterClosed$.subscribe(result => {
+      if (!result) return;
+
+      this.transferService.update(transfer.id, result).subscribe({
+        next: () => this.popup.success('Transfer updated'),
+        error: () => this.popup.error('Failed to update transfer')
+      });
+    });
+  }
+
   async manageCategories(kind: QuickKind): Promise<boolean> {
     const type = kind === 'expense' ? CategoryType.Expenses : CategoryType.Incomes;
     const all = await firstValueFrom(
@@ -105,10 +212,8 @@ export class QuickAddService {
     const responses: CategoryResponse[] | null = await firstValueFrom(ref.afterClosed$, { defaultValue: null });
     if (!responses?.length) return true;
 
-    const normalized = responses.map(category => ({ ...category, periodType: Number(category.periodType) }));
-
     try {
-      await firstValueFrom(this.categoryService.updateRange(normalized));
+      await firstValueFrom(this.categoryService.updateRange(responses));
       this.popup.success('Categories updated');
     } catch {
       this.popup.error('Failed to update categories');

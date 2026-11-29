@@ -1,12 +1,13 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, catchError, tap, throwError } from 'rxjs';
+import { CapitalService } from '../../capital/services/capital.service';
 import { Goal } from '../models/goal.model';
 
 export interface CreateGoalRequest {
   title: string;
   targetAmount: number;
-  currency: number;
+  currency: string;
   currentAmount: number;
   deadline: string | null;
   note: string | null;
@@ -15,16 +16,23 @@ export interface CreateGoalRequest {
 export interface UpdateGoalRequest {
   title: string;
   targetAmount: number;
-  currency: number;
+  currency: string;
   currentAmount: number;
   deadline: string | null;
   note: string | null;
   isCompleted: boolean;
 }
 
+export interface FundGoalRequest {
+  capitalId: number;
+  amount: number;
+  goalAmount: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class GoalService {
   private readonly http = inject(HttpClient);
+  private readonly capitalService = inject(CapitalService);
 
   private readonly baseUrl = `/api/goals`;
 
@@ -46,7 +54,7 @@ export class GoalService {
       id: tempId,
       title: request.title,
       targetAmount: request.targetAmount,
-      currency: String(request.currency),
+      currency: request.currency,
       currentAmount: request.currentAmount,
       deadline: request.deadline,
       note: request.note,
@@ -69,11 +77,20 @@ export class GoalService {
 
   update(id: number, request: UpdateGoalRequest): Observable<void> {
     const previous = this.state$.value;
-    this.state$.next(previous.map(g => (g.id === id ? { ...g, ...request, currency: String(request.currency) } : g)));
+    this.state$.next(previous.map(g => (g.id === id ? { ...g, ...request } : g)));
     return this.http.put<void>(`${this.baseUrl}/${id}`, request).pipe(
       catchError(err => {
         this.state$.next(previous);
         return throwError(() => err);
+      })
+    );
+  }
+
+  fund(id: number, request: FundGoalRequest): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/${id}/funds`, request).pipe(
+      tap(() => {
+        this.refresh();
+        this.capitalService.refresh();
       })
     );
   }

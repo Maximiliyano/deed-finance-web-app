@@ -8,9 +8,11 @@
       <div class="meter-facts">
         <div class="stat-tile">
           <span class="stat-label">Previous reading</span>
-          <span class="stat-value">{{ previousReading | number: '1.0-3' }} {{ bill.unit }}</span>
-          @if (previousReading === 0) {
-            <span class="form-hint">No payment last month, so it counts from 0.</span>
+          @if (needsPreviousReading) {
+            <span class="stat-value text-muted">Not saved</span>
+            <span class="form-hint">No reading from last month. Enter it below.</span>
+          } @else {
+            <span class="stat-value">{{ storedPreviousReading | number: '1.0-3' }} {{ bill.unit }}</span>
           }
         </div>
         <div class="stat-tile">
@@ -19,13 +21,39 @@
         </div>
       </div>
 
+      @if (needsPreviousReading) {
+        <div class="form-group">
+          <label for="previousMeterReading" class="form-label"
+            >Previous reading{{ bill.unit ? ' (' + bill.unit + ')' : '' }}</label
+          >
+          <input
+            id="previousMeterReading"
+            appNumeric
+            class="input"
+            formControlName="previousMeterReading"
+            autocomplete="off"
+          />
+          @if (form.controls['previousMeterReading'].dirty && form.controls['previousMeterReading'].invalid) {
+            <span class="field-error">Must be greater than zero.</span>
+          }
+        </div>
+      }
+
       <div class="form-group">
         <label for="meterReading" class="form-label"
           >Current reading{{ bill.unit ? ' (' + bill.unit + ')' : '' }}</label
         >
         <input id="meterReading" appNumeric class="input" formControlName="meterReading" autocomplete="off" />
-        @if (form.controls['meterReading'].dirty && form.controls['meterReading'].errors?.['belowPrevious']) {
-          <span class="field-error">Must be greater than the previous reading ({{ previousReading | number: '1.0-3' }}).</span>
+        @if (form.controls['meterReading'].dirty && form.controls['meterReading'].errors?.['notPositive']) {
+          <span class="field-error">Must be greater than zero.</span>
+        } @else if (
+          form.controls['meterReading'].dirty &&
+          previousReading > 0 &&
+          form.controls['meterReading'].errors?.['belowPrevious']
+        ) {
+          <span class="field-error"
+            >Must be greater than the previous reading ({{ previousReading | number: '1.0-3' }}).</span
+          >
         }
       </div>
 
@@ -33,7 +61,8 @@
         <span class="stat-label">To pay</span>
         <span class="stat-value">{{ consumptionAmount | number: '1.2-2' }} {{ bill.currency }}</span>
         <span class="form-hint"
-          >{{ consumption | number: '1.0-3' }} {{ bill.unit }} &times; {{ bill.unitPrice | number: '1.2-4' }}</span
+          >{{ form.controls['meterReading'].value | number: '1.0-3' }} &minus; {{ previousReading | number: '1.0-3' }} =
+          {{ consumption | number: '1.0-3' }} {{ bill.unit }} &times; {{ bill.unitPrice | number: '1.2-4' }}</span
         >
         @if (capitalCurrency && convertedAmount !== null) {
           <span class="form-hint">

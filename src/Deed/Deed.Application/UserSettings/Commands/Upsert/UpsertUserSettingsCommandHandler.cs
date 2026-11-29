@@ -39,6 +39,9 @@ internal sealed class UpsertUserSettingsCommandHandler(
             existing.ExpenseReminderCron = command.ExpenseReminderCron;
             existing.DebtReminderEnabled = command.DebtReminderEnabled;
             existing.DebtReminderCron = command.DebtReminderCron;
+            existing.UtilityBillReminderEnabled = command.UtilityBillReminderEnabled;
+            existing.UtilityBillReminderCron = UserSettingsExtensions.NormalizeCron(command.UtilityBillReminderCron);
+            existing.TimeZoneId = UserSettingsExtensions.NormalizeTimeZone(command.TimeZoneId);
             existing.EmailNotificationsEnabled = command.EmailNotificationsEnabled;
             existing.BankAlertsEmailEnabled = command.BankAlertsEmailEnabled;
             existing.Email = user.Email;
@@ -62,6 +65,9 @@ internal sealed class UpsertUserSettingsCommandHandler(
         existing.ExpenseReminderCron == command.ExpenseReminderCron &&
         existing.DebtReminderEnabled == command.DebtReminderEnabled &&
         existing.DebtReminderCron == command.DebtReminderCron &&
+        existing.UtilityBillReminderEnabled == command.UtilityBillReminderEnabled &&
+        existing.UtilityBillReminderCron == UserSettingsExtensions.NormalizeCron(command.UtilityBillReminderCron) &&
+        existing.TimeZoneId == UserSettingsExtensions.NormalizeTimeZone(command.TimeZoneId) &&
         existing.EmailNotificationsEnabled == command.EmailNotificationsEnabled &&
         existing.BankAlertsEmailEnabled == command.BankAlertsEmailEnabled &&
         existing.Email == user.Email;

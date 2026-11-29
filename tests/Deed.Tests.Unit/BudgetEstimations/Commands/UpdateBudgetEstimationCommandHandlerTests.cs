@@ -55,6 +55,58 @@ public sealed class UpdateBudgetEstimationCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_WhenPlannedForChanges_UpdatesIt()
+    {
+        // Arrange
+        var estimation = new BudgetEstimation(1)
+        {
+            Description = "Rent",
+            BudgetAmount = 500m,
+            BudgetCurrency = CurrencyType.UAH,
+            PlannedFor = new DateTimeOffset(2026, 11, 10, 0, 0, 0, TimeSpan.Zero)
+        };
+        var plannedFor = new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
+        var command = new UpdateBudgetEstimationCommand(
+            1, "Rent", 500m, nameof(CurrencyType.UAH), null, false, plannedFor);
+
+        _repositoryMock.GetAsync(Arg.Any<BudgetEstimationByIdSpecification>()).Returns(estimation);
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        estimation.PlannedFor.Should().Be(plannedFor);
+        await _unitOfWorkMock.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_WhenPlannedForIsMissing_KeepsTheStoredDate()
+    {
+        // Arrange
+        var stored = new DateTimeOffset(2026, 11, 10, 0, 0, 0, TimeSpan.Zero);
+        var estimation = new BudgetEstimation(1)
+        {
+            Description = "Rent",
+            BudgetAmount = 500m,
+            BudgetCurrency = CurrencyType.UAH,
+            PlannedFor = stored
+        };
+        var command = new UpdateBudgetEstimationCommand(
+            1, "Rent", 700m, nameof(CurrencyType.UAH), null, false);
+
+        _repositoryMock.GetAsync(Arg.Any<BudgetEstimationByIdSpecification>()).Returns(estimation);
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        estimation.BudgetAmount.Should().Be(700m);
+        estimation.PlannedFor.Should().Be(stored);
+    }
+
+    [Fact]
     public async Task Handle_WhenEstimationNotFound_ReturnsFailure()
     {
         // Arrange

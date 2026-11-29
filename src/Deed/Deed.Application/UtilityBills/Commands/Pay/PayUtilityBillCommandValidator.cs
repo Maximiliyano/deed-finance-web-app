@@ -15,8 +15,13 @@ internal sealed class PayUtilityBillCommandValidator : AbstractValidator<PayUtil
             .When(c => c.MeterReading is null);
 
         RuleFor(c => c.MeterReading)
-            .GreaterThanOrEqualTo(ValidationConstants.ZeroValue)
+            .GreaterThan(ValidationConstants.ZeroValue)
             .LessThan(ValidationConstants.MaxMeterReading)
             .When(c => c.MeterReading is not null);
+
+        RuleFor(c => c.PreviousMeterReading)
+            .GreaterThan(ValidationConstants.ZeroValue)
+            .LessThan(ValidationConstants.MaxMeterReading)
+            .When(c => c.PreviousMeterReading is not null);
     }
 }

@@ -1,19 +1,29 @@
 import { Component, EventEmitter, Input, OnInit, Output, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AbstractControl, FormGroup, ReactiveFormsModule,  } from '@angular/forms';
+import { AbstractControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { FormField } from './models/form-field';
 import { FormButton } from './models/form-button';
 
-import { FormErrorComponent } from "./form-error/form-error.component";
+import { FormErrorComponent } from './form-error/form-error.component';
 import { DatePickerComponent } from '../date-picker/date-picker.component';
-import { SelectiveInputComponent } from "../inputs/selective-input.component/selective-input.component";
+import { SelectiveInputComponent } from '../inputs/selective-input.component/selective-input.component';
 import { NumericInputDirective } from '../../directives/numeric-input.directive';
+import { ColorPickerComponent } from '../icon-picker/color-picker.component';
+import { IconPickerComponent } from '../icon-picker/icon-picker.component';
 
 @Component({
-    selector: 'app-form',
-    templateUrl: './form.component.html',
-    imports: [ReactiveFormsModule, FormErrorComponent, DatePickerComponent, SelectiveInputComponent, NumericInputDirective],
-    standalone: true
+  selector: 'app-form',
+  templateUrl: './form.component.html',
+  imports: [
+    ReactiveFormsModule,
+    FormErrorComponent,
+    DatePickerComponent,
+    SelectiveInputComponent,
+    NumericInputDirective,
+    IconPickerComponent,
+    ColorPickerComponent
+  ],
+  standalone: true
 })
 export class FormComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
@@ -37,17 +47,15 @@ export class FormComponent implements OnInit {
 
   @Output() submitForm = new EventEmitter<void>();
   @Output() cancelForm = new EventEmitter<void>();
-  
+
   formControl(controlName: string): AbstractControl<any, any, any> | null {
     return this.form.get(controlName);
   }
-  
+
   ngOnInit(): void {
-    this.form.statusChanges
-    .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => this.updateSubmitButtonState()
-      });
+    this.form.statusChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => this.updateSubmitButtonState()
+    });
     this.updateSubmitButtonState();
   }
 

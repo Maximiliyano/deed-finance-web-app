@@ -19,9 +19,15 @@ internal sealed class UpdateCategoriesCommandValidator : AbstractValidator<Updat
         RuleForEach(c => c.Requests)
             .ChildRules(request =>
             {
-                request.RuleFor(r => r.PeriodAmount)
+                request.RuleFor(r => r.MonthlyLimit)
                     .GreaterThanOrEqualTo(ValidationConstants.ZeroValue)
-                    .WithError(DomainErrors.Category.PeriodAmountGreaterEqualZero);
+                    .WithError(DomainErrors.Category.MonthlyLimitGreaterEqualZero);
+
+                request.RuleFor(r => r.Icon)
+                    .MustBeCategoryIcon();
+
+                request.RuleFor(r => r.Color)
+                    .MustBeCategoryColor();
 
                 request.RuleFor(r => r.Name)
                     .NotEmpty()

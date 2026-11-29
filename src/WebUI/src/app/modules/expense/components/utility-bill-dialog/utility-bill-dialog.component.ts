@@ -10,6 +10,8 @@ import { CreateUtilityBillRequest, UtilityBillResponse } from '../../models/util
 import { CURRENCIES } from '../../../../core/types/currency-type';
 import { NumericInputDirective } from '../../../../shared/directives/numeric-input.directive';
 
+const DEFAULT_CATEGORY_NAME = 'housing';
+
 export interface UtilityBillDialogData {
   bill?: UtilityBillResponse;
   capitals: CapitalResponse[];
@@ -50,7 +52,7 @@ export class UtilityBillDialogComponent implements OnInit {
         [Validators.required, Validators.min(1), Validators.max(31)]
       ],
       capitalId: [src?.capitalId ?? this.capitals[0]?.id ?? '', Validators.required],
-      categoryId: [src?.categoryId ?? this.categories[0]?.id ?? '', Validators.required],
+      categoryId: [src?.categoryId ?? this.defaultCategoryId(), Validators.required],
       isActive: [src?.isActive ?? true],
       metered: [src?.unitPrice != null],
       unitPrice: [src?.unitPrice ?? null],
@@ -81,6 +83,12 @@ export class UtilityBillDialogComponent implements OnInit {
 
   cancel(): void {
     this.dialogRef.close(null);
+  }
+
+  private defaultCategoryId(): number | '' {
+    const preferred = this.categories.find(category => category.name.trim().toLowerCase() === DEFAULT_CATEGORY_NAME);
+
+    return (preferred ?? this.categories[0])?.id ?? '';
   }
 
   private applyMeteredValidators(metered: boolean): void {

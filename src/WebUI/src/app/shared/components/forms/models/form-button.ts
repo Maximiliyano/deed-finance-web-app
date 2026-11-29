@@ -1,5 +1,5 @@
 export interface FormButton {
-  type: 'submit' | 'button',
+  type: 'submit' | 'button';
   text: string;
   styles?: string;
   disabled?: boolean;

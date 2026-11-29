@@ -21,6 +21,8 @@ internal sealed class BudgetEstimationConfiguration : IEntityTypeConfiguration<B
 
         builder.HasIndex(e => new { e.CreatedBy, e.IsDeleted });
 
+        builder.HasIndex(e => new { e.CreatedBy, e.PlannedFor });
+
         builder.HasKey(e => e.Id);
 
         builder.Property(e => e.Description)

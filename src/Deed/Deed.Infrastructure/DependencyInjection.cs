@@ -42,6 +42,8 @@ public static class DependencyInjection
 
         services.AddScoped<IEmailService, SmtpEmailService>();
 
+        services.AddSingleton<ICronExpressionValidator, QuartzCronExpressionValidator>();
+
         services.AddSingleton<ITokenProtector, DataProtectionTokenProtector>();
 
         return services;

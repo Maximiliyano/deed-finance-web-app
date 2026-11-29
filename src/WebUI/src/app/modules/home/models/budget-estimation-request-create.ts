@@ -3,4 +3,5 @@ export interface CreateBudgetEstimationRequest {
   budgetAmount: number;
   budgetCurrency: string;
   capitalId: number | null;
+  plannedFor: string;
 }

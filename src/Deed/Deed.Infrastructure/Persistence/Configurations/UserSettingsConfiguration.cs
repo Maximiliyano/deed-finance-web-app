@@ -41,6 +41,15 @@ internal sealed class UserSettingsConfiguration : IEntityTypeConfiguration<UserS
         builder.Property(s => s.DebtReminderCron)
             .HasMaxLength(128);
 
+        builder.Property(s => s.TimeZoneId)
+            .HasMaxLength(64);
+
+        builder.Property(s => s.UtilityBillReminderEnabled)
+            .HasDefaultValue(false);
+
+        builder.Property(s => s.UtilityBillReminderCron)
+            .HasMaxLength(128);
+
         builder.Property(s => s.EmailNotificationsEnabled)
             .HasDefaultValue(false);
 

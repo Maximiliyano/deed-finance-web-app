@@ -72,6 +72,16 @@
             @if (!store.isAnonymous()) {
               <button
                 type="button"
+                class="icon-btn"
+                title="Add funds"
+                aria-label="Add funds"
+                [disabled]="goal.isCompleted"
+                (click)="$event.stopPropagation(); fund(goal)"
+              >
+                <i class="fas fa-piggy-bank"></i>
+              </button>
+              <button
+                type="button"
                 class="icon-btn icon-btn-danger"
                 title="Delete"
                 aria-label="Delete"
@@ -103,6 +113,20 @@
               >
               @if (tip.note) {
                 <span class="goal-tip-extra">({{ tip.note }}, {{ store.profit() | currencySymbol: currency }}/mo)</span>
+              }
+              @if (tip.plannable && !store.isAnonymous()) {
+                @if (plannedGoalIds().has(goal.id)) {
+                  <span class="goal-tip-planned"><i class="fas fa-check"></i> In budget plan</span>
+                } @else {
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-sm goal-tip-action"
+                    [disabled]="planning().has(goal.id)"
+                    (click)="$event.stopPropagation(); planMonthly(goal, tip)"
+                  >
+                    <i class="fas fa-compass-drafting"></i> Add to budget plan
+                  </button>
+                }
               }
             </div>
           }

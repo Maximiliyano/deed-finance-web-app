@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, ViewContainerRef, Type, Injector, AfterViewInit, OnDestroy, NgZone, ViewChild, Input, inject } from '@angular/core';
 import { DialogRef } from './models/dialog-ref';
+import { DialogDraftService } from './services/dialog-draft.service';
 
 const DISMISS_DISTANCE = 120;
 const DISMISS_VELOCITY = 0.6;
@@ -15,6 +16,7 @@ const NO_DRAG_SELECTOR = 'input, textarea, select, [cdkDrag], [cdkDragHandle]';
 })
 export class DialogComponent implements AfterViewInit, OnDestroy {
   private readonly zone = inject(NgZone);
+  private readonly drafts = inject(DialogDraftService);
 
   @ViewChild('dialogContainer', { read: ViewContainerRef })
   container!: ViewContainerRef;
@@ -35,9 +37,12 @@ export class DialogComponent implements AfterViewInit, OnDestroy {
   closing = false;
 
   ngAfterViewInit(): void {
-    this.container.createComponent(this.childComponentType, {
+    const child = this.container.createComponent(this.childComponentType, {
       injector: this.childInjector
     });
+
+    child.changeDetectorRef.detectChanges();
+    this.drafts.attach(this.childComponentType, child.instance, this.childInjector.get(DialogRef, null));
 
     this.zone.runOutsideAngular(() => {
       const el = this.modal.nativeElement;

@@ -4,5 +4,6 @@ public sealed record CreateBudgetEstimationRequest(
     string Description,
     decimal BudgetAmount,
     string BudgetCurrency,
-    int? CapitalId
+    int? CapitalId,
+    DateTimeOffset? PlannedFor = null
 );

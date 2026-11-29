@@ -99,14 +99,17 @@ public static class DomainErrors
         public static Error MeterReadingRequired
             => Error.BadRequest("UtilityBill.MeterReadingRequired", "Enter the current meter reading to pay this bill.");
 
+        public static Error PreviousMeterReadingRequired
+            => Error.BadRequest("UtilityBill.PreviousMeterReadingRequired", "There is no reading from last month. Enter the previous meter reading to calculate the consumption.");
+
         public static Error MeterReadingNotIncreasing
             => Error.BadRequest("UtilityBill.MeterReadingNotIncreasing", "The current meter reading must be greater than the previous one.");
     }
 
     public static class Category
     {
-        public static Error PeriodAmountGreaterEqualZero
-            => Error.BadRequest(nameof(PeriodAmountGreaterEqualZero), "Period amount should be greater or equal zero.");
+        public static Error MonthlyLimitGreaterEqualZero
+            => Error.BadRequest(nameof(MonthlyLimitGreaterEqualZero), "Monthly limit should be greater or equal zero.");
 
         public static Error ReferenceExists
             => Error.Conflict("Category.ReferenceExists", "Category cannot be deleted because it has related references.");

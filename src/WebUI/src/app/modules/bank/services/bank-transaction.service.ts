@@ -1,10 +1,8 @@
-import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { SKIP_ERROR_TOAST } from '../../../core/interceptors/error.interceptor';
 import { QueryTimeRange } from '../../home/models/query-time-range';
 import {
-  BankImportStatus,
   BankProvider,
   BankSummary,
   BankSummaryPeriod,
@@ -20,7 +18,6 @@ export class BankTransactionService {
     page: number,
     pageSize: number,
     type: BankTransactionType | null,
-    status: BankImportStatus | null = null,
     connectionId: number | null = null,
     provider: BankProvider | null = null,
     currency: string | null = null,
@@ -31,10 +28,6 @@ export class BankTransactionService {
 
     if (type) {
       params = params.set('type', type);
-    }
-
-    if (status) {
-      params = params.set('status', status);
     }
 
     if (connectionId !== null) {
@@ -76,15 +69,5 @@ export class BankTransactionService {
     }
 
     return this.http.get<BankSummary>('/api/bank-transactions/summary', { params });
-  }
-
-  addToCapital(id: number, categoryId: number | null): Observable<void> {
-    const context = new HttpContext().set(SKIP_ERROR_TOAST, true);
-
-    return this.http.post<void>(`/api/bank-notifications/${id}/import`, { categoryId }, { context });
-  }
-
-  dismiss(id: number): Observable<void> {
-    return this.http.post<void>(`/api/bank-notifications/${id}/dismiss`, null);
   }
 }

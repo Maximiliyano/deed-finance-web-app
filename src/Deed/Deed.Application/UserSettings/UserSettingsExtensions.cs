@@ -18,7 +18,16 @@ internal static class UserSettingsExtensions
             settings.DebtReminderEnabled,
             settings.DebtReminderCron,
             settings.EmailNotificationsEnabled,
-            settings.BankAlertsEmailEnabled);
+            settings.BankAlertsEmailEnabled,
+            settings.UtilityBillReminderEnabled,
+            settings.UtilityBillReminderCron,
+            settings.TimeZoneId);
+
+    internal static string? NormalizeTimeZone(string? timeZoneId)
+        => string.IsNullOrWhiteSpace(timeZoneId) ? null : timeZoneId.Trim();
+
+    internal static string? NormalizeCron(string? cron)
+        => string.IsNullOrWhiteSpace(cron) ? null : cron.Trim();
 
     internal static DomainUserSettings ToEntity(this UpsertUserSettingsCommand command)
         => new()
@@ -33,5 +42,8 @@ internal static class UserSettingsExtensions
             DebtReminderCron = command.DebtReminderCron,
             EmailNotificationsEnabled = command.EmailNotificationsEnabled,
             BankAlertsEmailEnabled = command.BankAlertsEmailEnabled,
+            UtilityBillReminderEnabled = command.UtilityBillReminderEnabled,
+            UtilityBillReminderCron = NormalizeCron(command.UtilityBillReminderCron),
+            TimeZoneId = NormalizeTimeZone(command.TimeZoneId),
         };
 }

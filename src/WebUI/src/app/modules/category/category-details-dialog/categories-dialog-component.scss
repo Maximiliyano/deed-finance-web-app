@@ -31,13 +31,34 @@
     width: 9rem;
   }
 
-  .col-period {
+  .col-icon {
     width: 9rem;
   }
 
   .col-actions {
     width: 2.75rem;
   }
+}
+
+.cat-look {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.cat-dot {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: var(--space-2);
+  border-radius: 50%;
+}
+
+.cat-icon {
+  width: 1.25rem;
+  margin-right: var(--space-2);
+  text-align: center;
+  color: var(--primary);
 }
 
 .cat-name {

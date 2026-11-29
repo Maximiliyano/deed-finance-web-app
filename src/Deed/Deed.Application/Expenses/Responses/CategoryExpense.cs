@@ -5,7 +5,8 @@ public sealed record CategoryExpenseResponse(
     string Name,
     decimal CategorySum,
     decimal Percentage,
-    decimal PlannedPeriodAmount,
-    string PeriodType,
+    decimal MonthlyLimit,
+    string? Icon,
+    string? Color,
     IEnumerable<ExpenseResponse> Expenses
 );

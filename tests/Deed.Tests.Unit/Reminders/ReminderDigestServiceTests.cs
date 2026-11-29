@@ -20,6 +20,7 @@ public sealed class ReminderDigestServiceTests
     private readonly IExpenseRepository _expenses = Substitute.For<IExpenseRepository>();
     private readonly IIncomeRepository _incomes = Substitute.For<IIncomeRepository>();
     private readonly IDebtRepository _debts = Substitute.For<IDebtRepository>();
+    private readonly IUtilityBillRepository _utilityBills = Substitute.For<IUtilityBillRepository>();
     private readonly IBankNotificationRepository _bank = Substitute.For<IBankNotificationRepository>();
     private readonly IBankConnectionRepository _bankConnections = Substitute.For<IBankConnectionRepository>();
     private readonly IExchangeRateProvider _rates = Substitute.For<IExchangeRateProvider>();
@@ -52,7 +53,7 @@ public sealed class ReminderDigestServiceTests
         _bankConnections.GetAllAsync(Arg.Any<ISpecification<BankConnection>>(), Arg.Any<CancellationToken>()).Returns(new List<BankConnection>());
         _bank.CountAsync(Arg.Any<ISpecification<BankNotification>>(), Arg.Any<CancellationToken>()).Returns(2);
 
-        _sut = new ReminderDigestService(_capitals, _expenses, _incomes, _debts, _bank, _bankConnections, _rates, _email);
+        _sut = new ReminderDigestService(_capitals, _expenses, _incomes, _debts, _utilityBills, _bank, _bankConnections, _rates, _email);
     }
 
     [Fact]
@@ -200,5 +201,99 @@ public sealed class ReminderDigestServiceTests
         var matches = captured.Single().Criteria!.Compile();
         matches(new BankNotification { ExternalId = "a", BankConnectionId = 1, Kind = BankNotificationKind.Transaction, OccurredAt = Now.AddHours(-1) }).Should().BeTrue();
         matches(new BankNotification { ExternalId = "b", BankConnectionId = 2, Kind = BankNotificationKind.Transaction, OccurredAt = Now.AddHours(-1) }).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task SendAsync_UtilityBills_SendsStructuredReportWithOverdueAndUpcomingBills()
+    {
+        // Arrange
+        _utilityBills.GetAllAsync(Arg.Any<ISpecification<UtilityBill>>(), Arg.Any<CancellationToken>()).Returns(
+        [
+            Bill("Water <b>", 20m, dueDay: 24),
+            Bill("Electricity", 150m, dueDay: 28),
+            Bill("Internet", 80m, dueDay: 15, paid: true)
+        ]);
+        string? subject = null;
+        string? body = null;
+        await _email.SendAsync(Arg.Any<string>(), Arg.Do<string>(x => subject = x), Arg.Do<string>(b => body = b), Arg.Any<CancellationToken>());
+
+        // Act
+        var sent = await _sut.SendAsync(CreateSettings(), new ReminderDigestRequest(false, false, null, true), Now);
+
+        // Assert
+        sent.Should().BeTrue();
+        subject.Should().Be("Deed — Utility bills to pay");
+        body.Should().Contain("Utility bills to pay")
+            .And.Contain("Overdue by 2 days").And.Contain("Due in 2 days")
+            .And.Contain("1 overdue").And.Contain("1 due within 5 days")
+            .And.Contain("Total UAH").And.Contain("170.00 UAH")
+            .And.Contain("Water &lt;b&gt;").And.NotContain("Water <b>")
+            .And.NotContain("Internet");
+        body.IndexOf("Water", StringComparison.Ordinal).Should().BeLessThan(body.IndexOf("Electricity", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task SendAsync_UtilityBillsNothingDue_DoesNotSend()
+    {
+        // Arrange
+        _utilityBills.GetAllAsync(Arg.Any<ISpecification<UtilityBill>>(), Arg.Any<CancellationToken>()).Returns(
+        [
+            Bill("Gas", 60m, dueDay: 12, paid: true)
+        ]);
+
+        // Act
+        var sent = await _sut.SendAsync(CreateSettings(), new ReminderDigestRequest(false, false, null, true), Now);
+
+        // Assert
+        sent.Should().BeFalse();
+        await _email.DidNotReceive().SendAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task SendAsync_UtilityBillsWithOtherSections_UsesTheSummarySubject()
+    {
+        // Arrange
+        _utilityBills.GetAllAsync(Arg.Any<ISpecification<UtilityBill>>(), Arg.Any<CancellationToken>()).Returns(
+        [
+            Bill("Electricity", 150m, dueDay: 28)
+        ]);
+        string? subject = null;
+        await _email.SendAsync(Arg.Any<string>(), Arg.Do<string>(x => subject = x), Arg.Any<string>(), Arg.Any<CancellationToken>());
+
+        // Act
+        await _sut.SendAsync(CreateSettings(), new ReminderDigestRequest(true, false, null, true), Now);
+
+        // Assert
+        subject.Should().Be("Deed — Your financial summary");
+    }
+
+    [Fact]
+    public async Task SendAsync_UtilityBillsNotRequested_DoesNotLoadBills()
+    {
+        // Act
+        await _sut.SendAsync(CreateSettings(), new ReminderDigestRequest(true, false, null), Now);
+
+        // Assert
+        await _utilityBills.DidNotReceive().GetAllAsync(Arg.Any<ISpecification<UtilityBill>>(), Arg.Any<CancellationToken>());
+    }
+
+    private static UtilityBill Bill(string name, decimal amount, int dueDay, bool paid = false)
+    {
+        var bill = new UtilityBill
+        {
+            Name = name,
+            EstimatedAmount = amount,
+            Currency = CurrencyType.UAH,
+            DueDayOfMonth = dueDay,
+            CapitalId = 1,
+            CategoryId = 1
+        };
+
+        if (paid)
+        {
+            bill.Payments.Add(new Expense { Amount = amount, CapitalId = 1, CategoryId = 1, PaymentDate = Now.AddDays(-5) });
+        }
+
+        return bill;
     }
 }

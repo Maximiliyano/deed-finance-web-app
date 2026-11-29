@@ -32,7 +32,7 @@ public sealed class BankTransactionSyncService(
     private static readonly TimeSpan Lookback = TimeSpan.FromDays(2);
     private static readonly TimeSpan ChunkWindow = TimeSpan.FromDays(30);
     private static readonly TimeSpan BaselineTolerance = TimeSpan.FromMinutes(10);
-    private static readonly TimeSpan SilenceLimit = TimeSpan.FromDays(730);
+    private static readonly TimeSpan SilenceLimit = TimeSpan.FromDays(1826);
     private const int MaxBackfillFailures = 10;
     private const int MaxExternalIdLength = 128;
     private static readonly DateTimeOffset EarliestPossible = new(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
@@ -333,6 +333,13 @@ public sealed class BankTransactionSyncService(
 
         if (next <= floor || result.Value.Count == 0 && await HasNoOlderHistoryAsync(connection, start, cancellationToken).ConfigureAwait(false))
         {
+            Log.Information(
+                "Bank backfill for {User} ({Label}) finished at {Start}, requested floor {Floor}",
+                connection.CreatedBy,
+                connection.Label,
+                start,
+                floor);
+
             connection.BackfillFrom = null;
             connection.BackfillCursor = null;
         }

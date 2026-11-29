@@ -20,6 +20,7 @@ public sealed class BankAccountRefreshServiceTests
 
     private readonly IBankConnectionRepository _connectionsMock = Substitute.For<IBankConnectionRepository>();
     private readonly IBankAccountRepository _accountsMock = Substitute.For<IBankAccountRepository>();
+    private readonly IBankNotificationRepository _notificationsMock = Substitute.For<IBankNotificationRepository>();
     private readonly IPrivatAutoclientService _bankMock = Substitute.For<IPrivatAutoclientService>();
     private readonly ITokenProtector _protectorMock = Substitute.For<ITokenProtector>();
     private readonly IDateTimeProvider _clockMock = Substitute.For<IDateTimeProvider>();
@@ -35,7 +36,7 @@ public sealed class BankAccountRefreshServiceTests
             .GetAllAsync(Arg.Any<BankAccountsByUserSpecification>(), Arg.Any<CancellationToken>())
             .Returns(new List<BankAccount>());
 
-        _service = new BankAccountRefreshService(_connectionsMock, _accountsMock, _bankMock, _protectorMock, _clockMock, _unitOfWorkMock);
+        _service = new BankAccountRefreshService(_connectionsMock, _accountsMock, _notificationsMock, _bankMock, _protectorMock, _clockMock, _unitOfWorkMock);
     }
 
     [Fact]
@@ -196,5 +197,36 @@ public sealed class BankAccountRefreshServiceTests
 
         // Assert
         connection.Currency.Should().Be("EUR");
+    }
+
+    [Fact]
+    public async Task RefreshAsync_KnownCurrency_RepairsStoredTransactionsOfThatConnectionOnly()
+    {
+        // Arrange
+        var eur = Connection(1, "enc:secret", IbanOne);
+        var uah = Connection(2, "enc:secret", IbanTwo);
+        ReturnConnections(eur, uah);
+        ReturnAccounts("secret", new PrivatAccount(IbanOne, "EUR", null, 5m), new PrivatAccount(IbanTwo, "UAH", null, 7m));
+
+        // Act
+        await _service.RefreshAsync(CancellationToken.None);
+
+        // Assert
+        await _notificationsMock.Received(1).SetCurrencyAsync("owner", 1, "EUR", Arg.Any<CancellationToken>());
+        await _notificationsMock.Received(1).SetCurrencyAsync("owner", 2, "UAH", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task RefreshAsync_UnknownCurrency_LeavesStoredTransactionsAlone()
+    {
+        // Arrange
+        ReturnConnections(Connection(1, "enc:secret", IbanOne));
+        ReturnAccounts("secret", new PrivatAccount(IbanOne, string.Empty, null, 5m));
+
+        // Act
+        await _service.RefreshAsync(CancellationToken.None);
+
+        // Assert
+        await _notificationsMock.DidNotReceive().SetCurrencyAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 }

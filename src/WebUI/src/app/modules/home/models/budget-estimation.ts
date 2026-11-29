@@ -8,4 +8,5 @@ export interface BudgetEstimation {
   capitalBalance: number;
   orderIndex: number;
   isCompleted: boolean;
+  plannedFor: string;
 }

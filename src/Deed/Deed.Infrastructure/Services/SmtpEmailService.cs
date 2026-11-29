@@ -14,6 +14,8 @@ namespace Deed.Infrastructure.Services;
 
 internal sealed class SmtpEmailService(IOptions<SmtpSettings> settings) : IEmailService
 {
+    private const string SenderName = "Deed Finance";
+
     private static readonly ResiliencePipeline RetryPipeline = new ResiliencePipelineBuilder()
         .AddRetry(new RetryStrategyOptions
         {
@@ -46,10 +48,14 @@ internal sealed class SmtpEmailService(IOptions<SmtpSettings> settings) : IEmail
 
         using MimeMessage message = new();
         
-        message.From.Add(MailboxAddress.Parse(smtp.FromAddress));
+        var from = MailboxAddress.Parse(smtp.FromAddress);
+
+        message.From.Add(string.IsNullOrWhiteSpace(from.Name) ? new MailboxAddress(SenderName, from.Address) : from);
         message.To.Add(MailboxAddress.Parse(to));
         message.Subject = subject;
-        message.Body = new BodyBuilder { HtmlBody = htmlBody }.ToMessageBody();
+        message.Headers.Add("Auto-Submitted", "auto-generated");
+        message.Headers.Add("X-Auto-Response-Suppress", "All");
+        message.Body = new BodyBuilder { HtmlBody = htmlBody, TextBody = HtmlText.ToPlain(htmlBody) }.ToMessageBody();
         
         await RetryPipeline.ExecuteAsync(async token =>
         {

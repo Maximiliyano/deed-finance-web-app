@@ -48,7 +48,7 @@ public sealed class GetAllCategoryQueryHandlerTests
             }
         };
         var responses = categories.Select(x =>
-            new CategoryResponse(x.Id, x.Name, x.Type, x.Period, x.PlannedPeriodAmount, x.IsDeleted));
+            new CategoryResponse(x.Id, x.Name, x.Type, x.MonthlyLimit, x.IsDeleted, x.Icon, x.Color));
         
         _repositoryMock.GetAllAsync(Arg.Any<CategoriesByQuerySpecification>())
             .Returns(categories);

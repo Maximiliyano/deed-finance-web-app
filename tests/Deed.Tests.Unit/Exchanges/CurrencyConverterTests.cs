@@ -56,7 +56,24 @@ public sealed class CurrencyConverterTests
         var result = _converter.Convert(10m, CurrencyType.USD, CurrencyType.EUR);
 
         // Assert
-        result.Should().Be(10m * 42m / 44m);
+        result.Should().Be(10m * 42m / 45m);
+    }
+
+    [Fact]
+    public void Convert_IgnoresBuySpread_WhenConvertingBetweenForeignCurrencies()
+    {
+        // Arrange
+        var converter = new CurrencyConverter(
+        [
+            new("EUR", "UAH", 48.9m, 49.9m, null),
+            new("CZK", "UAH", 1.55m, 2.021m, null)
+        ]);
+
+        // Act
+        var result = converter.Convert(1m, CurrencyType.EUR, CurrencyType.CZK);
+
+        // Assert
+        result.Should().Be(49.9m / 2.021m);
     }
 
     [Theory]

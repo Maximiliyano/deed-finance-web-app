@@ -5,6 +5,9 @@ using Deed.Application.BankNotifications.Specifications;
 using Deed.Application.Capitals.Specifications;
 using Deed.Application.Debts.Specifications;
 using Deed.Application.Exchanges;
+using Deed.Application.UtilityBills;
+using Deed.Application.UserSettings;
+using Deed.Application.UtilityBills.Specifications;
 using Deed.Domain.Enums;
 using Deed.Domain.Repositories;
 using UserSettingsEntity = Deed.Domain.Entities.UserSettings;
@@ -16,6 +19,7 @@ public sealed class ReminderDigestService(
     IExpenseRepository expenseRepository,
     IIncomeRepository incomeRepository,
     IDebtRepository debtRepository,
+    IUtilityBillRepository utilityBillRepository,
     IBankNotificationRepository bankNotificationRepository,
     IBankConnectionRepository bankConnectionRepository,
     IExchangeRateProvider exchangeRateProvider,
@@ -26,6 +30,8 @@ public sealed class ReminderDigestService(
     private const int TopExpenseCategories = 3;
     private const int LatestBankItems = 10;
     private const int MaxBankRows = 500;
+    private const string SummarySubject = "Deed — Your financial summary";
+    private const string UtilityBillsSubject = "Deed — Utility bills to pay";
 
     public async Task<bool> SendAsync(UserSettingsEntity settings, ReminderDigestRequest request, DateTimeOffset now, CancellationToken cancellationToken = default)
     {
@@ -56,7 +62,11 @@ public sealed class ReminderDigestService(
             ? await BuildDebtsAsync(settings.CreatedBy, cancellationToken).ConfigureAwait(false)
             : null;
 
-        var digest = new ReminderDigest(now, currency, balance, activity, bank, debts);
+        var utilityBills = request.IncludeUtilityBills
+            ? await BuildUtilityBillsAsync(settings.CreatedBy, now, UserTimeZone.Resolve(settings.TimeZoneId), cancellationToken).ConfigureAwait(false)
+            : null;
+
+        var digest = new ReminderDigest(now, currency, balance, activity, bank, debts, utilityBills);
 
         if (!digest.HasContent)
         {
@@ -64,7 +74,7 @@ public sealed class ReminderDigestService(
         }
 
         await emailService
-            .SendAsync(settings.Email, "Deed — Your financial summary", ReminderDigestRenderer.Render(digest), cancellationToken)
+            .SendAsync(settings.Email, digest.OnlyUtilityBills ? UtilityBillsSubject : SummarySubject, ReminderDigestRenderer.Render(digest), cancellationToken)
             .ConfigureAwait(false);
 
         return true;
@@ -143,6 +153,25 @@ public sealed class ReminderDigestService(
             .ToList();
 
         return new DigestBank(Math.Max(total, notifications.Count), totals, latest);
+    }
+
+    private async Task<DigestUtilityBills?> BuildUtilityBillsAsync(string createdBy, DateTimeOffset now, TimeZoneInfo zone, CancellationToken cancellationToken)
+    {
+        var bills = await utilityBillRepository
+            .GetAllAsync(new ActiveUtilityBillsWithPaymentsSpecification(createdBy, now), cancellationToken)
+            .ConfigureAwait(false);
+
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
+
+        var due = bills
+            .Select(b => UtilityBillDueCalculator.Classify(b, today))
+            .OfType<UtilityBillDue>()
+            .OrderBy(d => d.DueDate)
+            .ThenBy(d => d.Bill.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(d => new DigestUtilityBill(d.Bill.Name, d.Bill.EstimatedAmount, d.Bill.Currency, d.DueDate, d.DaysLeft))
+            .ToList();
+
+        return due.Count == 0 ? null : new DigestUtilityBills(due, UtilityBillDueCalculator.ReminderDays);
     }
 
     private async Task<DigestDebts?> BuildDebtsAsync(string createdBy, CancellationToken cancellationToken)

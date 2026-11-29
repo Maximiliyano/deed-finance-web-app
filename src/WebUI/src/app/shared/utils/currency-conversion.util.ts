@@ -1,11 +1,18 @@
 import { Exchange } from '../../core/models/exchange-model';
 
-export function convertCurrency(
-  amount: number,
-  from: string,
-  to: string,
-  exchanges: Exchange[]
-): number {
+const RATE_DECIMALS_DEFAULT = 2;
+const RATE_DECIMALS_SMALL = 4;
+
+export function formatExchangeRate(sentAmount: number, receivedAmount: number): string | null {
+  if (!(sentAmount > 0) || !(receivedAmount > 0)) return null;
+
+  const rate = receivedAmount / sentAmount;
+  const digits = rate >= 1 ? RATE_DECIMALS_DEFAULT : RATE_DECIMALS_SMALL;
+
+  return new Intl.NumberFormat('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(rate);
+}
+
+export function convertCurrency(amount: number, from: string, to: string, exchanges: Exchange[]): number {
   if (!from || !to || from === to || !exchanges?.length) return amount;
   const direct = exchanges.find(e => e.nationalCurrency === to && e.targetCurrency === from);
   if (direct) return amount * direct.sale;
@@ -17,8 +24,8 @@ export function convertCurrency(
   if (base && from !== base && to !== base) {
     const fromBase = exchanges.find(e => e.nationalCurrency === base && e.targetCurrency === from);
     const toBase = exchanges.find(e => e.nationalCurrency === base && e.targetCurrency === to);
-    if (fromBase && toBase && toBase.buy > 0) {
-      return (amount * fromBase.sale) / toBase.buy;
+    if (fromBase && toBase && toBase.sale > 0) {
+      return (amount * fromBase.sale) / toBase.sale;
     }
   }
 

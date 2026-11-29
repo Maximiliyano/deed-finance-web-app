@@ -1,7 +1,8 @@
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { catchError, of, switchMap } from 'rxjs';
+import { EMPTY, catchError, forkJoin, map, of, switchMap } from 'rxjs';
+import { ConfirmDialogComponent } from '../../../../shared/components/dialogs/confirm-dialog/confirm-dialog.component';
 import { DialogService } from '../../../../shared/components/dialogs/services/dialog.service';
 import { PopupMessageService } from '../../../../shared/services/popup-message.service';
 import { CURRENCY_DEFAULT } from '../../../../core/types/currency-type';
@@ -17,6 +18,7 @@ import { BudgetEstimation } from '../../models/budget-estimation';
 import { BudgetEstimationForm } from '../../models/budget-estimation-form';
 import { CreateBudgetEstimationRequest } from '../../models/budget-estimation-request-create';
 import { UpdateBudgetEstimationRequest } from '../../models/budget-estimation-request-update';
+import { QueryTimeRange } from '../../models/query-time-range';
 import { BudgetEstimationService } from '../../services/budget-estimation.service';
 import { DashboardStore } from '../../services/dashboard-store.service';
 import {
@@ -77,6 +79,7 @@ export class BudgetPlannerComponent implements OnInit {
 
   private readonly estimations = toSignal(this.budgetEstimationService.estimations$, { initialValue: [] });
   private readonly period$ = toObservable(this.store.period);
+  private readonly promptedPeriods = new Set<string>();
 
   protected readonly sortedEstimations = computed(() => sortEstimations(this.estimations(), this.sortBy()));
   protected setSort(by: string): void {
@@ -89,14 +92,76 @@ export class BudgetPlannerComponent implements OnInit {
   ngOnInit(): void {
     this.period$
       .pipe(
-        switchMap(period => this.budgetEstimationService.load(period).pipe(catchError(() => of([])))),
+        switchMap(period =>
+          this.budgetEstimationService.load(period).pipe(
+            catchError(() => of([] as BudgetEstimation[])),
+            map(items => ({ period, items }))
+          )
+        ),
         takeUntilDestroyed(this.destroyRef)
       )
-      .subscribe(() => this.loaded.set(true));
+      .subscribe(({ period, items }) => {
+        this.loaded.set(true);
+        this.offerToCompletePastPeriod(period, items);
+      });
+  }
+
+  private offerToCompletePastPeriod(period: QueryTimeRange, items: BudgetEstimation[]): void {
+    if (this.store.isAnonymous() || new Date(period.periodEnd) > new Date()) return;
+
+    const open = items.filter(item => !item.isCompleted);
+    const key = `${new Date(period.periodStart).getTime()}|${new Date(period.periodEnd).getTime()}`;
+    if (open.length === 0 || this.promptedPeriods.has(key)) return;
+
+    this.promptedPeriods.add(key);
+
+    const ref = this.dialogService.open(ConfirmDialogComponent, {
+      data: {
+        title: 'Complete past period',
+        message: `This period has ended. Mark ${open.length} open ${open.length === 1 ? 'estimation' : 'estimations'} as completed?`,
+        submitText: 'Complete',
+        icon: 'info'
+      }
+    });
+
+    ref.afterClosed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((confirmed: boolean | undefined) => {
+      if (!confirmed) return;
+
+      forkJoin(
+        open.map(item =>
+          this.budgetEstimationService.update(item.id, {
+            description: item.description,
+            budgetAmount: item.budgetAmount,
+            budgetCurrency: item.budgetCurrency,
+            capitalId: item.capitalId,
+            isCompleted: true
+          })
+        )
+      )
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: () => this.popup.success('Estimations completed'),
+          error: () => this.popup.error('Failed to complete estimations')
+        });
+    });
   }
 
   protected convertUserCurrency(amount: number, from: string): number {
     return convertCurrency(amount, from, this.store.userCurrency(), this.store.exchanges());
+  }
+
+  protected capitalLeft(estimation: BudgetEstimation): { amount: number; currency: string } | null {
+    const capital = this.store.capitals().find(item => item.id === estimation.capitalId);
+    if (!capital) return null;
+
+    const budget = convertCurrency(
+      estimation.budgetAmount,
+      estimation.budgetCurrency,
+      capital.currency,
+      this.store.exchanges()
+    );
+
+    return { amount: capital.balance - budget, currency: capital.currency };
   }
 
   protected budgetPercent(amount: number, fromCurrency?: string): number {
@@ -126,7 +191,12 @@ export class BudgetPlannerComponent implements OnInit {
   }
 
   protected openEstimationDialog(estimation?: BudgetEstimation): void {
-    const data: BudgetEstimationDialogData = { estimation, capitals: this.store.capitals() };
+    const data: BudgetEstimationDialogData = {
+      estimation,
+      capitals: this.store.capitals(),
+      exchanges: this.store.exchanges(),
+      defaultDate: this.defaultPlannedDate()
+    };
     const ref = this.dialogService.open(BudgetEstimationDialogComponent, { data });
 
     ref.afterClosed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((result: BudgetEstimationForm | null) => {
@@ -139,7 +209,10 @@ export class BudgetPlannerComponent implements OnInit {
           .update(estimation.id, request)
           .pipe(takeUntilDestroyed(this.destroyRef))
           .subscribe({
-            next: () => this.popup.success('Estimation updated'),
+            next: () => {
+              this.popup.success('Estimation updated');
+              this.reloadPeriod();
+            },
             error: () => this.popup.error('Failed to update estimation')
           });
       } else {
@@ -149,15 +222,41 @@ export class BudgetPlannerComponent implements OnInit {
           .create(request, result.capital ?? null)
           .pipe(takeUntilDestroyed(this.destroyRef))
           .subscribe({
-            next: () => this.popup.success('Estimation added'),
+            next: () => {
+              this.popup.success('Estimation added');
+              this.reloadPeriod();
+            },
             error: () => this.popup.error('Failed to add estimation')
           });
       }
     });
   }
 
+  private defaultPlannedDate(): Date {
+    const { periodStart, periodEnd } = this.store.period();
+    const now = new Date();
+
+    return now >= periodStart && now < periodEnd ? now : periodStart;
+  }
+
+  private reloadPeriod(): void {
+    this.budgetEstimationService
+      .load(this.store.period())
+      .pipe(
+        catchError(() => EMPTY),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe();
+  }
+
   protected copyEstimation(source: BudgetEstimation): void {
-    const data: BudgetEstimationDialogData = { estimation: source, capitals: this.store.capitals(), mode: 'copy' };
+    const data: BudgetEstimationDialogData = {
+      estimation: source,
+      capitals: this.store.capitals(),
+      exchanges: this.store.exchanges(),
+      mode: 'copy',
+      defaultDate: this.defaultPlannedDate()
+    };
     const ref = this.dialogService.open(BudgetEstimationDialogComponent, { data });
 
     ref.afterClosed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(result => {
@@ -169,7 +268,10 @@ export class BudgetPlannerComponent implements OnInit {
         .create(request)
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
-          next: () => this.popup.success('Estimation copied'),
+          next: () => {
+            this.popup.success('Estimation copied');
+            this.reloadPeriod();
+          },
           error: () => this.popup.error('Failed to copy estimation')
         });
     });

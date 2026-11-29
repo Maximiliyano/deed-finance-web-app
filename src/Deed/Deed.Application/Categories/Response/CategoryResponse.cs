@@ -6,7 +6,8 @@ public sealed record CategoryResponse(
     int Id,
     string Name,
     CategoryType Type,
-    TimePeriodType PeriodType,
-    decimal PeriodAmount,
-    bool IsDeleted
+    decimal MonthlyLimit,
+    bool IsDeleted,
+    string? Icon,
+    string? Color
 );

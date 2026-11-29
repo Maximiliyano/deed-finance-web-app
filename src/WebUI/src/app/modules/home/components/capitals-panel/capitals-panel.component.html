@@ -211,8 +211,24 @@
                       }})</span
                     >
                   }
+                  @if (transferRate(t); as rate) {
+                    <span
+                      class="txn-rate"
+                      [title]="'1 ' + t.sourceCurrency + ' = ' + rate + ' ' + t.destinationCurrency"
+                      >≈ {{ rate }}</span
+                    >
+                  }
                   <span class="txn-date">{{ t.createdAt | date: 'dd MMM' }}</span>
                   @if (!isAnonymous()) {
+                    <button
+                      type="button"
+                      class="icon-btn"
+                      title="Edit transfer"
+                      aria-label="Edit transfer"
+                      (click)="editTransfer(t)"
+                    >
+                      <i class="fas fa-pen"></i>
+                    </button>
                     <button
                       type="button"
                       class="icon-btn icon-btn-danger"

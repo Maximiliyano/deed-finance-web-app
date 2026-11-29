@@ -70,6 +70,7 @@ export class ConnectPrivatMailDialogComponent {
       .subscribe({
         next: connection => {
           this.submitting.set(false);
+          this.form.markAsPristine();
           this.created.set(connection);
         },
         error: (response: HttpErrorResponse) => {

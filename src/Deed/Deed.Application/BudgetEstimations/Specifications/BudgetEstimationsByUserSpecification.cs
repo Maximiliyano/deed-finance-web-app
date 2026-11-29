@@ -11,8 +11,8 @@ internal sealed class BudgetEstimationsByUserSpecification : BaseSpecification<B
         string createdBy,
         bool includeCapital = false)
         : base(e =>
-            e.CreatedAt >= periodStart &&
-            e.CreatedAt < periodEnd &&
+            e.PlannedFor >= periodStart &&
+            e.PlannedFor < periodEnd &&
             e.CreatedBy == createdBy)
     {
         if (includeCapital)

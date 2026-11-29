@@ -13,8 +13,10 @@
       <thead>
         <tr>
           <th>Name</th>
-          <th class="col-amount">Planned amount</th>
-          <th class="col-period">Period</th>
+          @if (isEditModeEnabled) {
+          <th class="col-icon">Look</th>
+          }
+          <th class="col-amount">Monthly limit</th>
           @if (isEditModeEnabled) {
           <th class="col-actions"><span class="sr-only">Actions</span></th>
           }
@@ -26,7 +28,13 @@
         <tr>
           <td data-label="Name">
             @if (!isEditModeEnabled) {
-            <span class="cat-name" [title]="category.name">{{ category.name }}</span>
+            <span class="cat-name" [title]="category.name">
+              @if (category.icon) {
+              <i class="fas cat-icon" [class]="category.icon" [style.color]="category.color" aria-hidden="true"></i>
+              } @else if (category.color) {
+              <span class="cat-dot" [style.background-color]="category.color"></span>
+              } {{ category.name }}
+            </span>
             } @else {
             <input
               class="input"
@@ -38,33 +46,34 @@
             }
           </td>
 
-          <td data-label="Planned amount" class="cat-num">
-            @if (!isEditModeEnabled) { {{ category.periodAmount | currencySymbol: data.currency }} } @else {
+          @if (isEditModeEnabled) {
+          <td data-label="Look" class="cat-look">
+            <app-icon-picker
+              [compact]="true"
+              [ngModel]="category.icon"
+              (ngModelChange)="category.icon = $event; onFieldChange(category.id)"
+            />
+            <app-color-picker
+              [compact]="true"
+              [ngModel]="category.color"
+              (ngModelChange)="category.color = $event; onFieldChange(category.id)"
+            />
+          </td>
+          }
+          <td data-label="Monthly limit" class="cat-num">
+            @if (!isEditModeEnabled) { @if (category.monthlyLimit > 0) { {{ category.monthlyLimit | currencySymbol:
+            data.currency }} } @else {
+            <span class="text-muted">No limit</span>
+            } } @else {
             <input
               appNumeric
               class="input"
-              [(ngModel)]="category.periodAmount"
+              [(ngModel)]="category.monthlyLimit"
               (ngModelChange)="onFieldChange(category.id)"
-              aria-label="Planned amount"
+              aria-label="Monthly limit"
             />
             }
           </td>
-
-          <td data-label="Period">
-            @if (!isEditModeEnabled) { {{ category.periodType | enumText: PerPeriodType }} } @else {
-            <select
-              class="input"
-              [(ngModel)]="category.periodType"
-              (ngModelChange)="onFieldChange(category.id)"
-              aria-label="Period"
-            >
-              @for (item of periodTypeOptions; track item.value) {
-              <option [value]="item.value">{{ item.key }}</option>
-              }
-            </select>
-            }
-          </td>
-
           @if (isEditModeEnabled) {
           <td class="cell-actions">
             <button

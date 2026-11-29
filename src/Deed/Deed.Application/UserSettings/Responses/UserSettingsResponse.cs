@@ -10,5 +10,8 @@ public sealed record UserSettingsResponse(
     bool DebtReminderEnabled,
     string? DebtReminderCron,
     bool EmailNotificationsEnabled,
-    bool BankAlertsEmailEnabled
+    bool BankAlertsEmailEnabled,
+    bool UtilityBillReminderEnabled,
+    string? UtilityBillReminderCron,
+    string? TimeZoneId
 );

@@ -40,7 +40,8 @@ export class BudgetEstimationService {
       capitalName: capital?.name ?? null,
       capitalBalance: capital?.balance ?? 0,
       orderIndex: previous.length,
-      isCompleted: false
+      isCompleted: false,
+      plannedFor: request.plannedFor
     };
 
     this.state$.next([...previous, optimistic]);
@@ -66,9 +67,10 @@ export class BudgetEstimationService {
                   ...e,
                   description: request.description,
                   budgetAmount: request.budgetAmount,
-                  budgetCurrency: request.budgetCurrency.toString(),
+                  budgetCurrency: request.budgetCurrency,
                   capitalId: request.capitalId,
-                  isCompleted: request.isCompleted
+                  isCompleted: request.isCompleted,
+                  plannedFor: request.plannedFor ?? e.plannedFor
                 } as BudgetEstimation)
               : e
           )

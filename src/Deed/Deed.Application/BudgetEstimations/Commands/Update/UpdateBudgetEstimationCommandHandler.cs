@@ -48,5 +48,6 @@ internal sealed class UpdateBudgetEstimationCommandHandler(
         estimation.BudgetAmount == command.BudgetAmount &&
         estimation.BudgetCurrency == Enum.Parse<CurrencyType>(command.BudgetCurrency) &&
         estimation.CapitalId == command.CapitalId &&
-        estimation.IsCompleted == command.IsCompleted;
+        estimation.IsCompleted == command.IsCompleted &&
+        (command.PlannedFor is null || estimation.PlannedFor == command.PlannedFor);
 }

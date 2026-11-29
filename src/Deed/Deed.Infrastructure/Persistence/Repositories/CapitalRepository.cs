@@ -14,7 +14,7 @@ internal sealed class CapitalRepository(IDeedDbContext context)
                 c,
                 c.Incomes.Sum(i => i.Amount),
                 c.Expenses.Sum(e => e.Amount),
-                c.TransfersIn.Sum(t => t.Amount),
+                c.TransfersIn.Sum(t => t.DestinationAmount),
                 c.TransfersOut.Sum(t => t.Amount)))
             .ToListAsync(cancellationToken);
 

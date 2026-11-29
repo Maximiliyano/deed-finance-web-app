@@ -28,7 +28,7 @@ public sealed class UpdateCategoriesQueryHandlerTests
     {
         // Arrange
         var command = new UpdateCategoriesCommand([
-            new(1, null, null, null, null)
+            new(1, null, null)
         ]);
 
         _repositoryMock
@@ -56,7 +56,7 @@ public sealed class UpdateCategoriesQueryHandlerTests
 
         var category = new Category(id) { Name = "Test", Type = CategoryType.Expenses };
         var command = new UpdateCategoriesCommand([
-            new(id, category.Name, category.Type, category.PlannedPeriodAmount, category.Period)
+            new(id, category.Name, category.Type)
         ]);
         _repositoryMock
             .GetAllAsync(Arg.Any<CategoriesByQuerySpecification>())
@@ -74,41 +74,30 @@ public sealed class UpdateCategoriesQueryHandlerTests
     }
 
     [Theory]
-    [InlineData("New Category", CategoryType.Expenses, 1.0, TimePeriodType.Day)]
-    [InlineData(null, CategoryType.Incomes, 1.0, TimePeriodType.Week)]
-    [InlineData("New Category", null, 1.0, TimePeriodType.Day)]
-    [InlineData("New Category", CategoryType.Expenses, null, TimePeriodType.Month)]
-    [InlineData("New Category", CategoryType.Expenses, null, TimePeriodType.Year)]
-    [InlineData("New Category", CategoryType.Incomes, 1.0, null)]
-    [InlineData(null, null, null, null)]
-    [InlineData("", CategoryType.Incomes, 0.0, TimePeriodType.Week)]
-    [InlineData("New Category", CategoryType.Expenses, -10.0, TimePeriodType.Month)]
-    [InlineData("New Category", CategoryType.Expenses, -10.0, TimePeriodType.Year)]
-
-    public async Task Handle_ShouldUpdateCategorySuccessfully(
-        string? name,
-        CategoryType? type,
-        double? plannedPeriodAmount,
-        TimePeriodType? perPeriodType)
+    [InlineData("New Category", CategoryType.Expenses, 1.0)]
+    [InlineData(null, CategoryType.Incomes, 1.0)]
+    [InlineData("New Category", null, 1.0)]
+    [InlineData("New Category", CategoryType.Expenses, null)]
+    [InlineData("New Category", CategoryType.Incomes, 0.0)]
+    [InlineData(null, null, null)]
+    public async Task Handle_ShouldUpdateCategorySuccessfully(string? name, CategoryType? type, double? monthlyLimit)
     {
         // Arrange
         const int id = 1;
         const string oldName = "Old Category";
         const CategoryType oldType = CategoryType.Expenses;
-        const decimal oldPlannedPeriodAmount = 1.2m;
-        const TimePeriodType oldPerPeriodType = TimePeriodType.Day;
+        const decimal oldMonthlyLimit = 1.2m;
 
         var category = new Category(id)
         {
             Name = oldName,
             Type = oldType,
-            PlannedPeriodAmount = oldPlannedPeriodAmount,
-            Period = oldPerPeriodType
+            MonthlyLimit = oldMonthlyLimit
         };
 
-        decimal? newPlannedPeriodAmount = plannedPeriodAmount is null ? null : (decimal)plannedPeriodAmount;
+        decimal? newMonthlyLimit = monthlyLimit is null ? null : (decimal)monthlyLimit;
         var command = new UpdateCategoriesCommand([
-            new(id, name, type, newPlannedPeriodAmount, perPeriodType)
+            new(id, name, type, newMonthlyLimit)
         ]);
 
         _repositoryMock
@@ -123,10 +112,59 @@ public sealed class UpdateCategoriesQueryHandlerTests
 
         category.Name.Should().Be(name ?? oldName);
         category.Type.Should().Be(type ?? oldType);
-        category.Period.Should().Be(perPeriodType ?? oldPerPeriodType);
-        category.PlannedPeriodAmount.Should().Be(newPlannedPeriodAmount ?? oldPlannedPeriodAmount);
+        category.MonthlyLimit.Should().Be(newMonthlyLimit ?? oldMonthlyLimit);
 
         await _repositoryMock.Received(1).GetAllAsync(Arg.Any<CategoriesByQuerySpecification>());
         await _unitOfWorkMock.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData("#3b82f6", "#3B82F6")]
+    [InlineData(" #3b82f6 ", "#3B82F6")]
+    [InlineData(null, null)]
+    [InlineData("", null)]
+    public async Task Handle_ShouldSetOrClearColor(string? color, string? expected)
+    {
+        // Arrange
+        var category = new Category(1) { Name = "Test", Type = CategoryType.Expenses, Color = "#ef4444" };
+        var command = new UpdateCategoriesCommand([
+            new(1, category.Name, category.Type, null, null, color)
+        ]);
+
+        _repositoryMock
+            .GetAllAsync(Arg.Any<CategoriesByQuerySpecification>())
+            .Returns([category]);
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        category.Color.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("fa-house", "fa-house")]
+    [InlineData(" fa-house ", "fa-house")]
+    [InlineData(null, null)]
+    [InlineData("", null)]
+    public async Task Handle_ShouldSetOrClearIcon(string? icon, string? expected)
+    {
+        // Arrange
+        var category = new Category(1) { Name = "Test", Type = CategoryType.Expenses, Icon = "fa-car" };
+        var command = new UpdateCategoriesCommand([
+            new(1, category.Name, category.Type, null, icon)
+        ]);
+
+        _repositoryMock
+            .GetAllAsync(Arg.Any<CategoriesByQuerySpecification>())
+            .Returns([category]);
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        category.Icon.Should().Be(expected);
     }
 }

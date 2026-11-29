@@ -90,7 +90,7 @@ public static class DependencyInjection
                     options.Cookie.SameSite = SameSiteMode.Lax;
                     options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
 
-                    options.ExpireTimeSpan = TimeSpan.FromHours(1);
+                    options.ExpireTimeSpan = TimeSpan.FromHours(AuthConstants.SessionHours);
                     options.SlidingExpiration = true;
                 })
                 .AddOpenIdConnect(AuthConstants.AuthenticationScheme, options =>
@@ -175,7 +175,9 @@ public static class DependencyInjection
 
             services.Configure<MonobankPersonalSettings>(configuration.GetSection(nameof(MonobankPersonalSettings)));
 
-            services.Configure<StatementMailSettings>(configuration.GetSection(nameof(StatementMailSettings)));
+            services.AddOptions<StatementMailSettings>()
+                .Bind(configuration.GetSection(nameof(StatementMailSettings)))
+                .PostConfigure<IOptions<SmtpSettings>>((statementMail, smtp) => statementMail.FillMissingFrom(smtp.Value));
 
             services.Configure<ProxySettings>(configuration.GetSection(nameof(ProxySettings)));
 

@@ -34,14 +34,24 @@ export class TransferService {
   readonly transfers$ = this.state$.asObservable();
 
   load(): Observable<TransferResponse[]> {
-    return this.http.get<TransferResponse[]>(this.baseUrl)
-      .pipe(tap(items => this.state$.next(items)));
+    return this.http.get<TransferResponse[]>(this.baseUrl).pipe(tap(items => this.state$.next(items)));
   }
 
-  refresh(): void { this.load().subscribe(); }
+  refresh(): void {
+    this.load().subscribe();
+  }
 
   create(request: CreateTransferRequest): Observable<number> {
     return this.http.post<number>(this.baseUrl, request).pipe(
+      tap(() => {
+        this.refresh();
+        this.capitalService.refresh();
+      })
+    );
+  }
+
+  update(id: number, request: CreateTransferRequest): Observable<void> {
+    return this.http.put<void>(`${this.baseUrl}/${id}`, request).pipe(
       tap(() => {
         this.refresh();
         this.capitalService.refresh();

@@ -4,4 +4,5 @@ export interface UpdateBudgetEstimationRequest {
   budgetCurrency: string;
   capitalId: number | null;
   isCompleted: boolean;
+  plannedFor?: string;
 }

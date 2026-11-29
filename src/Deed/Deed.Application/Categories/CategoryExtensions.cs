@@ -12,9 +12,10 @@ internal static class CategoryExtensions
                     category.Id,
                     category.Name,
                     category.Type,
-                    category.Period,
-                    category.PlannedPeriodAmount,
-                    category.IsDeleted
+                    category.MonthlyLimit,
+                    category.IsDeleted,
+                    category.Icon,
+                    category.Color
         );
     }
 
@@ -23,14 +24,21 @@ internal static class CategoryExtensions
         return categories.Select(e => e.ToResponse());
     }
 
+    internal static string? NormalizeIcon(string? icon) =>
+        string.IsNullOrWhiteSpace(icon) ? null : icon.Trim();
+
+    internal static string? NormalizeColor(string? color) =>
+        string.IsNullOrWhiteSpace(color) ? null : color.Trim().ToUpperInvariant();
+
     internal static Category ToEntity(this CreateCategoryCommand command)
     {
         return new Category
         {
             Name = command.Name,
             Type = command.Type,
-            Period = command.Period,
-            PlannedPeriodAmount = command.PlannedPeriodAmount
+            MonthlyLimit = command.MonthlyLimit,
+            Icon = NormalizeIcon(command.Icon),
+            Color = NormalizeColor(command.Color)
         };
     }
 }

@@ -7,4 +7,5 @@ export interface BudgetEstimationForm {
   capitalId: number | null;
   capital: CapitalResponse | null;
   isCompleted: boolean;
+  plannedFor: string;
 }

@@ -9,12 +9,17 @@ internal static class ReminderDigestRenderer
 {
     private static readonly CultureInfo Culture = CultureInfo.InvariantCulture;
 
+    private const string HeaderCell = "padding:8px 10px;border-bottom:1px solid #e0e0e0;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#666";
+    private const string BodyCell = "padding:10px;border-bottom:1px solid #eeeeee";
+    private const string TotalCell = "padding:10px;font-weight:700;background:#fafafa";
+
     internal static string Render(ReminderDigest digest)
     {
         var sections = string.Concat(
             RenderBalance(digest),
             RenderActivity(digest),
             RenderBank(digest),
+            RenderUtilityBills(digest),
             RenderDebts(digest));
 
         return $"""
@@ -91,6 +96,69 @@ internal static class ReminderDigestRenderer
             <ul>{latest}</ul>
             """;
     }
+
+    private static string RenderUtilityBills(ReminderDigest digest)
+    {
+        if (digest.UtilityBills is not { } bills)
+        {
+            return string.Empty;
+        }
+
+        var overdue = bills.Items.Count(i => i.DaysLeft < 0);
+        var upcoming = bills.Items.Count - overdue;
+
+        var rows = string.Concat(bills.Items.Select(RenderUtilityBillRow));
+
+        var totals = string.Concat(bills.Items
+            .GroupBy(i => i.Currency)
+            .OrderBy(g => g.Key)
+            .Select(g => $"<tr><td colspan=\"2\" style=\"{TotalCell}\">Total {Encode(g.Key.ToString())}</td><td colspan=\"2\" style=\"{TotalCell};text-align:right\">{Money(g.Sum(i => i.Amount), g.Key.ToString())}</td></tr>"));
+
+        var summary = string.Join(" · ", new[]
+        {
+            overdue > 0 ? $"<strong style=\"color:#c62828\">{overdue.ToString(Culture)} overdue</strong>" : null,
+            upcoming > 0 ? $"<strong style=\"color:#e65100\">{upcoming.ToString(Culture)} due within {bills.ReminderDays.ToString(Culture)} days</strong>" : null
+        }.OfType<string>());
+
+        return $"""
+            <h3 style="margin:24px 0 4px">Utility bills to pay</h3>
+            <p style="margin:0 0 12px;color:#555">{summary}</p>
+            <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:14px;border:1px solid #e0e0e0">
+            <thead>
+            <tr style="background:#f5f5f5;text-align:left">
+            <th style="{HeaderCell}">Bill</th>
+            <th style="{HeaderCell}">Due</th>
+            <th style="{HeaderCell}">Status</th>
+            <th style="{HeaderCell};text-align:right">Estimated</th>
+            </tr>
+            </thead>
+            <tbody>{rows}{totals}</tbody>
+            </table>
+            <p style="margin:8px 0 0;color:#888;font-size:12px">Amounts are estimates. Pay the bill in Deed to record the real amount.</p>
+            """;
+    }
+
+    private static string RenderUtilityBillRow(DigestUtilityBill bill)
+    {
+        var (label, color, background) = bill.DaysLeft switch
+        {
+            < 0 => ($"Overdue by {Days(-bill.DaysLeft)}", "#c62828", "#fdecea"),
+            0 => ("Due today", "#e65100", "#fff3e0"),
+            _ => ($"Due in {Days(bill.DaysLeft)}", "#e65100", "#fff3e0")
+        };
+
+        return $"""
+            <tr>
+            <td style="{BodyCell}"><strong>{Encode(bill.Name)}</strong></td>
+            <td style="{BodyCell};white-space:nowrap">{bill.DueDate.ToString("dd MMM yyyy", Culture)}</td>
+            <td style="{BodyCell}"><span style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:600;color:{color};background:{background}">{label}</span></td>
+            <td style="{BodyCell};text-align:right;white-space:nowrap">{Money(bill.Amount, bill.Currency.ToString())}</td>
+            </tr>
+            """;
+    }
+
+    private static string Days(int count)
+        => $"{count.ToString(Culture)} day{(count == 1 ? string.Empty : "s")}";
 
     private static string RenderDebts(ReminderDigest digest)
     {

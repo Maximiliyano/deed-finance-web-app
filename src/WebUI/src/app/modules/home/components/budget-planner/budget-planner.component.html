@@ -126,15 +126,18 @@
               </div>
             </div>
             <div class="bp-item-meta">
+              <span class="bp-item-date"
+                ><i class="fas fa-calendar-day"></i> {{ est.plannedFor | date: 'dd MMM yyyy' }}</span
+              >
               @if (store.totalCapital() > 0) {
                 <span class="bp-item-pct">{{ budgetPercent(est.budgetAmount, est.budgetCurrency) }}% of capital</span>
               }
               @if (est.capitalName) {
                 <span class="bp-item-capital">
                   {{ est.capitalName }}
-                  @if (est.capitalId) {
-                    <span [class]="est.capitalBalance - est.budgetAmount < 0 ? 'text-danger' : 'text-success'">
-                      ({{ est.capitalBalance - est.budgetAmount | currencySymbol: est.budgetCurrency }} left)
+                  @if (capitalLeft(est); as left) {
+                    <span [class]="left.amount < 0 ? 'text-danger' : 'text-success'">
+                      ({{ left.amount | currencySymbol: left.currency }} left)
                     </span>
                   }
                 </span>

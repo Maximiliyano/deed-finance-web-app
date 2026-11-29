@@ -8,12 +8,14 @@ import { NumericInputDirective } from '../../../../shared/directives/numeric-inp
 import { DIALOG_DATA } from '../../../../shared/components/dialogs/models/dialog-consts';
 import { CapitalResponse } from '../../../capital/models/capital-response';
 import { Exchange } from '../../../../core/models/exchange-model';
-import { convertCurrency } from '../../../../shared/utils/currency-conversion.util';
+import { TransferResponse } from '../../../../shared/services/transfer.service';
+import { convertCurrency, formatExchangeRate } from '../../../../shared/utils/currency-conversion.util';
 
 export interface TransferDialogData {
   capitals: CapitalResponse[];
   exchanges: Exchange[];
   sourceCapitalId?: number | null;
+  transfer?: TransferResponse | null;
 }
 
 @Component({
@@ -34,13 +36,16 @@ export class TransferDialogComponent implements OnInit {
   capitals: CapitalResponse[] = this.data.capitals;
   exchanges: Exchange[] = this.data.exchanges ?? [];
 
+  readonly editing = !!this.data.transfer;
+
   ngOnInit(): void {
-    const presetSource = this.data.sourceCapitalId ?? null;
+    const transfer = this.data.transfer ?? null;
+    const presetSource = transfer?.sourceCapitalId ?? this.data.sourceCapitalId ?? null;
     this.form = this.fb.group({
       sourceCapitalId: [presetSource, Validators.required],
-      destinationCapitalId: [null, Validators.required],
-      amount: [null, [Validators.required, Validators.min(0.01)]],
-      destinationAmount: [null, [Validators.required, Validators.min(0.01)]]
+      destinationCapitalId: [transfer?.destinationCapitalId ?? null, Validators.required],
+      amount: [transfer?.amount ?? null, [Validators.required, Validators.min(0.01)]],
+      destinationAmount: [transfer?.destinationAmount ?? null, [Validators.required, Validators.min(0.01)]]
     });
 
     merge(
@@ -64,6 +69,17 @@ export class TransferDialogComponent implements OnInit {
 
   get isCrossCurrency(): boolean {
     return !!this.selectedSource && !!this.selectedDest && this.selectedSource.currency !== this.selectedDest.currency;
+  }
+
+  get rateHint(): string | null {
+    if (!this.isCrossCurrency) return null;
+
+    const rate = formatExchangeRate(
+      Number(this.form.get('amount')?.value),
+      Number(this.form.get('destinationAmount')?.value)
+    );
+
+    return rate ? `1 ${this.selectedSource!.currency} ≈ ${rate} ${this.selectedDest!.currency}` : null;
   }
 
   private autoConvert(): void {

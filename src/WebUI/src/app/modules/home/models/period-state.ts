@@ -6,12 +6,17 @@ export type PeriodFilter = 'day' | 'month' | 'year' | 'custom';
 const DAY_MS = 86_400_000;
 
 const startOfDay = (date: Date): Date => new Date(date.getFullYear(), date.getMonth(), date.getDate());
-const addDays = (date: Date, days: number): Date => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+const addDays = (date: Date, days: number): Date =>
+  new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
 const daysInMonth = (year: number, month: number): number => new Date(year, month + 1, 0).getDate();
 const shiftMonths = (date: Date, months: number): Date => {
   const first = new Date(date.getFullYear(), date.getMonth() + months, 1);
 
-  return new Date(first.getFullYear(), first.getMonth(), Math.min(date.getDate(), daysInMonth(first.getFullYear(), first.getMonth())));
+  return new Date(
+    first.getFullYear(),
+    first.getMonth(),
+    Math.min(date.getDate(), daysInMonth(first.getFullYear(), first.getMonth()))
+  );
 };
 
 export class PeriodState {

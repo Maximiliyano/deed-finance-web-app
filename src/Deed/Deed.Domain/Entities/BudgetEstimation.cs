@@ -22,6 +22,8 @@ public sealed class BudgetEstimation : Entity, IAuditableEntity, ISoftDeletableE
 
     public bool IsCompleted { get; set; }
 
+    public DateTimeOffset PlannedFor { get; set; }
+
     public DateTimeOffset CreatedAt { get; init; }
 
     public string CreatedBy { get; init; } = string.Empty;

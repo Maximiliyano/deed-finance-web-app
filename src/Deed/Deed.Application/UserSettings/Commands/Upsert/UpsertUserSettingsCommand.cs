@@ -13,5 +13,8 @@ public sealed record UpsertUserSettingsCommand(
     string? DebtReminderCron,
     bool EmailNotificationsEnabled,
     bool BankAlertsEmailEnabled = false,
-    string Theme = nameof(ThemeType.System))
+    string Theme = nameof(ThemeType.System),
+    bool UtilityBillReminderEnabled = false,
+    string? UtilityBillReminderCron = null,
+    string? TimeZoneId = null)
     : ICommand;

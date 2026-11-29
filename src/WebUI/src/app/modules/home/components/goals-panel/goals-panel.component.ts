@@ -9,11 +9,16 @@ import { PopupMessageService } from '../../../../shared/services/popup-message.s
 import { SectionLoadingService } from '../../../../shared/services/section-loading.service';
 import { SharedModule } from '../../../../shared/shared.module';
 import { convertCurrency } from '../../../../shared/utils/currency-conversion.util';
+import { BudgetEstimationService } from '../../services/budget-estimation.service';
 import { Goal } from '../../models/goal.model';
 import { DashboardStore } from '../../services/dashboard-store.service';
 import { GoalService, UpdateGoalRequest } from '../../services/goal.service';
+import { QuickAddService } from '../../services/quick-add.service';
 import { GoalDialogComponent, GoalDialogData } from '../goal-dialog/goal-dialog.component';
-import { allocateGoal, summarizeBudget, toTip } from './goal-allocation';
+import { GoalTip, allocateGoal, summarizeBudget, toTip } from './goal-allocation';
+
+const ESTIMATION_PREFIX = 'Goal: ';
+const ESTIMATION_NAME_MAX = 64;
 
 type GoalSort = 'custom' | 'progress-desc' | 'progress-asc' | 'name';
 
@@ -28,6 +33,8 @@ type GoalSort = 'custom' | 'progress-desc' | 'progress-asc' | 'name';
 export class GoalsPanelComponent implements OnInit {
   readonly store = inject(DashboardStore);
   private readonly goalService = inject(GoalService);
+  private readonly quickAdd = inject(QuickAddService);
+  private readonly estimationService = inject(BudgetEstimationService);
   private readonly dialogService = inject(DialogService);
   private readonly popup = inject(PopupMessageService);
   private readonly sectionLoading = inject(SectionLoadingService);
@@ -44,6 +51,19 @@ export class GoalsPanelComponent implements OnInit {
   private readonly loaded = signal(false);
   private readonly requestPending = toSignal(this.sectionLoading.isLoading$('goals'), { initialValue: false });
   private readonly storeGoals = toSignal(this.goalService.goals$, { initialValue: [] });
+
+  private readonly estimations = toSignal(this.estimationService.estimations$, { initialValue: [] });
+  protected readonly planning = signal<ReadonlySet<number>>(new Set<number>());
+
+  readonly plannedGoalIds = computed(() => {
+    const planned = new Set(this.estimations().map(item => item.description));
+
+    return new Set(
+      this.goals()
+        .filter(goal => planned.has(this.estimationName(goal)))
+        .map(goal => goal.id)
+    );
+  });
 
   readonly isLoading = computed(() => !this.loaded() || this.requestPending());
 
@@ -141,6 +161,49 @@ export class GoalsPanelComponent implements OnInit {
           });
       }
     });
+  }
+
+  fund(goal: Goal): void {
+    void this.quickAdd.fundGoal(goal);
+  }
+
+  planMonthly(goal: Goal, tip: GoalTip): void {
+    if (this.planning().has(goal.id)) return;
+
+    this.planning.update(ids => new Set(ids).add(goal.id));
+
+    this.estimationService
+      .create({
+        description: this.estimationName(goal),
+        budgetAmount: tip.amount,
+        budgetCurrency: this.store.userCurrency(),
+        capitalId: null,
+        plannedFor: new Date().toISOString()
+      })
+      .pipe(
+        finalize(() =>
+          this.planning.update(ids => {
+            const next = new Set(ids);
+            next.delete(goal.id);
+            return next;
+          })
+        ),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+        next: () => {
+          this.popup.success('Added to the budget plan');
+          this.estimationService
+            .load(this.store.period())
+            .pipe(catchError(() => EMPTY))
+            .subscribe();
+        },
+        error: () => this.popup.error('Failed to add to the budget plan')
+      });
+  }
+
+  private estimationName(goal: Goal): string {
+    return `${ESTIMATION_PREFIX}${goal.title}`.slice(0, ESTIMATION_NAME_MAX);
   }
 
   delete(goal: Goal): void {

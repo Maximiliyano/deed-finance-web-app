@@ -26,9 +26,7 @@ public sealed class IncomesEndpointTests(DeedApiFactory factory) : IntegrationTe
         HttpResponseMessage response = await Client.PostAsJsonAsync("/api/categories", new
         {
             name = $"Cat_{Guid.NewGuid().ToString("N")[..8]}",
-            type = 2,
-            plannedPeriodAmount = 0m,
-            period = 0
+            type = 2
         });
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<int>();

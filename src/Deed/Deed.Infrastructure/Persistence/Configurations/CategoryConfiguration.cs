@@ -27,15 +27,18 @@ internal sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
             .IsRequired()
             .HasMaxLength(ValidationConstants.MaxLengthName);
 
-        builder.Property(c => c.Type)
-            .IsRequired()
-            .HasConversion<int>();
+        builder.Property(c => c.Icon)
+            .HasMaxLength(ValidationConstants.MaxLengthIcon);
 
-        builder.Property(c => c.PlannedPeriodAmount)
+        builder.Property(c => c.Color)
+            .HasMaxLength(ValidationConstants.MaxLengthColor);
+
+        builder.Property(c => c.MonthlyLimit)
             .HasPrecision(18, 2)
             .HasDefaultValue(0);
 
-        builder.Property(c => c.Period)
+        builder.Property(c => c.Type)
+            .IsRequired()
             .HasConversion<int>();
 
         builder.Property(c => c.CreatedBy)

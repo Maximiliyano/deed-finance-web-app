@@ -115,6 +115,15 @@
   }
 }
 
+.goal-tip-action,
+.goal-tip-planned {
+  margin-left: auto;
+}
+
+.goal-tip-planned {
+  font-weight: 600;
+}
+
 .goal-tip-extra {
   font-weight: 400;
   opacity: 0.85;

@@ -16,6 +16,12 @@ internal static class MiddlewareExtensions
         return app;
     }
 
+    internal static IApplicationBuilder UseSessionRejection(this IApplicationBuilder app)
+    {
+        app.UseMiddleware<SessionRejectionMiddleware>();
+        return app;
+    }
+
     internal static IApplicationBuilder UseRequestContextLogging(this IApplicationBuilder app)
     {
         app.UseMiddleware<RequestContextLoggingMiddleware>();

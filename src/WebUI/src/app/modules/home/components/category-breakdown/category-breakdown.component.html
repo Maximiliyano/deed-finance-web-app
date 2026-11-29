@@ -20,7 +20,14 @@
           [class.fa-chevron-down]="expanded().has(group.key)"
           [class.fa-chevron-right]="!expanded().has(group.key)"
         ></i>
-        <span class="expense-summary-name">{{ group.name }}</span>
+        <span class="expense-summary-name">
+          @if (group.icon) {
+            <i class="fas expense-summary-icon" [class]="group.icon" [style.color]="group.color" aria-hidden="true"></i>
+          } @else if (group.color) {
+            <span class="expense-summary-dot" [style.background-color]="group.color"></span>
+          }
+          {{ group.name }}
+        </span>
         <span class="expense-summary-count"
           >{{ group.count }} {{ group.count === 1 ? 'transaction' : 'transactions' }}</span
         >
@@ -29,6 +36,11 @@
         <span class="expense-summary-amount" [class.text-success]="tone() === 'success'">{{
           group.total | currencySymbol: currency()
         }}</span>
+        @if (group.limit) {
+          <span class="expense-summary-limit" [class.text-danger]="group.total > group.limit"
+            >/ {{ group.limit | currencySymbol: currency() }}</span
+          >
+        }
         @if (group.percentage !== null) {
           <span class="expense-summary-pct">{{ group.percentage | number: percentFormat() }}%</span>
         }
@@ -36,8 +48,9 @@
       <div class="progress expense-summary-bar">
         <div
           class="progress-bar"
-          [class.tone-success]="tone() === 'success'"
-          [style.width.%]="group.percentage ?? 0"
+          [class.tone-success]="tone() === 'success' && !group.color"
+          [style.--tone]="limitTone(group) ?? group.color"
+          [style.width.%]="barWidth(group)"
         ></div>
       </div>
       @if (expanded().has(group.key)) {

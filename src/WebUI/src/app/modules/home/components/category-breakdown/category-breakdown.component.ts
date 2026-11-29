@@ -3,6 +3,9 @@ import { DragDropModule } from '@angular/cdk/drag-drop';
 import { SharedModule } from '../../../../shared/shared.module';
 import { BreakdownGroup, BreakdownItem, ReorderEvent } from './category-breakdown.model';
 
+const PERCENT = 100;
+const LIMIT_WARNING_PERCENT = 80;
+
 @Component({
   selector: 'app-category-breakdown',
   templateUrl: './category-breakdown.component.html',
@@ -46,6 +49,25 @@ export class CategoryBreakdownComponent {
         this.wasAutoExpanded = auto;
       });
     });
+  }
+
+  protected limitUsage(group: BreakdownGroup): number | null {
+    return group.limit ? (group.total / group.limit) * PERCENT : null;
+  }
+
+  protected barWidth(group: BreakdownGroup): number {
+    const usage = this.limitUsage(group);
+
+    return usage === null ? (group.percentage ?? 0) : Math.min(usage, PERCENT);
+  }
+
+  protected limitTone(group: BreakdownGroup): string | null {
+    const usage = this.limitUsage(group);
+
+    if (usage === null) return null;
+    if (usage >= PERCENT) return 'var(--danger)';
+
+    return usage >= LIMIT_WARNING_PERCENT ? 'var(--warning)' : null;
   }
 
   protected toggle(key: string | number): void {

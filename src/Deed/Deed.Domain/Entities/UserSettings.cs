@@ -24,6 +24,12 @@ public sealed class UserSettings : Entity, IAuditableEntity
 
     public string? DebtReminderCron { get; set; }
 
+    public string? TimeZoneId { get; set; }
+
+    public bool UtilityBillReminderEnabled { get; set; }
+
+    public string? UtilityBillReminderCron { get; set; }
+
     public bool EmailNotificationsEnabled { get; set; }
 
     public bool BankAlertsEmailEnabled { get; set; }

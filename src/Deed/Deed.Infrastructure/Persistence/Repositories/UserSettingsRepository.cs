@@ -15,7 +15,7 @@ internal sealed class UserSettingsRepository(IDeedDbContext context) : IUserSett
     public async Task<IReadOnlyList<UserSettings>> GetAllWithRemindersEnabledAsync(CancellationToken cancellationToken = default)
         => await context.Set<UserSettings>()
             .AsNoTracking()
-            .Where(s => s.BalanceReminderEnabled || s.ExpenseReminderEnabled || s.DebtReminderEnabled)
+            .Where(s => s.BalanceReminderEnabled || s.ExpenseReminderEnabled || s.DebtReminderEnabled || s.UtilityBillReminderEnabled)
             .ToListAsync(cancellationToken);
 
     public void Create(UserSettings settings)

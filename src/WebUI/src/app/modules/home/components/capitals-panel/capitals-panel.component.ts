@@ -8,7 +8,8 @@ import { DialogService } from '../../../../shared/components/dialogs/services/di
 import { PopupMessageService } from '../../../../shared/services/popup-message.service';
 import { PanelStateComponent } from '../../../../shared/components/panel-state/panel-state.component';
 import { SectionLoadingService } from '../../../../shared/services/section-loading.service';
-import { TransferService } from '../../../../shared/services/transfer.service';
+import { TransferResponse, TransferService } from '../../../../shared/services/transfer.service';
+import { formatExchangeRate } from '../../../../shared/utils/currency-conversion.util';
 import { SortOption, SortToolbarComponent } from '../../../../shared/components/sort-toolbar/sort-toolbar.component';
 import { SharedModule } from '../../../../shared/shared.module';
 import { CapitalDetailsComponent } from '../../../capital/components/capital-details/capital-details.component';
@@ -199,6 +200,12 @@ export class CapitalsPanelComponent implements OnInit {
     }
   }
 
+  transferRate(t: TransferResponse): string | null {
+    if (!t.sourceCurrency || t.sourceCurrency === t.destinationCurrency) return null;
+
+    return formatExchangeRate(t.amount, t.destinationAmount);
+  }
+
   openCapitalDetail(cap: CapitalResponse): void {
     const ref = this.dialogService.open(CapitalDetailsComponent, {
       data: { capital: cap }
@@ -276,6 +283,10 @@ export class CapitalsPanelComponent implements OnInit {
 
   openTransferDialog(sourceCapitalId?: number): void {
     void this.quickAdd.transfer(sourceCapitalId);
+  }
+
+  editTransfer(transfer: TransferResponse): void {
+    void this.quickAdd.editTransfer(transfer);
   }
 
   deleteTransfer(id: number): void {

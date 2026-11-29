@@ -11,4 +11,7 @@ export interface UserSettings {
   debtReminderCron?: string;
   emailNotificationsEnabled?: boolean;
   bankAlertsEmailEnabled?: boolean;
+  utilityBillReminderEnabled?: boolean;
+  utilityBillReminderCron?: string | null;
+  timeZoneId?: string | null;
 }

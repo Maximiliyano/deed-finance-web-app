@@ -6,5 +6,6 @@ public sealed record CreateBudgetEstimationCommand(
     string Description,
     decimal BudgetAmount,
     string BudgetCurrency,
-    int? CapitalId)
+    int? CapitalId,
+    DateTimeOffset? PlannedFor = null)
     : ICommand<int>;

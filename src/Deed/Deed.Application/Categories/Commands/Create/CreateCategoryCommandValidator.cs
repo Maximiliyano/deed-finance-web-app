@@ -25,7 +25,14 @@ internal sealed class CreateCategoryCommandValidator : AbstractValidator<CreateC
             .Must(type => type is not CategoryType.None)
             .WithError(ValidationErrors.Category.InvalidType);
 
-        RuleFor(c => c.PlannedPeriodAmount)
-            .GreaterThanOrEqualTo(ValidationConstants.ZeroValue);
+        RuleFor(c => c.Icon)
+            .MustBeCategoryIcon();
+
+        RuleFor(c => c.Color)
+            .MustBeCategoryColor();
+
+        RuleFor(c => c.MonthlyLimit)
+            .GreaterThanOrEqualTo(ValidationConstants.ZeroValue)
+            .WithError(DomainErrors.Category.MonthlyLimitGreaterEqualZero);
     }
 };

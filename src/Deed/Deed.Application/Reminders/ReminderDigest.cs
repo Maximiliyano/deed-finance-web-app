@@ -8,9 +8,12 @@ internal sealed record ReminderDigest(
     DigestBalance? Balance,
     DigestActivity? Activity,
     DigestBank? Bank,
-    DigestDebts? Debts)
+    DigestDebts? Debts,
+    DigestUtilityBills? UtilityBills = null)
 {
-    public bool HasContent => Balance is not null || Activity is not null || Bank is not null || Debts is not null;
+    public bool HasContent => Balance is not null || Activity is not null || Bank is not null || Debts is not null || UtilityBills is not null;
+
+    public bool OnlyUtilityBills => UtilityBills is not null && Balance is null && Activity is null && Bank is null && Debts is null;
 }
 
 internal sealed record DigestBalance(decimal Total, IReadOnlyList<DigestCapital> Capitals);
@@ -49,3 +52,7 @@ internal sealed record DigestBankItem(
 internal sealed record DigestDebts(IReadOnlyList<DigestDebt> Items);
 
 internal sealed record DigestDebt(string Item, decimal Amount, CurrencyType Currency, DateTimeOffset? Deadline);
+
+internal sealed record DigestUtilityBills(IReadOnlyList<DigestUtilityBill> Items, int ReminderDays);
+
+internal sealed record DigestUtilityBill(string Name, decimal Amount, CurrencyType Currency, DateOnly DueDate, int DaysLeft);

@@ -1,0 +1,49 @@
+@if (compact) {
+  <button
+    type="button"
+    class="color-swatch color-compact"
+    [class.color-none]="!value"
+    [disabled]="disabled"
+    [style.background-color]="value"
+    aria-label="Choose category color"
+    (click)="openDialog()"
+  >
+    @if (!value) {
+      <i class="fas fa-palette" aria-hidden="true"></i>
+    }
+  </button>
+} @else {
+  <div class="color-row" role="radiogroup" aria-label="Category color">
+    <button
+      type="button"
+      class="color-swatch color-none"
+      role="radio"
+      [class.is-selected]="!value"
+      [attr.aria-checked]="!value"
+      [disabled]="disabled"
+      aria-label="Default color"
+      title="Default color"
+      (click)="pick(null)"
+    >
+      <i class="fas fa-ban" aria-hidden="true"></i>
+    </button>
+    @for (color of colors; track color.value) {
+      <button
+        type="button"
+        class="color-swatch"
+        role="radio"
+        [class.is-selected]="color.value === value"
+        [attr.aria-checked]="color.value === value"
+        [disabled]="disabled"
+        [style.background-color]="color.value"
+        [attr.aria-label]="color.name"
+        [title]="color.name"
+        (click)="pick(color.value)"
+      >
+        @if (color.value === value) {
+          <i class="fas fa-check" aria-hidden="true"></i>
+        }
+      </button>
+    }
+  </div>
+}

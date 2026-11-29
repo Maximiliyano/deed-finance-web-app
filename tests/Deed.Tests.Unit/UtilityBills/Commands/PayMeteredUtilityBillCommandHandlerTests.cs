@@ -95,12 +95,12 @@ public sealed class PayMeteredUtilityBillCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenMeteredWithoutPreviousMonthPayment_UsesZeroAsPreviousReading()
+    public async Task Handle_WhenNoPreviousReadingAndOneIsProvided_ChargesTheDifference()
     {
         // Arrange
         var bill = MeteredBill();
         var capital = UahCapital();
-        var command = new PayUtilityBillCommand(1, 0m, PaymentDate, 300m);
+        var command = new PayUtilityBillCommand(1, 0m, PaymentDate, 6693m, 6692m);
 
         _billRepositoryMock.GetAsync(Arg.Any<UtilityBillByIdSpecification>()).Returns(bill);
         _capitalRepositoryMock.GetAsync(Arg.Any<CapitalByIdSpecification>()).Returns(capital);
@@ -111,10 +111,75 @@ public sealed class PayMeteredUtilityBillCommandHandlerTests
 
         // Assert
         result.IsSuccess.Should().BeTrue();
+        capital.Balance.Should().Be(5000m - 4.32m);
 
         _expenseRepositoryMock.Received(1).Create(Arg.Is<Expense>(e =>
-            e.Amount == 1296m &&
-            e.MeterReading == 300m));
+            e.Amount == 4.32m &&
+            e.MeterReading == 6693m));
+    }
+
+    [Fact]
+    public async Task Handle_WhenNoPreviousReadingAndNoneIsProvided_ReturnsFailureAndChangesNothing()
+    {
+        // Arrange
+        var capital = UahCapital();
+        var command = new PayUtilityBillCommand(1, 0m, PaymentDate, 300m);
+
+        _billRepositoryMock.GetAsync(Arg.Any<UtilityBillByIdSpecification>()).Returns(MeteredBill());
+        _capitalRepositoryMock.GetAsync(Arg.Any<CapitalByIdSpecification>()).Returns(capital);
+        SetupPreviousReading(null);
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.Errors.Should().OnlyContain(e => e == DomainErrors.UtilityBill.PreviousMeterReadingRequired);
+        capital.Balance.Should().Be(5000m);
+
+        _expenseRepositoryMock.DidNotReceive().Create(Arg.Any<Expense>());
+        await _unitOfWorkMock.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_WhenStoredPreviousReadingExists_IgnoresTheProvidedOne()
+    {
+        // Arrange
+        var capital = UahCapital();
+        var command = new PayUtilityBillCommand(1, 0m, PaymentDate, 1350m, 10m);
+
+        _billRepositoryMock.GetAsync(Arg.Any<UtilityBillByIdSpecification>()).Returns(MeteredBill());
+        _capitalRepositoryMock.GetAsync(Arg.Any<CapitalByIdSpecification>()).Returns(capital);
+        SetupPreviousReading(1200m);
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        _expenseRepositoryMock.Received(1).Create(Arg.Is<Expense>(e => e.Amount == 648m));
+    }
+
+    [Theory]
+    [InlineData(6692)]
+    [InlineData(6000)]
+    public async Task Handle_WhenReadingIsNotAboveTheProvidedPrevious_ReturnsFailure(int reading)
+    {
+        // Arrange
+        var capital = UahCapital();
+        var command = new PayUtilityBillCommand(1, 0m, PaymentDate, reading, 6692m);
+
+        _billRepositoryMock.GetAsync(Arg.Any<UtilityBillByIdSpecification>()).Returns(MeteredBill());
+        _capitalRepositoryMock.GetAsync(Arg.Any<CapitalByIdSpecification>()).Returns(capital);
+        SetupPreviousReading(null);
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.Errors.Should().OnlyContain(e => e == DomainErrors.UtilityBill.MeterReadingNotIncreasing);
+        capital.Balance.Should().Be(5000m);
     }
 
     [Fact]

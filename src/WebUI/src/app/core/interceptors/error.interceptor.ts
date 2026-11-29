@@ -1,22 +1,29 @@
-import {HttpContextToken, HttpErrorResponse, HttpInterceptorFn} from '@angular/common/http';
-import {inject} from '@angular/core';
-import {catchError, throwError} from 'rxjs';
-import {Result} from '../models/result-model';
-import {PopupMessageService} from '../../shared/services/popup-message.service';
-import {AuthService} from '../../modules/auth/services/auth-service';
+import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
+import { inject } from '@angular/core';
+import { catchError, tap, throwError } from 'rxjs';
+import { Result } from '../models/result-model';
+import { PopupMessageService } from '../../shared/services/popup-message.service';
+import { AuthService } from '../../modules/auth/services/auth-service';
 
 export const SKIP_ERROR_TOAST = new HttpContextToken<boolean>(() => false);
+
+const SESSION_EXPIRED_HEADER = 'X-Session-Expired';
 
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const popupMessageService = inject(PopupMessageService);
   const authService = inject(AuthService);
 
   return next(req).pipe(
+    tap(event => {
+      if (event instanceof HttpResponse && event.headers.has(SESSION_EXPIRED_HEADER)) {
+        authService.sessionLost(true);
+      }
+    }),
     catchError((response: HttpErrorResponse) => {
       const errors = (response.error as Result | null)?.errors?.map(e => e.message) ?? [];
 
       if (response.status === 401) {
-        authService.invalidate();
+        authService.sessionLost(response.headers.has(SESSION_EXPIRED_HEADER));
       } else if (req.context.get(SKIP_ERROR_TOAST)) {
         return throwError(() => response);
       } else if (response.status >= 400 && response.status < 500 && errors.length) {

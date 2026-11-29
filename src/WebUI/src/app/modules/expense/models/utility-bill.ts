@@ -23,7 +23,7 @@ export interface UtilityBillResponse {
 export interface CreateUtilityBillRequest {
   name: string;
   estimatedAmount: number;
-  currency: number;
+  currency: string;
   dueDayOfMonth: number;
   capitalId: number;
   categoryId: number;
@@ -38,4 +38,5 @@ export interface PayUtilityBillRequest {
   amount: number;
   paymentDate: string | null;
   meterReading?: number | null;
+  previousMeterReading?: number | null;
 }

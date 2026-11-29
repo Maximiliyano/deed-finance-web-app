@@ -62,4 +62,38 @@ public sealed class PayUtilityBillCommandValidatorTests
         var result = await _validator.TestValidateAsync(command);
         result.ShouldHaveValidationErrorFor(c => c.MeterReading);
     }
+
+    [Fact]
+    public async Task Validate_ZeroMeterReading_FailsValidation()
+    {
+        var command = new PayUtilityBillCommand(1, 0m, null, 0m);
+        var result = await _validator.TestValidateAsync(command);
+        result.ShouldHaveValidationErrorFor(c => c.MeterReading);
+    }
+
+    [Fact]
+    public async Task Validate_PositivePreviousMeterReading_PassesValidation()
+    {
+        var command = new PayUtilityBillCommand(1, 0m, null, 6693m, 6692m);
+        var result = await _validator.TestValidateAsync(command);
+        result.ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public async Task Validate_NonPositivePreviousMeterReading_FailsValidation(double previous)
+    {
+        var command = new PayUtilityBillCommand(1, 0m, null, 6693m, (decimal)previous);
+        var result = await _validator.TestValidateAsync(command);
+        result.ShouldHaveValidationErrorFor(c => c.PreviousMeterReading);
+    }
+
+    [Fact]
+    public async Task Validate_PreviousMeterReadingAtUpperBound_FailsValidation()
+    {
+        var command = new PayUtilityBillCommand(1, 0m, null, 6693m, 1_000_000_000_000m);
+        var result = await _validator.TestValidateAsync(command);
+        result.ShouldHaveValidationErrorFor(c => c.PreviousMeterReading);
+    }
 }

@@ -1,12 +1,17 @@
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { map } from 'rxjs';
+import { EMPTY, catchError, finalize, map } from 'rxjs';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { PopupMessageService } from '../../../../shared/services/popup-message.service';
 import { SharedModule } from '../../../../shared/shared.module';
+import { Goal } from '../../../home/models/goal.model';
+import { GoalService } from '../../../home/services/goal.service';
 import { BANK_TYPE_LABELS, BankNotification, BankTransactionType } from '../../models/bank.model';
 import { BankConnectionService } from '../../services/bank-connection.service';
 import { BankNotificationService } from '../../services/bank-notification.service';
 import { BANK_TYPE_ICONS, formatMoney } from '../../utils/bank-format';
+
+const DISMISSED_GOALS_KEY = 'deed-dismissed-goals';
 
 type BellFilter = 'all' | Exclude<BankTransactionType, 'None'>;
 
@@ -30,10 +35,28 @@ const FILTERS: { value: BellFilter; label: string }[] = [
 export class NotificationBellComponent implements OnInit {
   private readonly service = inject(BankNotificationService);
   private readonly connectionService = inject(BankConnectionService);
+  private readonly goalService = inject(GoalService);
+  private readonly popup = inject(PopupMessageService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly filters = FILTERS;
-  protected readonly unread = this.service.unreadCount;
+  private readonly goals = toSignal(this.goalService.goals$, { initialValue: [] as Goal[] });
+  private readonly dismissedGoals = signal<ReadonlySet<string>>(this.readDismissed());
+  protected readonly completing = signal<ReadonlySet<number>>(new Set<number>());
+  protected readonly bankUnread = this.service.unreadCount;
+
+  protected readonly reachedGoals = computed(() =>
+    this.goals().filter(
+      goal =>
+        goal.id > 0 &&
+        !goal.isCompleted &&
+        goal.targetAmount > 0 &&
+        goal.currentAmount >= goal.targetAmount &&
+        !this.dismissedGoals().has(this.goalKey(goal))
+    )
+  );
+  protected readonly goalItems = computed(() => (this.filter() === 'all' ? this.reachedGoals() : []));
+  protected readonly unread = computed(() => this.service.unreadCount() + this.reachedGoals().length);
   protected readonly connected = toSignal(this.connectionService.connections$.pipe(map(c => c.length > 0)), {
     initialValue: false
   });
@@ -49,6 +72,13 @@ export class NotificationBellComponent implements OnInit {
 
   ngOnInit(): void {
     this.connectionService.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+    this.goalService
+      .load()
+      .pipe(
+        catchError(() => EMPTY),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe();
     this.service.connect(this.destroyRef);
     this.destroyRef.onDestroy(() => this.service.reset());
   }
@@ -74,6 +104,63 @@ export class NotificationBellComponent implements OnInit {
 
   protected markAllRead(): void {
     this.service.markRead();
+  }
+
+  protected completeGoal(goal: Goal): void {
+    if (this.completing().has(goal.id)) return;
+
+    this.completing.update(ids => new Set(ids).add(goal.id));
+
+    this.goalService
+      .update(goal.id, {
+        title: goal.title,
+        targetAmount: goal.targetAmount,
+        currency: goal.currency,
+        currentAmount: goal.currentAmount,
+        deadline: goal.deadline,
+        note: goal.note,
+        isCompleted: true
+      })
+      .pipe(
+        finalize(() =>
+          this.completing.update(ids => {
+            const next = new Set(ids);
+            next.delete(goal.id);
+            return next;
+          })
+        ),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+        next: () => this.popup.success(`Goal "${goal.title}" completed`),
+        error: () => this.popup.error('Failed to complete the goal')
+      });
+  }
+
+  protected dismissGoal(goal: Goal): void {
+    const next = new Set(this.dismissedGoals()).add(this.goalKey(goal));
+
+    this.dismissedGoals.set(next);
+
+    try {
+      localStorage.setItem(DISMISSED_GOALS_KEY, JSON.stringify([...next]));
+    } catch {
+      return;
+    }
+  }
+
+  private goalKey(goal: Goal): string {
+    return `${goal.id}:${goal.targetAmount}`;
+  }
+
+  private readDismissed(): ReadonlySet<string> {
+    try {
+      const stored: unknown = JSON.parse(localStorage.getItem(DISMISSED_GOALS_KEY) ?? '[]');
+
+      return new Set(Array.isArray(stored) ? stored.filter((item): item is string => typeof item === 'string') : []);
+    } catch {
+      return new Set<string>();
+    }
   }
 
   protected icon(item: BankNotification): string {

@@ -18,7 +18,7 @@ import { CategoryResponse } from '../../../category/models/category-model';
 import { CategoryService } from '../../../category/services/category.service';
 import { ExpenseCategoryResponse } from '../../../expense/models/expense-category-response';
 import { ExpenseService } from '../../../expense/services/expense.service';
-import { PeriodState } from '../../models/period-state';
+import { PeriodFilter, PeriodState } from '../../models/period-state';
 import { DashboardStore } from '../../services/dashboard-store.service';
 import { PeriodBarComponent } from '../period-bar/period-bar.component';
 import { CategoryBreakdownComponent } from '../category-breakdown/category-breakdown.component';
@@ -26,6 +26,8 @@ import { BreakdownGroup, BreakdownItem, ReorderEvent } from '../category-breakdo
 import { BreakdownSearch, searchGroups, sortGroups } from '../category-breakdown/breakdown-search';
 import { QuickAddService } from '../../services/quick-add.service';
 import { QuickTransactionDialogComponent } from '../quick-transaction-dialog/quick-transaction-dialog.component';
+
+const LIMIT_MONTHS: Partial<Record<PeriodFilter, number>> = { month: 1, year: 12 };
 
 @Component({
   selector: 'app-expenses-panel',
@@ -81,13 +83,18 @@ export class ExpensesPanelComponent implements OnInit {
   protected readonly reorderable = computed(
     () => this.sortBy() === 'custom' && !this.isAnonymous() && !this.search.active()
   );
+  private readonly limitMonths = computed(() => LIMIT_MONTHS[this.period.filter()] ?? 0);
+
   protected readonly allGroups = computed<BreakdownGroup[]>(() =>
     this.visibleExpenses().map(category => ({
       key: category.categoryId,
       name: category.name,
+      icon: category.icon,
+      color: category.color,
       count: category.expenses.length,
       total: category.categorySum,
       percentage: category.percentage,
+      limit: this.limitFor(category.monthlyLimit),
       items: category.expenses.map(expense => ({ ...expense, categoryId: category.categoryId }))
     }))
   );
@@ -128,6 +135,12 @@ export class ExpensesPanelComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe();
+  }
+
+  private limitFor(monthlyLimit: number): number | null {
+    const months = this.limitMonths();
+
+    return monthlyLimit > 0 && months > 0 ? monthlyLimit * months : null;
   }
 
   protected sort(by: string): void {

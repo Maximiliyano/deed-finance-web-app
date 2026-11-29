@@ -23,7 +23,7 @@ internal static class DependencyInjection
         services.AddCors();
 
         services.AddSignalR();
-        services.AddSingleton<IUserIdProvider, NameUserIdProvider>();
+        services.AddSingleton<IUserIdProvider, UserIdProvider>();
         services.AddSingleton<IBankNotificationPublisher, SignalRBankNotificationPublisher>();
 
         services.AddExceptionHandler<GlobalExceptionHandler>();

@@ -1,9 +1,9 @@
-import { Injectable, inject } from "@angular/core";
-import { HttpClient, HttpParams } from "@angular/common/http";
-import {BehaviorSubject, Observable, tap} from "rxjs";
-import { CategoryType } from "../../../core/types/category-type";
-import { CategoryResponse } from "../models/category-model";
-import { CreateCategoryRequest } from "../models/create-category-request";
+import { Injectable, inject } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { BehaviorSubject, Observable, tap } from 'rxjs';
+import { CategoryType } from '../../../core/types/category-type';
+import { CategoryResponse } from '../models/category-model';
+import { CreateCategoryRequest } from '../models/create-category-request';
 
 @Injectable({
   providedIn: 'root'
@@ -27,12 +27,13 @@ export class CategoryService {
       params = params.set('includeDeleted', includeDeleted);
     }
 
-    return this.http.get<CategoryResponse[]>(this.baseApiUrl, { params })
-      .pipe(tap(items => {
+    return this.http.get<CategoryResponse[]>(this.baseApiUrl, { params }).pipe(
+      tap(items => {
         if (!type && !includeDeleted) {
           this.state$.next(items);
         }
-      }));
+      })
+    );
   }
 
   create(request: CreateCategoryRequest): Observable<number> {

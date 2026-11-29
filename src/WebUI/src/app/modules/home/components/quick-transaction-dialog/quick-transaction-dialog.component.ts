@@ -16,7 +16,6 @@ import { CapitalResponse } from '../../../capital/models/capital-response';
 import { CategoryResponse } from '../../../category/models/category-model';
 import { CategoryType } from '../../../../core/types/category-type';
 import { CategoryService } from '../../../category/services/category.service';
-import { PerPeriodType } from '../../../../core/types/per-period-type';
 
 export interface QuickTransactionDialogData {
   type: 'expense' | 'income';
@@ -123,8 +122,7 @@ export class QuickTransactionDialogComponent implements OnInit, AfterViewInit {
       .create({
         name: this.newCategoryName.trim(),
         type: catType,
-        plannedPeriodAmount: 0,
-        period: PerPeriodType.None
+        monthlyLimit: 0
       })
       .subscribe({
         next: id => {
@@ -132,9 +130,10 @@ export class QuickTransactionDialogComponent implements OnInit, AfterViewInit {
             id,
             name: this.newCategoryName.trim(),
             type: catType,
-            periodAmount: 0,
-            periodType: PerPeriodType.None,
-            isDeleted: false
+            monthlyLimit: 0,
+            isDeleted: false,
+            icon: null,
+            color: null
           };
           this.categories = [...this.categories, newCat];
           this.form.patchValue({ categoryId: id });

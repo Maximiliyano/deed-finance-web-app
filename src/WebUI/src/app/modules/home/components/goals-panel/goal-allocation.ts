@@ -23,6 +23,7 @@ export interface GoalTip {
   unit: string;
   detail: string;
   note: string | null;
+  plannable: boolean;
 }
 
 export type RemainingOf = (goal: Goal) => number;
@@ -94,7 +95,8 @@ export function toTip(allocation: GoalAllocation): GoalTip {
         amount: allocation.monthly,
         unit: '',
         detail: 'still needed',
-        note: null
+        note: null,
+        plannable: false
       };
     case 'no-budget':
       return {
@@ -104,7 +106,8 @@ export function toTip(allocation: GoalAllocation): GoalTip {
         amount: allocation.remaining,
         unit: '',
         detail: 'remaining',
-        note: null
+        note: null,
+        plannable: false
       };
     case 'deadline':
       return {
@@ -114,7 +117,8 @@ export function toTip(allocation: GoalAllocation): GoalTip {
         amount: allocation.monthly,
         unit: '/mo',
         detail: `to hit deadline, ${months} left`,
-        note: allocation.feasible ? null : 'exceeds free budget'
+        note: allocation.feasible ? null : 'exceeds free budget',
+        plannable: true
       };
     default:
       return {
@@ -124,7 +128,8 @@ export function toTip(allocation: GoalAllocation): GoalTip {
         amount: allocation.monthly,
         unit: '/mo',
         detail: `ETA ${months}`,
-        note: null
+        note: null,
+        plannable: true
       };
   }
 }
