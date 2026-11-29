@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
 import { catchError, of, switchMap } from 'rxjs';
 import { AuthService } from '../../services/auth-service';
 
@@ -74,6 +75,7 @@ const REMINDERS = [
 export class ProfileComponent implements OnInit {
   protected readonly wide = window.matchMedia('(min-width: 576px)').matches;
   private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
   private readonly dialogService = inject(DialogService);
   private readonly popupMessageService = inject(PopupMessageService);
   private readonly userSettingsService = inject(UserSettingsService);
@@ -350,6 +352,11 @@ export class ProfileComponent implements OnInit {
         },
         error: () => this.syncingMail.set(false)
       });
+  }
+
+  openDeleted(): void {
+    this.dialogRef?.close();
+    this.router.navigate(['/deleted']);
   }
 
   setMotion(full: boolean): void {

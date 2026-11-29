@@ -28,16 +28,30 @@ internal sealed class UpdateAuditableEntitiesInterceptor(IDateTimeProvider dateT
 
     private void SoftDeleteAuditableEntities(DbContext context)
     {
+        var now = dateTimeProvider.UtcNow;
+
         var entries = context
             .ChangeTracker
             .Entries<ISoftDeletableEntity>()
-            .Where(e => e.State == EntityState.Deleted)
+            .Where(e => e.State is EntityState.Deleted or EntityState.Modified)
             .ToList();
 
         foreach (var entry in entries)
         {
-            entry.Entity.IsDeleted = true;
-            entry.State = EntityState.Modified;
+            if (entry.State == EntityState.Deleted)
+            {
+                entry.Entity.IsDeleted = true;
+                entry.State = EntityState.Modified;
+            }
+
+            if (entry.Entity.IsDeleted)
+            {
+                entry.Entity.DeletedAt ??= now;
+            }
+            else
+            {
+                entry.Entity.DeletedAt = null;
+            }
         }
     }
 

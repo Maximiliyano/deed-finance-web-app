@@ -13,4 +13,6 @@ public sealed class BackgroundJobsSettings
     public string CronBankAccountRefreshSchedule { get; init; } = "0 0 5 * * ?";
 
     public string CronStatementMailSchedule { get; init; } = "0 0/10 * * * ?";
+
+    public string CronSoftDeletePurgeSchedule { get; init; } = "0 30 3 * * ?";
 }

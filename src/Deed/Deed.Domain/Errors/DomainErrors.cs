@@ -142,6 +142,18 @@ public static class DomainErrors
             => Error.BadRequest("UserDevice.CurrentDevice", "The device you are using now cannot be removed.");
     }
 
+    public static class DeletedItem
+    {
+        public static Error NotFound
+            => Error.NotFound("DeletedItem.NotFound", "This item is not in your deleted items anymore.");
+
+        public static Error CapitalDeleted(string name)
+            => Error.Conflict("DeletedItem.CapitalDeleted", $"Restore the capital \"{name}\" first.");
+
+        public static Error CategoryDeleted(string name)
+            => Error.Conflict("DeletedItem.CategoryDeleted", $"Restore the category \"{name}\" first.");
+    }
+
     public static class Anonymous
     {
         public static Error LimitReached

@@ -186,6 +186,8 @@ public static class DependencyInjection
 
             services.Configure<OwnTransferSettings>(configuration.GetSection(nameof(OwnTransferSettings)));
 
+            services.Configure<SoftDeleteSettings>(configuration.GetSection(nameof(SoftDeleteSettings)));
+
             services.AddOptions<StatementMailSettings>()
                 .Bind(configuration.GetSection(nameof(StatementMailSettings)))
                 .PostConfigure<IOptions<SmtpSettings>>((statementMail, smtp) => statementMail.FillMissingFrom(smtp.Value));

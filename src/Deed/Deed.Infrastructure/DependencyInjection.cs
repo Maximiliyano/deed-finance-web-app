@@ -4,11 +4,13 @@ using Deed.Application.Abstractions.Services;
 using Deed.Application.Abstractions.Settings;
 using Deed.Application.BankConnections.Service;
 using Deed.Application.BankConnections.Statements;
+using Deed.Application.DeletedItems;
 using Deed.Domain.Repositories;
 using Deed.Infrastructure.BackgroundJobs.BankAccountRefresh;
 using Deed.Infrastructure.BackgroundJobs.BankBackfill;
 using Deed.Infrastructure.BackgroundJobs.BankTransactionSync;
 using Deed.Infrastructure.BackgroundJobs.ReminderDigest;
+using Deed.Infrastructure.BackgroundJobs.SoftDeletePurge;
 using Deed.Infrastructure.BackgroundJobs.StatementMailSync;
 using Deed.Infrastructure.BackgroundJobs.UpsertLatestExchange;
 using Deed.Infrastructure.Caching;
@@ -115,6 +117,10 @@ public static class DependencyInjection
 
         services.ConfigureOptions<StatementMailSyncJobSetup>();
 
+        services.ConfigureOptions<SoftDeletePurgeJobSetup>();
+
+        services.AddScoped<ISoftDeletePurgeService, SoftDeletePurgeService>();
+
         services.AddScoped<IStatementMailSyncService, StatementMailSyncService>();
 
         services.AddSingleton<IStatementMailSyncTrigger, QuartzStatementMailSyncTrigger>();
@@ -157,6 +163,8 @@ public static class DependencyInjection
         services.AddScoped<IBankNotificationRepository, BankNotificationRepository>();
 
         services.AddScoped<IUserDeviceRepository, UserDeviceRepository>();
+
+        services.AddScoped<IDeletedItemRepository, DeletedItemRepository>();
 
         return services;
     }

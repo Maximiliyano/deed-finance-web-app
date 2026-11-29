@@ -33,4 +33,6 @@ public sealed class BudgetEstimation : Entity, IAuditableEntity, ISoftDeletableE
     public string? UpdatedBy { get; init; }
 
     public bool IsDeleted { get; set; }
+
+    public DateTimeOffset? DeletedAt { get; set; }
 }

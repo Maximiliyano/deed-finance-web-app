@@ -9,4 +9,6 @@ public sealed class ExpenseTag : Entity, ITagLink
     public Tag Tag { get; init; } = null!;
 
     public bool IsDeleted { get; set; }
+
+    public DateTimeOffset? DeletedAt { get; set; }
 }

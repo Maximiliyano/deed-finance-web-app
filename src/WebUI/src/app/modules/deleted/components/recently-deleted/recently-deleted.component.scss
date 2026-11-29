@@ -1,0 +1,110 @@
+@use '../../../../../assets/scss/mixins.scss' as *;
+
+:host {
+  display: block;
+}
+
+.del-filter {
+  margin-bottom: var(--space-3);
+}
+
+.del-count {
+  min-width: 1.25rem;
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+}
+
+.del-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: 'icon main amount restore';
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+
+  & + & {
+    border-top: 1px solid var(--border);
+  }
+
+  @include respond-below('sm') {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'icon main amount'
+      '. restore restore';
+    align-items: start;
+  }
+}
+
+.del-icon {
+  display: flex;
+  grid-area: icon;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+
+.del-main {
+  display: flex;
+  grid-area: main;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.del-title {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.del-meta {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.del-urgent {
+  color: var(--warning-text);
+}
+
+.del-blocked {
+  margin-top: var(--space-1);
+  font-size: var(--fs-sm);
+  color: var(--text-light);
+  overflow-wrap: anywhere;
+}
+
+.del-amount {
+  grid-area: amount;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+
+  &.in {
+    color: var(--success-text);
+  }
+
+  &.out {
+    color: var(--danger-text);
+  }
+}
+
+.del-restore {
+  grid-area: restore;
+  justify-self: end;
+
+  @include respond-below('sm') {
+    justify-self: start;
+    min-height: var(--touch);
+    padding-inline: var(--space-4);
+  }
+}
+
+.del-row.is-blocked .del-icon,
+.del-row.is-blocked .del-title {
+  opacity: 0.7;
+}

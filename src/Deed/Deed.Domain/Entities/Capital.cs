@@ -41,6 +41,8 @@ public sealed class Capital
 
     public bool IsDeleted { get; set; }
 
+    public DateTimeOffset? DeletedAt { get; set; }
+
     public ICollection<Income> Incomes { get; } = [];
 
     public ICollection<Expense> Expenses { get; } = [];

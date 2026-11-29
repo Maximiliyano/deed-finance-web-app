@@ -14,6 +14,13 @@ const routes: Routes = [
       )
   },
   {
+    path: 'deleted',
+    loadComponent: () =>
+      import('./modules/deleted/components/recently-deleted/recently-deleted.component').then(
+        x => x.RecentlyDeletedComponent
+      )
+  },
+  {
     path: 'error',
     loadComponent: () => import('./core/layout/error/error.component').then(x => x.ErrorComponent)
   },

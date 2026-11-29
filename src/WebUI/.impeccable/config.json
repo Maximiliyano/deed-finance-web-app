@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-11-29T22:58:47.692Z",
+        "reason": "project decision: CLAUDE.md lists Inter as the app typeface; the hook runs from src/WebUI so the repo-root ignore is not read"
+      }
+    ]
+  }
+}

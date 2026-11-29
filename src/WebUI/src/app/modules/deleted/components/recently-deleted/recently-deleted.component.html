@@ -1,0 +1,102 @@
+<div class="page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Recently deleted</h1>
+      @if (!loading() && !failed()) {
+        <p class="page-sub">Deleted items are kept for {{ retention() }}, then removed for good.</p>
+      }
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="section-spinner"><span class="circle-spinner"></span></div>
+  } @else if (failed()) {
+    <div class="card">
+      <div class="empty-state">
+        <i class="fas fa-circle-exclamation empty-icon"></i>
+        <p class="empty-title">Deleted items did not load</p>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="load()">Try again</button>
+      </div>
+    </div>
+  } @else if (items().length === 0) {
+    <div class="card">
+      <div class="empty-state">
+        <i class="fas fa-box-archive empty-icon"></i>
+        <p class="empty-title">Nothing deleted</p>
+        <p class="empty-hint">Anything you delete shows up here, so you can bring it back.</p>
+      </div>
+    </div>
+  } @else {
+    @if (kinds().length > 1) {
+      <div class="segmented scroll-row del-filter" role="group" aria-label="Kind">
+        <button
+          type="button"
+          class="segmented-btn"
+          [class.active]="activeFilter() === 'all'"
+          [attr.aria-pressed]="activeFilter() === 'all'"
+          (click)="filter.set('all')"
+        >
+          All <span class="del-count">{{ items().length }}</span>
+        </button>
+        @for (entry of kinds(); track entry.kind) {
+          <button
+            type="button"
+            class="segmented-btn"
+            [class.active]="activeFilter() === entry.kind"
+            [attr.aria-pressed]="activeFilter() === entry.kind"
+            (click)="filter.set(entry.kind)"
+          >
+            {{ meta[entry.kind].plural }} <span class="del-count">{{ entry.count }}</span>
+          </button>
+        }
+      </div>
+    }
+
+    <div class="card">
+      @for (item of visible(); track key(item)) {
+        <div class="del-row" [class.is-blocked]="item.restoreBlockedReason">
+          <span class="del-icon"><i class="fas" [class]="meta[item.kind].icon" aria-hidden="true"></i></span>
+          <div class="del-main">
+            <span class="del-title">{{ item.title }}</span>
+            <span class="del-meta">
+              {{ meta[item.kind].label }}
+              @if (item.details) {
+                · {{ item.details }}
+              }
+            </span>
+            <span class="del-meta">
+              Deleted {{ deletedText(item) }} ·
+              <span [class.del-urgent]="left(item).urgent">{{ left(item).text }}</span>
+            </span>
+            @if (item.restoreBlockedReason) {
+              <span class="del-blocked">
+                <i class="fas fa-lock" aria-hidden="true"></i> {{ item.restoreBlockedReason }}
+              </span>
+            }
+          </div>
+          @if (item.amount !== null) {
+            <span class="del-amount" [class.in]="item.direction === 'In'" [class.out]="item.direction === 'Out'">
+              {{ money(item) }}
+            </span>
+          }
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm del-restore"
+            [disabled]="busyKey() !== null || !!item.restoreBlockedReason"
+            [attr.aria-label]="'Restore ' + item.title"
+            (click)="restore(item)"
+          >
+            <i
+              class="fas"
+              [class.fa-rotate-left]="busyKey() !== key(item)"
+              [class.fa-spinner]="busyKey() === key(item)"
+              [class.fa-spin]="busyKey() === key(item)"
+              aria-hidden="true"
+            ></i>
+            Restore
+          </button>
+        </div>
+      }
+    </div>
+  }
+</div>

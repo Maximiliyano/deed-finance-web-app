@@ -38,4 +38,6 @@ public sealed class Income : Entity, IAuditableEntity, ISoftDeletableEntity
     public string? UpdatedBy { get; init; }
 
     public bool IsDeleted { get; set; }
+
+    public DateTimeOffset? DeletedAt { get; set; }
 }

@@ -28,6 +28,15 @@
 
     <app-session-activity />
 
+    <button type="button" class="card profile-link" (click)="openDeleted()">
+      <span class="profile-link-icon"><i class="fas fa-trash-can-arrow-up" aria-hidden="true"></i></span>
+      <span class="profile-link-text">
+        <span class="profile-link-title">Recently deleted</span>
+        <span class="profile-link-hint">Bring back anything you removed</span>
+      </span>
+      <i class="fas fa-chevron-right profile-link-chevron" aria-hidden="true"></i>
+    </button>
+
     <details class="card profile-section" open>
       <summary class="card-header profile-summary">
         <h2>Currency</h2>

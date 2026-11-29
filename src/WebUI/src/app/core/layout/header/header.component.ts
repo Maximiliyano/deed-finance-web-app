@@ -74,7 +74,8 @@ export class HeaderComponent implements OnInit {
         { label: 'Debts', icon: 'fa-hand-holding-dollar', link: '/', fragment: 'debts' }
       ]
     },
-    { label: 'Bank', icon: 'fa-building-columns', link: '/bank', authOnly: true }
+    { label: 'Bank', icon: 'fa-building-columns', link: '/bank', authOnly: true },
+    { label: 'Recently deleted', icon: 'fa-trash-can-arrow-up', link: '/deleted', authOnly: true }
   ];
 
   get visibleNavItems(): NavItem[] {
