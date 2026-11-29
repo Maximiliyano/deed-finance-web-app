@@ -24,6 +24,7 @@ import { PeriodBarComponent } from '../period-bar/period-bar.component';
 import { CategoryBreakdownComponent } from '../category-breakdown/category-breakdown.component';
 import { BreakdownGroup, BreakdownItem, ReorderEvent } from '../category-breakdown/category-breakdown.model';
 import { BreakdownSearch, searchGroups, sortGroups } from '../category-breakdown/breakdown-search';
+import { injectReorderMode } from '../category-breakdown/reorder-mode';
 import { QuickAddService } from '../../services/quick-add.service';
 import { QuickTransactionDialogComponent } from '../quick-transaction-dialog/quick-transaction-dialog.component';
 
@@ -32,6 +33,7 @@ const LIMIT_MONTHS: Partial<Record<PeriodFilter, number>> = { month: 1, year: 12
 @Component({
   selector: 'app-expenses-panel',
   templateUrl: './expenses-panel.component.html',
+  styleUrl: './expenses-panel.component.scss',
   standalone: true,
   imports: [SharedModule, CategoryBreakdownComponent, SortToolbarComponent, PanelStateComponent, PeriodBarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -82,6 +84,13 @@ export class ExpensesPanelComponent implements OnInit {
 
   protected readonly reorderable = computed(
     () => this.sortBy() === 'custom' && !this.isAnonymous() && !this.search.active()
+  );
+  protected readonly reorderMode = injectReorderMode();
+  protected readonly canReorder = computed(
+    () => this.reorderMode.touch() && !this.isAnonymous() && !this.search.active() && this.groups().length > 1
+  );
+  protected readonly reordering = computed(
+    () => this.canReorder() && this.reorderMode.active() && this.sortBy() === 'custom'
   );
   private readonly limitMonths = computed(() => LIMIT_MONTHS[this.period.filter()] ?? 0);
 
@@ -148,11 +157,23 @@ export class ExpensesPanelComponent implements OnInit {
     this.expenses.set(this.applySort(this.expenseService.current));
   }
 
+  protected toggleReorder(): void {
+    const start = !this.reordering();
+
+    if (start) this.sort('custom');
+    this.reorderMode.set(start);
+  }
+
   protected reorder(event: ReorderEvent): void {
     if (event.previousIndex === event.currentIndex) return;
 
+    const groups = this.groups();
+    const from = this.expenses().findIndex(category => category.categoryId === groups[event.previousIndex]?.key);
+    const to = this.expenses().findIndex(category => category.categoryId === groups[event.currentIndex]?.key);
+    if (from < 0 || to < 0) return;
+
     const moved = [...this.expenses()];
-    moveItemInArray(moved, event.previousIndex, event.currentIndex);
+    moveItemInArray(moved, from, to);
     this.expenses.set(moved);
   }
 

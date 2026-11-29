@@ -28,7 +28,8 @@ public sealed class BankTransactionSyncService(
     IDateTimeProvider dateTimeProvider,
     IUnitOfWork unitOfWork,
     IBankCategorySuggester suggester,
-    IManagedCapitalBalanceAligner balanceAligner)
+    IManagedCapitalBalanceAligner balanceAligner,
+    IBankHistoryCapitalImporter historyImporter)
     : IBankTransactionSyncService
 {
     private static readonly TimeSpan HeldLookback = TimeSpan.FromDays(1);
@@ -174,12 +175,36 @@ public sealed class BankTransactionSyncService(
             await StageHistoryAsync(connection.CreatedBy, connection.Label, connection.Id, connection.Currency, history, cancellationToken).ConfigureAwait(false);
         }
 
-        return await IngestAsync(
+        var created = await IngestAsync(
             connection,
             transactions.Where(t => t.OccurredAt >= baseline).ToList(),
             transactions.Count,
             dateTimeProvider.UtcNow,
             cancellationToken).ConfigureAwait(false);
+
+        if (history.Count > 0)
+        {
+            await AddHistoryToCapitalAsync(connection, history.Min(t => t.OccurredAt), cancellationToken).ConfigureAwait(false);
+        }
+
+        return created;
+    }
+
+    private async Task AddHistoryToCapitalAsync(BankConnection connection, DateTimeOffset from, CancellationToken cancellationToken)
+    {
+        if (connection.CapitalId is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await historyImporter.ImportAsync(connection, from, false, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Log.Warning(ex, "Could not add imported bank history of {User} ({Label}) to its capital", connection.CreatedBy, connection.Label);
+        }
     }
 
     private async Task<int> IngestAsync(BankConnection connection, IReadOnlyCollection<BankTransaction> current, int fetched, DateTimeOffset now, CancellationToken cancellationToken)
@@ -408,6 +433,11 @@ public sealed class BankTransactionSyncService(
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        if (staged > 0)
+        {
+            await AddHistoryToCapitalAsync(connection, start, cancellationToken).ConfigureAwait(false);
+        }
 
         Log.Information(
             "Bank backfill for {User} ({Label}): imported {Imported}, cursor {Cursor}",

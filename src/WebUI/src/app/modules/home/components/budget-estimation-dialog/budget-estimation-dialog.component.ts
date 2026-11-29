@@ -18,6 +18,8 @@ export interface BudgetEstimationDialogData {
   exchanges?: Exchange[];
   mode?: 'edit' | 'copy';
   defaultDate?: Date;
+  onDelete?: () => void;
+  onCopy?: () => void;
 }
 
 @Component({
@@ -98,5 +100,23 @@ export class BudgetEstimationDialogComponent implements OnInit {
 
   cancel(): void {
     this.dialogRef.close(null);
+  }
+
+  get canCopy(): boolean {
+    return this.isEdit && !!this.data.onCopy;
+  }
+
+  get canDelete(): boolean {
+    return this.isEdit && !!this.data.onDelete;
+  }
+
+  copy(): void {
+    this.dialogRef.close(null);
+    this.data.onCopy?.();
+  }
+
+  remove(): void {
+    this.dialogRef.close(null);
+    this.data.onDelete?.();
   }
 }

@@ -1,4 +1,7 @@
 @use '../../../../../assets/scss/mixins.scss' as *;
+@use '../reorder/move' as move;
+
+@include move.move-host;
 
 .row-paid {
   opacity: 0.6;
@@ -13,19 +16,26 @@
   }
 }
 
+.is-reordering .cell-drag {
+  width: auto;
+}
+
 .cell-item {
   display: flex;
   flex-direction: column;
   gap: 0.125rem;
+  min-width: 0;
 }
 
 .debt-item {
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 .debt-meta {
   font-size: var(--fs-xs);
   color: var(--text-muted);
+  overflow-wrap: anywhere;
 }
 
 .cell-amount {
@@ -37,14 +47,90 @@
 }
 
 @include respond-below('sm') {
-  .cell-item {
-    flex-direction: row;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-3);
-  }
+  .table-stack {
+    tbody {
+      gap: var(--space-3);
+      padding: var(--space-3) var(--space-4);
+    }
 
-  .cell-drag {
-    width: auto;
+    tr {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        'item amount'
+        'deadline status';
+      align-items: center;
+      gap: var(--space-2) var(--space-3);
+      padding: var(--space-3) var(--space-4);
+    }
+
+    td {
+      min-width: 0;
+
+      &[data-label]::before {
+        content: none;
+      }
+    }
+
+    .cell-item {
+      grid-area: item;
+      align-items: flex-start;
+      text-align: left;
+    }
+
+    .debt-item {
+      font-size: var(--fs-lg);
+      font-weight: 600;
+    }
+
+    .cell-amount {
+      grid-area: amount;
+      justify-content: flex-end;
+      font-size: var(--fs-lg);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .cell-deadline {
+      grid-area: deadline;
+      justify-content: flex-start;
+      gap: var(--space-1);
+      font-size: var(--fs-sm);
+      color: var(--text-muted);
+
+      &[data-label]::before {
+        content: 'Due';
+        font-size: inherit;
+      }
+
+      &.cell-empty {
+        display: none;
+      }
+    }
+
+    .cell-status {
+      grid-area: status;
+      justify-content: flex-end;
+    }
+
+    .cell-drag {
+      grid-area: move;
+      justify-content: flex-end;
+      width: auto;
+    }
+
+    .cell-actions {
+      display: none;
+    }
+
+    &.is-reordering tr {
+      grid-template-areas: 'item move';
+      gap: var(--space-3);
+    }
+
+    &.is-reordering .cell-amount,
+    &.is-reordering .cell-deadline,
+    &.is-reordering .cell-status {
+      display: none;
+    }
   }
 }

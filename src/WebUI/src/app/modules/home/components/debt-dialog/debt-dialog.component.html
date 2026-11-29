@@ -16,7 +16,7 @@
       />
     </div>
 
-    <div class="form-row">
+    <div class="form-row amount-row">
       <div class="form-group">
         <label for="amount" class="form-label">Amount</label>
         <input id="amount" appNumeric class="input" formControlName="amount" placeholder="0.00" />
@@ -178,7 +178,12 @@
   </div>
 
   <div class="dialog-footer">
-    <button type="button" class="btn btn-secondary btn-sm" (click)="cancel()">Cancel</button>
+    @if (canDelete) {
+      <button type="button" class="btn btn-ghost btn-sm dialog-delete" (click)="remove()">
+        <i class="fas fa-trash-can"></i> Delete
+      </button>
+    }
+    <button type="button" class="btn btn-secondary btn-sm dialog-cancel" (click)="cancel()">Cancel</button>
     <button
       type="submit"
       class="btn btn-primary btn-sm"

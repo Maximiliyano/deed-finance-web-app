@@ -97,6 +97,7 @@ internal sealed class BankTransactionImporter(
                 CategoryId = resolvedCategoryId.Value,
                 CapitalId = capital.Id,
                 Purpose = purpose,
+                BankExternalId = notification.ExternalId,
                 CreatedBy = notification.CreatedBy
             });
 
@@ -111,6 +112,7 @@ internal sealed class BankTransactionImporter(
                 CategoryId = resolvedCategoryId.Value,
                 CapitalId = capital.Id,
                 Purpose = purpose,
+                BankExternalId = notification.ExternalId,
                 CreatedBy = notification.CreatedBy
             });
 
@@ -156,7 +158,7 @@ internal sealed class BankTransactionImporter(
         return now - firstSeen < TimeSpan.FromMinutes(Math.Max(ownTransferOptions.Value.HoldMinutes, 0));
     }
 
-    private static string? BuildPurpose(BankNotification notification)
+    internal static string? BuildPurpose(BankNotification notification)
     {
         var parts = new[] { notification.Counterparty, notification.Purpose }
             .Where(p => !string.IsNullOrWhiteSpace(p))

@@ -16,7 +16,7 @@
       />
     </div>
 
-    <div class="form-row">
+    <div class="form-row amount-row">
       <div class="form-group">
         <label for="targetAmount" class="form-label">Target amount</label>
         <input id="targetAmount" appNumeric class="input" formControlName="targetAmount" />
@@ -62,7 +62,12 @@
   </div>
 
   <div class="dialog-footer">
-    <button type="button" class="btn btn-secondary btn-sm" (click)="cancel()">Cancel</button>
+    @if (canDelete) {
+      <button type="button" class="btn btn-ghost btn-sm dialog-delete" (click)="remove()">
+        <i class="fas fa-trash-can"></i> Delete
+      </button>
+    }
+    <button type="button" class="btn btn-secondary btn-sm dialog-cancel" (click)="cancel()">Cancel</button>
     <button type="submit" class="btn btn-primary btn-sm" [disabled]="form.invalid || (isEdit && form.pristine)">
       {{ isEdit ? 'Save' : 'Add goal' }}
     </button>

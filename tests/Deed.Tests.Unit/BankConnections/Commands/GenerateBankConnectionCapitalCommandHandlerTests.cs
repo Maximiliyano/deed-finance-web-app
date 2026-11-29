@@ -1,3 +1,4 @@
+using Deed.Application.BankConnections.Responses;
 using Deed.Application.Auth;
 using Deed.Application.BankConnections.Commands.GenerateBankConnectionCapital;
 using Deed.Application.BankConnections.Service;
@@ -30,14 +31,14 @@ public sealed class GenerateBankConnectionCapitalCommandHandlerTests
         // Arrange
         var connection = new BankConnection(7) { EncryptedToken = "x", AccountIban = "UA1" };
         _connections.GetAsync(Arg.Any<ISpecification<BankConnection>>(), Arg.Any<CancellationToken>()).Returns(connection);
-        _generator.GenerateAsync(connection, null, Arg.Any<CancellationToken>()).Returns(Result.Success(42));
+        _generator.GenerateAsync(connection, null, Arg.Any<CancellationToken>()).Returns(Result.Success(new BankCapitalGenerationResponse(42, 0, 0)));
 
         // Act
         var result = await _handler.Handle(new GenerateBankConnectionCapitalCommand(7), CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
-        result.Value.Should().Be(42);
+        result.Value.CapitalId.Should().Be(42);
     }
 
     [Fact]
@@ -61,7 +62,7 @@ public sealed class GenerateBankConnectionCapitalCommandHandlerTests
         // Arrange
         var connection = new BankConnection(7) { EncryptedToken = "x", AccountIban = "UA1" };
         _connections.GetAsync(Arg.Any<ISpecification<BankConnection>>(), Arg.Any<CancellationToken>()).Returns(connection);
-        _generator.GenerateAsync(connection, null, Arg.Any<CancellationToken>()).Returns(Result.Failure<int>(DomainErrors.Bank.CapitalAlreadyGenerated));
+        _generator.GenerateAsync(connection, null, Arg.Any<CancellationToken>()).Returns(Result.Failure<BankCapitalGenerationResponse>(DomainErrors.Bank.CapitalAlreadyGenerated));
 
         // Act
         var result = await _handler.Handle(new GenerateBankConnectionCapitalCommand(7), CancellationToken.None);

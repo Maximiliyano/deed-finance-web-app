@@ -16,6 +16,7 @@ export interface DebtDialogData {
   capitals: CapitalResponse[];
   me?: string;
   people?: string[];
+  onDelete?: () => void;
 }
 
 type Party = 'source' | 'recipient';
@@ -150,6 +151,15 @@ export class DebtDialogComponent implements OnInit {
 
   cancel(): void {
     this.dialogRef.close(null);
+  }
+
+  get canDelete(): boolean {
+    return this.isEdit && !!this.data.onDelete;
+  }
+
+  remove(): void {
+    this.dialogRef.close(null);
+    this.data.onDelete?.();
   }
 
   private normalized(party: Party): string {

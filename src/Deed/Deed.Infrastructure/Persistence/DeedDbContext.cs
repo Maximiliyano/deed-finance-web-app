@@ -49,6 +49,8 @@ public sealed class DeedDbContext(DbContextOptions<DeedDbContext> options)
 
     public DbSet<BankNotification> BankNotifications { get; set; }
 
+    public DbSet<UserDevice> UserDevices { get; set; }
+
     public new DbSet<TEntity> Set<TEntity>()
         where TEntity : Entity
             => base.Set<TEntity>();

@@ -1,4 +1,4 @@
-import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
+import { DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { EMPTY, Observable, catchError } from 'rxjs';
@@ -6,6 +6,7 @@ import { CURRENCIES } from '../../../../core/types/currency-type';
 import { ConfirmDialogComponent } from '../../../../shared/components/dialogs/confirm-dialog/confirm-dialog.component';
 import { DialogService } from '../../../../shared/components/dialogs/services/dialog.service';
 import { PopupMessageService } from '../../../../shared/services/popup-message.service';
+import { MoveButtonsComponent } from '../../../../shared/components/move-buttons/move-buttons.component';
 import { PanelStateComponent } from '../../../../shared/components/panel-state/panel-state.component';
 import { SectionLoadingService } from '../../../../shared/services/section-loading.service';
 import { TransferResponse, TransferService } from '../../../../shared/services/transfer.service';
@@ -15,30 +16,52 @@ import { SharedModule } from '../../../../shared/shared.module';
 import { CapitalDetailsComponent } from '../../../capital/components/capital-details/capital-details.component';
 import { AddCapitalDialogComponent } from '../../../capital/components/capital-dialog/add-capital-dialog.component';
 import { AddCapitalRequest } from '../../../capital/models/add-capital-request';
+import { CapitalReferences } from '../../../capital/models/capital-references';
 import { CapitalResponse } from '../../../capital/models/capital-response';
 import { UpdateCapitalRequest } from '../../../capital/models/update-capital-request';
 import { CapitalService } from '../../../capital/services/capital.service';
+import { ExpenseService } from '../../../expense/services/expense.service';
+import { IncomeService } from '../../../incomes/services/income.service';
 import { CapitalCurrencyService } from '../../../capital/services/capital-currency.service';
 import { DashboardStore } from '../../services/dashboard-store.service';
 import { DebtService } from '../../services/debt.service';
 import { UserSettingsService } from '../../services/user-settings.service';
 import { QuickAddService } from '../../services/quick-add.service';
+import { ReorderEvent } from '../category-breakdown/category-breakdown.model';
+import { injectReorderMode } from '../category-breakdown/reorder-mode';
 
 export type CapitalSort = 'custom' | 'balance-desc' | 'balance-asc' | 'name' | 'incomes' | 'expenses';
 export type CapitalFilter = 'all' | 'savings' | 'excluded';
+
+const REFERENCE_LABELS: { key: keyof CapitalReferences; one: string; many: string }[] = [
+  { key: 'expenses', one: 'expense', many: 'expenses' },
+  { key: 'incomes', one: 'income', many: 'incomes' },
+  { key: 'transfers', one: 'transfer', many: 'transfers' },
+  { key: 'utilityBills', one: 'utility bill', many: 'utility bills' },
+  { key: 'debts', one: 'debt', many: 'debts' },
+  { key: 'budgetEstimations', one: 'budget estimation', many: 'budget estimations' },
+  { key: 'bankConnections', one: 'bank connection', many: 'bank connections' }
+];
+
+const describeReferences = (references: CapitalReferences): string =>
+  REFERENCE_LABELS.filter(({ key }) => references[key] > 0)
+    .map(({ key, one, many }) => `${references[key]} ${references[key] === 1 ? one : many}`)
+    .join(', ');
 
 @Component({
   selector: 'app-capitals-panel',
   templateUrl: './capitals-panel.component.html',
   styleUrl: './capitals-panel.component.scss',
   standalone: true,
-  imports: [SharedModule, DragDropModule, SortToolbarComponent, PanelStateComponent],
+  imports: [SharedModule, DragDropModule, SortToolbarComponent, PanelStateComponent, MoveButtonsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class CapitalsPanelComponent implements OnInit {
   protected readonly store = inject(DashboardStore);
   private readonly capitalService = inject(CapitalService);
   private readonly transferService = inject(TransferService);
+  private readonly expenseService = inject(ExpenseService);
+  private readonly incomeService = inject(IncomeService);
   private readonly quickAdd = inject(QuickAddService);
   private readonly debtService = inject(DebtService);
   private readonly userSettingsService = inject(UserSettingsService);
@@ -106,7 +129,16 @@ export class CapitalsPanelComponent implements OnInit {
     }
   });
 
-  readonly dragDisabled = computed(() => this.sortBy() !== 'custom' || this.hasFilters() || this.isAnonymous());
+  readonly reorderMode = injectReorderMode();
+  readonly canReorder = computed(
+    () => this.reorderMode.touch() && this.capitals().length > 1 && !this.hasFilters() && !this.isAnonymous()
+  );
+  readonly reordering = computed(() => this.canReorder() && this.reorderMode.active() && this.sortBy() === 'custom');
+  readonly dragEnabled = computed(() => this.reorderAllowed() && !this.reorderMode.touch());
+
+  private readonly reorderAllowed = computed(
+    () => this.sortBy() === 'custom' && !this.hasFilters() && !this.isAnonymous()
+  );
 
   readonly borrowedByCapital = computed(() => {
     const borrowed = new Map<number, number>();
@@ -144,6 +176,13 @@ export class CapitalsPanelComponent implements OnInit {
       .subscribe();
   }
 
+  toggleReorder(): void {
+    const start = !this.reordering();
+
+    if (start) this.sortBy.set('custom');
+    this.reorderMode.set(start);
+  }
+
   sortCapitals(by: string): void {
     this.sortBy.set(by as CapitalSort);
   }
@@ -174,7 +213,7 @@ export class CapitalsPanelComponent implements OnInit {
       });
   }
 
-  dropCapital(event: CdkDragDrop<CapitalResponse[]>): void {
+  dropCapital(event: ReorderEvent): void {
     if (event.previousIndex === event.currentIndex) return;
 
     const moved = [...this.capitals()];
@@ -269,7 +308,7 @@ export class CapitalsPanelComponent implements OnInit {
     const ref = this.dialogService.open(ConfirmDialogComponent, {
       data: {
         title: 'Delete capital',
-        message: `Delete "${cap.name}"? A capital that still has expenses, incomes, transfers, bills or debts cannot be deleted.`,
+        message: `Delete "${cap.name}"?`,
         icon: 'danger'
       }
     });
@@ -278,13 +317,49 @@ export class CapitalsPanelComponent implements OnInit {
       if (!confirmed) return;
 
       this.capitalService
-        .delete(cap.id)
+        .references(cap.id)
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
-          next: () => this.popup.success(`${cap.name} deleted`),
-          error: () => this.popup.error('This capital could not be deleted. It may still have records linked to it.')
+          next: references =>
+            references.total > 0 ? this.confirmCascade(cap, references) : this.removeCapital(cap, false),
+          error: () => this.popup.error('Could not check what is linked to this capital.')
         });
     });
+  }
+
+  private confirmCascade(cap: CapitalResponse, references: CapitalReferences): void {
+    const ref = this.dialogService.open(ConfirmDialogComponent, {
+      data: {
+        title: 'Remove linked records too?',
+        message: `"${cap.name}" is used by ${describeReferences(references)}. Deleting it removes expenses, incomes, transfers and utility bills of this capital as well (transfers are reversed on the other capital). Debts, budget estimations and bank links are only unlinked. This cannot be undone.`,
+        submitText: 'Delete everything',
+        icon: 'danger'
+      }
+    });
+
+    ref.afterClosed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((confirmed: boolean) => {
+      if (confirmed) this.removeCapital(cap, true);
+    });
+  }
+
+  private removeCapital(cap: CapitalResponse, deleteReferences: boolean): void {
+    this.capitalService
+      .delete(cap.id, deleteReferences)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.popup.success(`${cap.name} deleted`);
+
+          if (deleteReferences) {
+            this.capitalService.refresh();
+            this.transferService.refresh();
+            this.debtService.refresh();
+            this.expenseService.refresh();
+            this.incomeService.refresh();
+          }
+        },
+        error: () => this.popup.error('This capital could not be deleted.')
+      });
   }
 
   openTransferDialog(sourceCapitalId?: number): void {

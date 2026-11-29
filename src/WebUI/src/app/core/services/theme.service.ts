@@ -3,6 +3,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { UserSettingsService } from '../../modules/home/services/user-settings.service';
 import { AuthService } from '../../modules/auth/services/auth-service';
 import { ThemeSetting } from '../../modules/home/models/user-settings.model';
+import { prefersReducedMotion } from '../../shared/utils/motion';
 
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
@@ -38,7 +39,7 @@ export class ThemeService {
     };
 
     const doc = document as Document & { startViewTransition?: (update: () => void) => { ready: Promise<void> } };
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduceMotion = prefersReducedMotion();
 
     if (!doc.startViewTransition || reduceMotion) {
       flip();

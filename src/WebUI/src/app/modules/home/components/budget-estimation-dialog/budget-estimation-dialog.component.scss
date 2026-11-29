@@ -1,3 +1,7 @@
+@use '../dialog-sheet' as sheet;
+
+@include sheet.sheet-layout;
+
 .est-summary-row {
   display: flex;
   align-items: center;

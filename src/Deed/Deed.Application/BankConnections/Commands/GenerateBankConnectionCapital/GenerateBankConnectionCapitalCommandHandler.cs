@@ -1,5 +1,6 @@
 using Deed.Application.Abstractions.Messaging;
 using Deed.Application.Auth;
+using Deed.Application.BankConnections.Responses;
 using Deed.Application.BankConnections.Service;
 using Deed.Application.BankConnections.Specifications;
 using Deed.Domain.Errors;
@@ -12,9 +13,9 @@ internal sealed class GenerateBankConnectionCapitalCommandHandler(
     IUser user,
     IBankConnectionRepository repository,
     IBankConnectionCapitalGenerator generator)
-    : ICommandHandler<GenerateBankConnectionCapitalCommand, int>
+    : ICommandHandler<GenerateBankConnectionCapitalCommand, BankCapitalGenerationResponse>
 {
-    public async Task<Result<int>> Handle(GenerateBankConnectionCapitalCommand command, CancellationToken cancellationToken)
+    public async Task<Result<BankCapitalGenerationResponse>> Handle(GenerateBankConnectionCapitalCommand command, CancellationToken cancellationToken)
     {
         var connection = await repository
             .GetAsync(new BankConnectionByIdSpecification(command.Id, user.Id, tracking: true), cancellationToken)
@@ -22,7 +23,7 @@ internal sealed class GenerateBankConnectionCapitalCommandHandler(
 
         if (connection is null)
         {
-            return Result.Failure<int>(DomainErrors.General.NotFound(nameof(connection)));
+            return Result.Failure<BankCapitalGenerationResponse>(DomainErrors.General.NotFound(nameof(connection)));
         }
 
         return await generator.GenerateAsync(connection, null, cancellationToken).ConfigureAwait(false);

@@ -1,3 +1,7 @@
+@use '../dialog-sheet' as sheet;
+
+@include sheet.sheet-layout;
+
 .goal-progress {
   display: flex;
   align-items: center;

@@ -156,6 +156,8 @@ public static class DependencyInjection
 
         services.AddScoped<IBankNotificationRepository, BankNotificationRepository>();
 
+        services.AddScoped<IUserDeviceRepository, UserDeviceRepository>();
+
         return services;
     }
 

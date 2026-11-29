@@ -65,11 +65,16 @@ export const QUICK_ACTIONS: QuickActionItem[] = [
     </div>
     <div class="sheet-actions">
       @for (item of actions; track item.id) {
-        <button type="button" class="sheet-action" [style.--action]="item.color" (click)="pick(item.id)">
+        <button
+          type="button"
+          class="sheet-action"
+          [style.--action]="item.color"
+          [attr.title]="item.hint"
+          (click)="pick(item.id)"
+        >
           <i class="fas" [class]="item.icon"></i>
           <span class="sheet-action-text">
             <strong>{{ item.title }}</strong>
-            <small>{{ item.hint }}</small>
           </span>
         </button>
       }
@@ -77,23 +82,25 @@ export const QUICK_ACTIONS: QuickActionItem[] = [
   `,
   styles: `
     .sheet-actions {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-2);
-      padding: var(--space-4) var(--space-5) var(--space-5);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-3);
+      padding: var(--space-4);
     }
 
     .sheet-action {
       display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: var(--space-4);
-      min-height: 3.5rem;
-      padding: var(--space-3) var(--space-4);
+      justify-content: center;
+      gap: var(--space-2);
+      min-height: 5.5rem;
+      padding: var(--space-3);
       border: 1px solid var(--border-2);
       border-radius: var(--radius);
       background: var(--surface-2);
       color: var(--text);
-      text-align: left;
+      text-align: center;
       cursor: pointer;
       transition:
         background var(--t),
@@ -105,11 +112,13 @@ export const QUICK_ACTIONS: QuickActionItem[] = [
         border-color: var(--action, var(--primary));
       }
 
+      &:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+      }
+
       i {
         flex-shrink: 0;
-        width: 1.5rem;
-        font-size: var(--fs-xl);
-        text-align: center;
+        font-size: var(--fs-2xl);
         color: var(--action, var(--primary));
       }
     }
@@ -117,15 +126,11 @@ export const QUICK_ACTIONS: QuickActionItem[] = [
     .sheet-action-text {
       display: flex;
       flex-direction: column;
+      gap: 0.125rem;
 
       strong {
         font-size: var(--fs-lg);
         font-weight: 600;
-      }
-
-      small {
-        font-size: var(--fs-sm);
-        color: var(--text-muted);
       }
     }
   `

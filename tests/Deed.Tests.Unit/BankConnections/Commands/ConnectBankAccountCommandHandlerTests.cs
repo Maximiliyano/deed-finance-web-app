@@ -1,3 +1,4 @@
+using Deed.Application.BankConnections.Responses;
 using Deed.Application.Auth;
 using Deed.Application.BankConnections.Commands.ConnectBankAccount;
 using Deed.Application.BankConnections.Service;
@@ -68,7 +69,7 @@ public sealed class ConnectBankAccountCommandHandlerTests
         ReturnSource(new BankConnection(1) { EncryptedToken = "enc", AccountIban = "UA1", Label = "Business", Status = BankConnectionStatus.Active });
         _generatorMock
             .GenerateAsync(Arg.Any<BankConnection>(), Arg.Any<decimal?>(), Arg.Any<CancellationToken>())
-            .Returns(Result.Success(9));
+            .Returns(Result.Success(new BankCapitalGenerationResponse(9, 0, 0)));
 
         // Act
         var result = await _handler.Handle(new ConnectBankAccountCommand(5, null, true), CancellationToken.None);
@@ -87,7 +88,7 @@ public sealed class ConnectBankAccountCommandHandlerTests
         ReturnSource(new BankConnection(1) { EncryptedToken = "enc", AccountIban = "UA1", Label = "Business", Status = BankConnectionStatus.Active });
         _generatorMock
             .GenerateAsync(Arg.Any<BankConnection>(), Arg.Any<decimal?>(), Arg.Any<CancellationToken>())
-            .Returns(Result.Failure<int>(DomainErrors.Bank.CapitalCurrencyUnknown));
+            .Returns(Result.Failure<BankCapitalGenerationResponse>(DomainErrors.Bank.CapitalCurrencyUnknown));
 
         // Act
         var result = await _handler.Handle(new ConnectBankAccountCommand(5, null, true), CancellationToken.None);

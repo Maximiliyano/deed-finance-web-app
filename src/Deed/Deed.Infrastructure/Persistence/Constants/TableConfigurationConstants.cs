@@ -35,4 +35,6 @@ internal static class TableConfigurationConstants
     public const string BankAccounts = nameof(BankAccounts);
 
     public const string BankNotifications = nameof(BankNotifications);
+
+    public const string UserDevices = nameof(UserDevices);
 }

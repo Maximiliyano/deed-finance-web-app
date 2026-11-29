@@ -121,7 +121,11 @@ export class ConnectMonobankDialogComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
-          this.popup.success('Monobank connected');
+          this.popup.success(
+            generateCapital
+              ? 'Monobank connected. History is added to the new capital as it loads'
+              : 'Monobank connected'
+          );
           this.dialogRef.close(true);
         },
         error: (response: HttpErrorResponse) => {

@@ -3,5 +3,6 @@
 namespace Deed.Application.Capitals.Commands.Delete;
 
 public sealed record DeleteCapitalCommand(
-    int Id)
+    int Id,
+    bool DeleteReferences = false)
     : ICommand;

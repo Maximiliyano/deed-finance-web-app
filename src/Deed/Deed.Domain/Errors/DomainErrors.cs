@@ -133,6 +133,15 @@ public static class DomainErrors
             => Error.Conflict("Category.ReferenceExists", "Category cannot be deleted because it has related references.");
     }
 
+    public static class UserDevice
+    {
+        public static Error NotFound
+            => Error.NotFound("UserDevice.NotFound", "This device was not found.");
+
+        public static Error CurrentDevice
+            => Error.BadRequest("UserDevice.CurrentDevice", "The device you are using now cannot be removed.");
+    }
+
     public static class Anonymous
     {
         public static Error LimitReached

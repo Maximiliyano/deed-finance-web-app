@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  HostListener,
   OnInit,
   computed,
   effect,
@@ -10,6 +11,7 @@ import {
   untracked
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import { EMPTY, Subject, catchError, debounceTime, filter, finalize, interval, switchMap, tap, timer } from 'rxjs';
 import { DialogService } from '../../../../shared/components/dialogs/services/dialog.service';
 import { PanelStateComponent } from '../../../../shared/components/panel-state/panel-state.component';
@@ -71,6 +73,7 @@ export class BankTransactionsComponent implements OnInit {
   private readonly popup = inject(PopupMessageService);
   private readonly dialogService = inject(DialogService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
   private readonly reload$ = new Subject<void>();
   private readonly searchInput$ = new Subject<string>();
 
@@ -94,6 +97,8 @@ export class BankTransactionsComponent implements OnInit {
     this.connections().filter(connection => connection.provider === this.provider())
   );
   protected readonly accountId = signal<number | null>(null);
+  protected readonly highlightId = signal<number | null>(null);
+  private readonly linkedConnection = signal<number | null>(null);
 
   protected readonly currencies = signal<string[]>([]);
   private readonly currencyChoice = signal('all');
@@ -122,6 +127,7 @@ export class BankTransactionsComponent implements OnInit {
   protected readonly loading = signal(false);
   protected readonly busy = signal(false);
   protected readonly mailBusy = signal(false);
+  protected readonly menuOpen = signal(false);
   protected readonly hasMailConnection = computed(() =>
     this.connections().some(connection => connection.provider === 'PrivatMail')
   );
@@ -178,6 +184,23 @@ export class BankTransactionsComponent implements OnInit {
     });
 
     effect(() => {
+      const id = this.linkedConnection();
+      const connection = id === null ? undefined : this.connections().find(item => item.id === id);
+
+      if (!connection) return;
+
+      untracked(() => {
+        this.linkedConnection.set(null);
+        this.selectedProvider.set(connection.provider);
+        this.accountId.set(connection.id);
+        this.currencyChoice.set('all');
+        this.currencies.set([]);
+        this.page.set(1);
+        this.reload();
+      });
+    });
+
+    effect(() => {
       if (this.backfilling().length > 0) {
         this.wasImporting = true;
         return;
@@ -205,6 +228,14 @@ export class BankTransactionsComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.reload());
 
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      const connection = Number(params.get('connection'));
+      const highlight = Number(params.get('highlight'));
+
+      this.highlightId.set(highlight > 0 ? highlight : null);
+      this.linkedConnection.set(connection > 0 ? connection : null);
+    });
+
     this.searchInput$
       .pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef))
       .subscribe(term => this.applySearch(term));
@@ -231,7 +262,10 @@ export class BankTransactionsComponent implements OnInit {
         ),
         takeUntilDestroyed(this.destroyRef)
       )
-      .subscribe(data => this.data.set(data));
+      .subscribe(data => {
+        this.data.set(data);
+        this.scrollToHighlight();
+      });
 
     let lastCursor = this.backfillCursor();
 
@@ -252,6 +286,14 @@ export class BankTransactionsComponent implements OnInit {
           this.goTo(this.page());
         }
       });
+  }
+
+  private scrollToHighlight(): void {
+    const id = this.highlightId();
+
+    if (id === null) return;
+
+    setTimeout(() => document.getElementById(`tx-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
   }
 
   protected reload(): void {
@@ -337,6 +379,17 @@ export class BankTransactionsComponent implements OnInit {
 
   protected last4(connection: BankConnection): string {
     return connection.maskedAccount.slice(-4);
+  }
+
+  protected toggleMenu(event: Event): void {
+    event.stopPropagation();
+    this.menuOpen.update(open => !open);
+  }
+
+  @HostListener('document:click')
+  @HostListener('document:keydown.escape')
+  protected closeMenu(): void {
+    if (this.menuOpen()) this.menuOpen.set(false);
   }
 
   protected refresh(): void {

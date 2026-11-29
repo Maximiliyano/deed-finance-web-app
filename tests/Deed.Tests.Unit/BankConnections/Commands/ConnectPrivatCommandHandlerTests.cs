@@ -1,3 +1,4 @@
+using Deed.Application.BankConnections.Responses;
 using Deed.Application.Abstractions.Services;
 using Deed.Application.Auth;
 using Deed.Application.BankConnections.Commands.ConnectPrivat;
@@ -50,7 +51,7 @@ public sealed class ConnectPrivatCommandHandlerTests
             .Returns((BankConnection?)null);
         _generatorMock
             .GenerateAsync(Arg.Any<BankConnection>(), Arg.Any<decimal?>(), Arg.Any<CancellationToken>())
-            .Returns(Result.Success(3));
+            .Returns(Result.Success(new BankCapitalGenerationResponse(3, 0, 0)));
 
         // Act
         var result = await _handler.Handle(new ConnectPrivatCommand("secret", Iban, null, "UAH", true), CancellationToken.None);
@@ -69,7 +70,7 @@ public sealed class ConnectPrivatCommandHandlerTests
             .Returns((BankConnection?)null);
         _generatorMock
             .GenerateAsync(Arg.Any<BankConnection>(), Arg.Any<decimal?>(), Arg.Any<CancellationToken>())
-            .Returns(Result.Failure<int>(DomainErrors.Bank.CapitalCurrencyUnknown));
+            .Returns(Result.Failure<BankCapitalGenerationResponse>(DomainErrors.Bank.CapitalCurrencyUnknown));
 
         // Act
         var result = await _handler.Handle(new ConnectPrivatCommand("secret", Iban, null, null, true), CancellationToken.None);

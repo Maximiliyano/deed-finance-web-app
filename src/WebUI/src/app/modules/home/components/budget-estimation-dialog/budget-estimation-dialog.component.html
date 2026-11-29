@@ -16,7 +16,7 @@
       />
     </div>
 
-    <div class="form-row">
+    <div class="form-row amount-row">
       <div class="form-group">
         <label for="budgetAmount" class="form-label">Budget amount</label>
         <input id="budgetAmount" appNumeric class="input" formControlName="budgetAmount" />
@@ -72,7 +72,21 @@
   </div>
 
   <div class="dialog-footer">
-    <button type="button" class="btn btn-secondary btn-sm" (click)="cancel()">Cancel</button>
+    @if (canCopy || canDelete) {
+      <div class="dialog-extra">
+        @if (canCopy) {
+          <button type="button" class="btn btn-ghost btn-sm" (click)="copy()">
+            <i class="fas fa-copy"></i> Duplicate
+          </button>
+        }
+        @if (canDelete) {
+          <button type="button" class="btn btn-ghost btn-sm dialog-delete" (click)="remove()">
+            <i class="fas fa-trash-can"></i> Delete
+          </button>
+        }
+      </div>
+    }
+    <button type="button" class="btn btn-secondary btn-sm dialog-cancel" (click)="cancel()">Cancel</button>
     <button type="submit" class="btn btn-primary btn-sm" [disabled]="form.invalid || (isEdit && form.pristine)">
       {{ isEdit ? 'Save' : 'Add' }}
     </button>

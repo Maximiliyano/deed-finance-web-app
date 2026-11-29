@@ -1,3 +1,4 @@
+using Deed.Application.BankConnections.Responses;
 using Deed.Application.Abstractions.Settings;
 using Deed.Application.Auth;
 using Deed.Application.BankConnections.Commands.ConnectPrivatMail;
@@ -117,7 +118,7 @@ public sealed class ConnectPrivatMailCommandHandlerTests
         var handler = CreateHandler(enabled: true);
         _generatorMock
             .GenerateAsync(Arg.Any<BankConnection>(), Arg.Any<decimal?>(), Arg.Any<CancellationToken>())
-            .Returns(Result.Failure<int>(DomainErrors.Bank.CapitalCurrencyUnknown));
+            .Returns(Result.Failure<BankCapitalGenerationResponse>(DomainErrors.Bank.CapitalCurrencyUnknown));
 
         // Act
         var result = await handler.Handle(new ConnectPrivatMailCommand(Iban, null, null, true), CancellationToken.None);

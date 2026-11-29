@@ -25,8 +25,19 @@
   border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 }
 
+.period-tabs {
+  flex-wrap: nowrap;
+  gap: var(--space-1);
+
+  @include respond-to('md') {
+    gap: var(--space-2);
+  }
+}
+
 .period-tabs .segmented-btn {
   flex: 1;
+  min-width: 0;
+  padding-inline: var(--space-2);
 
   @include respond-to('md') {
     flex: none;

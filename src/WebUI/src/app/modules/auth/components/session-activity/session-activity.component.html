@@ -1,0 +1,81 @@
+<div class="card">
+  <div class="card-header">
+    <h2>
+      Session activity
+      @if (newCount() > 0) {
+        <span class="badge badge-warning">{{ newCount() }} new</span>
+      }
+    </h2>
+    @if (newCount() > 0) {
+      <div class="card-header-actions">
+        <button type="button" class="btn btn-secondary btn-sm" [disabled]="busy()" (click)="acknowledge()">
+          <i class="fas fa-check"></i> These are all me
+        </button>
+      </div>
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="session-state"><span class="circle-spinner"></span></div>
+  } @else if (failed()) {
+    <div class="empty-state compact">
+      <i class="fas fa-circle-exclamation empty-icon"></i>
+      <p class="empty-title">Session activity did not load</p>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="load()">Try again</button>
+    </div>
+  } @else {
+    <div class="session-body">
+      @if (newCount() > 0) {
+        <p class="session-hint">
+          A browser you have not used before signed in to your account. If it was not you, remove it and change your
+          password.
+        </p>
+      } @else {
+        <p class="session-hint">
+          Browsers that signed in to your account. Your IP address is stored without its last part.
+        </p>
+      }
+
+      @for (device of devices(); track device.id) {
+        <div class="session-row" [class.is-new]="device.isNew">
+          <span class="session-icon" [class.is-new]="device.isNew">
+            <i class="fas" [ngClass]="icon(device)"></i>
+          </span>
+          <div class="session-summary">
+            <span class="session-title">
+              <span class="session-label">{{ device.label }}</span>
+              @if (device.isCurrent) {
+                <span class="badge badge-info">This device</span>
+              }
+              @if (device.isNew) {
+                <span class="badge badge-warning">New</span>
+              }
+            </span>
+            <span class="session-meta">
+              @if (device.ipAddress) {
+                {{ device.ipAddress }} ·
+              }
+              Last active
+              <span [attr.title]="device.lastSeenAt | date: 'dd MMM yyyy, HH:mm'">{{ lastActive(device) }}</span>
+            </span>
+            <span class="session-meta">First seen {{ device.firstSeenAt | date: 'dd MMM yyyy, HH:mm' }}</span>
+          </div>
+          @if (!device.isCurrent) {
+            <button
+              type="button"
+              class="icon-btn icon-btn-danger"
+              [disabled]="busy()"
+              [attr.aria-label]="'Remove ' + device.label"
+              title="Remove this device"
+              (click)="remove(device)"
+            >
+              <i class="fas fa-trash"></i>
+            </button>
+          }
+        </div>
+      } @empty {
+        <p class="session-hint">No devices recorded yet.</p>
+      }
+    </div>
+  }
+</div>

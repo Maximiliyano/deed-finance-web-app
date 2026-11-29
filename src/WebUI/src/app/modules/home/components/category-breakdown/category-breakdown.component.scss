@@ -12,6 +12,11 @@
   @include respond-to('sm') {
     padding: var(--space-3) var(--space-5);
   }
+
+  @include respond-below('sm') {
+    gap: 0;
+    padding-block: var(--space-1);
+  }
 }
 
 .expense-summary-row {
@@ -22,8 +27,15 @@
   padding: 0.375rem 0;
   border-radius: var(--radius-sm);
 
-  @include touch {
+  @include respond-below('sm') {
+    gap: var(--space-2) var(--space-3);
     padding: var(--space-3) 0;
+
+    border-radius: 0;
+
+    & + & {
+      border-top: 1px solid var(--border);
+    }
   }
 }
 
@@ -41,7 +53,22 @@
   min-width: 0;
 }
 
+.expense-summary-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 0.125rem;
+  min-width: 0;
+
+  @include respond-to('sm') {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-2);
+  }
+}
+
 .expense-summary-name {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -69,12 +96,41 @@
   white-space: nowrap;
   font-size: var(--fs-xs);
   color: var(--text-light);
+
+  @include respond-below('sm') {
+    padding-left: 1.5rem;
+    color: var(--text-muted);
+  }
 }
 
 .expense-summary-right {
   display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.125rem;
+
+  @include respond-to('sm') {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-2);
+  }
+}
+
+.expense-summary-sub {
+  display: flex;
   align-items: center;
   gap: var(--space-2);
+  font-size: var(--fs-xs);
+
+  @include respond-to('sm') {
+    display: contents;
+  }
+}
+
+.expense-summary-sub--limit .expense-summary-pct {
+  @include respond-below('s') {
+    display: none;
+  }
 }
 
 .expense-summary-amount {
@@ -92,11 +148,24 @@
 }
 
 .expense-summary-pct {
-  min-width: 2.5rem;
-  text-align: right;
   font-size: var(--fs-xs);
   font-weight: 500;
   color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+
+  @include respond-to('sm') {
+    min-width: 2.5rem;
+    text-align: right;
+  }
+}
+
+.expense-summary-row--move {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.expense-summary-move {
+  grid-column: 3;
+  grid-row: 1;
 }
 
 .expense-summary-bar {

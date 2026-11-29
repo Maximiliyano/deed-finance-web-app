@@ -3,13 +3,25 @@
     <h2>
       <span class="icon-chip chip-teal"><i class="fas fa-bullseye"></i></span> Goals
     </h2>
-    @if (!store.isAnonymous()) {
-      <div class="card-header-actions">
+    <div class="card-header-actions">
+      @if (canReorder() && reorder.compact()) {
+        <button
+          type="button"
+          class="btn btn-sm"
+          [class.btn-secondary]="!reordering()"
+          [class.btn-primary]="reordering()"
+          (click)="reorder.toggle()"
+        >
+          <i class="fas" [class]="reordering() ? 'fa-check' : 'fa-arrows-up-down'"></i>
+          {{ reordering() ? 'Done' : 'Reorder' }}
+        </button>
+      }
+      @if (!store.isAnonymous()) {
         <button type="button" class="btn btn-primary btn-sm" (click)="openDialog()">
           <i class="fas fa-plus"></i> Add
         </button>
-      </div>
-    }
+      }
+    </div>
   </div>
   @if (goals().length > 1) {
     <app-sort-toolbar [options]="sortOptions" [value]="sortBy()" (changed)="setSort($event)" />
@@ -23,28 +35,30 @@
   >
     @let summary = budgetSummary();
     @let currency = store.userCurrency();
-    <div class="goal-budget-summary">
-      <div class="goal-budget-stat">
-        <span class="stat-label">Free budget</span>
-        <strong
-          class="goal-budget-value"
-          [class.text-success]="summary.freeBudget > 0"
-          [class.text-muted]="summary.freeBudget <= 0"
-          >{{ summary.freeBudget | currencySymbol: currency }}/mo</strong
-        >
+    @if (!reordering()) {
+      <div class="goal-budget-summary">
+        <div class="goal-budget-stat">
+          <span class="stat-label">Free budget</span>
+          <strong
+            class="goal-budget-value"
+            [class.text-success]="summary.freeBudget > 0"
+            [class.text-muted]="summary.freeBudget <= 0"
+            >{{ summary.freeBudget | currencySymbol: currency }}/mo</strong
+          >
+        </div>
+        <div class="goal-budget-stat">
+          <span class="stat-label">Reserved for deadlines</span>
+          <strong class="goal-budget-value" [class.text-danger]="summary.reservedForDeadlines > summary.freeBudget"
+            >{{ summary.reservedForDeadlines | currencySymbol: currency }}/mo</strong
+          >
+        </div>
+        <div class="goal-budget-stat">
+          <span class="stat-label">For open goals ({{ summary.openGoalCount }})</span>
+          <strong class="goal-budget-value">{{ summary.availableForOpenGoals | currencySymbol: currency }}/mo</strong>
+        </div>
       </div>
-      <div class="goal-budget-stat">
-        <span class="stat-label">Reserved for deadlines</span>
-        <strong class="goal-budget-value" [class.text-danger]="summary.reservedForDeadlines > summary.freeBudget"
-          >{{ summary.reservedForDeadlines | currencySymbol: currency }}/mo</strong
-        >
-      </div>
-      <div class="goal-budget-stat">
-        <span class="stat-label">For open goals ({{ summary.openGoalCount }})</span>
-        <strong class="goal-budget-value">{{ summary.availableForOpenGoals | currencySymbol: currency }}/mo</strong>
-      </div>
-    </div>
-    @let draggable = sortBy() === 'custom' && !store.isAnonymous();
+    }
+    @let draggable = canReorder() && !reorder.compact();
     <div class="goals-list" cdkDropList (cdkDropListDropped)="drop($event)" [cdkDropListDisabled]="!draggable">
       @for (goal of goals(); track goal.id) {
         <div
@@ -52,8 +66,8 @@
           cdkDrag
           [cdkDragDisabled]="!draggable"
           [class.goal-completed]="goal.isCompleted"
-          [class.clickable-row]="!store.isAnonymous()"
-          (click)="store.isAnonymous() || openDialog(goal)"
+          [class.clickable-row]="!store.isAnonymous() && !reordering()"
+          (click)="store.isAnonymous() || reordering() || openDialog(goal)"
         >
           <div class="goal-item-header">
             @if (draggable) {
@@ -65,14 +79,12 @@
               }
               {{ goal.title }}
             </span>
-            <span class="goal-item-amounts">
-              {{ goal.currentAmount | currencySymbol: goal.currency }} /
-              {{ goal.targetAmount | currencySymbol: goal.currency }}
-            </span>
-            @if (!store.isAnonymous()) {
+            @if (reordering()) {
+              <app-move-buttons [index]="$index" [count]="goals().length" [label]="goal.title" (moved)="drop($event)" />
+            } @else if (!store.isAnonymous()) {
               <button
                 type="button"
-                class="icon-btn"
+                class="icon-btn goal-fund"
                 title="Add funds"
                 aria-label="Add funds"
                 [disabled]="goal.isCompleted"
@@ -82,7 +94,7 @@
               </button>
               <button
                 type="button"
-                class="icon-btn icon-btn-danger"
+                class="icon-btn icon-btn-danger goal-delete"
                 title="Delete"
                 aria-label="Delete"
                 (click)="$event.stopPropagation(); delete(goal)"
@@ -91,44 +103,54 @@
               </button>
             }
           </div>
-          <div class="progress">
-            <div
-              class="progress-bar"
-              [class.tone-success]="goal.isCompleted"
-              [style.width.%]="goalProgress(goal)"
-            ></div>
-          </div>
-          <div class="goal-item-footer">
-            <span class="goal-pct" [class.text-success]="goal.isCompleted">{{ goalProgress(goal) }}%</span>
-            @if (goal.deadline) {
-              <span>{{ goal.deadline | date: 'dd MMM yyyy' }}</span>
-            }
-          </div>
-          @if (tips().get(goal.id); as tip) {
-            <div class="goal-tip" [class]="'goal-tip goal-tip--' + tip.tone">
-              <i class="fas" [class]="tip.icon"></i>
-              <span
-                >{{ tip.label }} <strong>{{ tip.amount | currencySymbol: currency }}{{ tip.unit }}</strong>
-                {{ tip.detail }}</span
-              >
-              @if (tip.note) {
-                <span class="goal-tip-extra">({{ tip.note }}, {{ store.profit() | currencySymbol: currency }}/mo)</span>
-              }
-              @if (tip.plannable && !store.isAnonymous()) {
-                @if (plannedGoalIds().has(goal.id)) {
-                  <span class="goal-tip-planned"><i class="fas fa-check"></i> In budget plan</span>
-                } @else {
-                  <button
-                    type="button"
-                    class="btn btn-ghost btn-sm goal-tip-action"
-                    [disabled]="planning().has(goal.id)"
-                    (click)="$event.stopPropagation(); planMonthly(goal, tip)"
-                  >
-                    <i class="fas fa-compass-drafting"></i> Add to budget plan
-                  </button>
-                }
+          @if (!reordering()) {
+            <div class="progress">
+              <div
+                class="progress-bar"
+                [class.tone-success]="goal.isCompleted"
+                [style.width.%]="goalProgress(goal)"
+              ></div>
+            </div>
+            <div class="goal-item-footer">
+              <span class="goal-item-amounts">
+                {{ goal.currentAmount | currencySymbol: goal.currency }} /
+                {{ goal.targetAmount | currencySymbol: goal.currency }}
+              </span>
+              <span class="goal-pct" [class.text-success]="goal.isCompleted">{{ goalProgress(goal) }}%</span>
+              @if (goal.deadline) {
+                <span class="goal-deadline"
+                  ><i class="fas fa-calendar-day"></i> {{ goal.deadline | date: 'dd MMM yyyy' }}</span
+                >
               }
             </div>
+            @if (tips().get(goal.id); as tip) {
+              <div class="goal-tip" [class]="'goal-tip goal-tip--' + tip.tone">
+                <i class="fas" [class]="tip.icon"></i>
+                <span class="goal-tip-text"
+                  >{{ tip.label }} <strong>{{ tip.amount | currencySymbol: currency }}{{ tip.unit }}</strong>
+                  {{ tip.detail }}</span
+                >
+                @if (tip.note) {
+                  <span class="goal-tip-extra"
+                    >({{ tip.note }}, {{ store.profit() | currencySymbol: currency }}/mo)</span
+                  >
+                }
+                @if (tip.plannable && !store.isAnonymous()) {
+                  @if (plannedGoalIds().has(goal.id)) {
+                    <span class="goal-tip-planned"><i class="fas fa-check"></i> In budget plan</span>
+                  } @else {
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-sm goal-tip-action"
+                      [disabled]="planning().has(goal.id)"
+                      (click)="$event.stopPropagation(); planMonthly(goal, tip)"
+                    >
+                      <i class="fas fa-compass-drafting"></i> Add to budget plan
+                    </button>
+                  }
+                }
+              </div>
+            }
           }
         </div>
       }

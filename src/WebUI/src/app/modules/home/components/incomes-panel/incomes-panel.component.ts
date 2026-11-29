@@ -33,12 +33,14 @@ import { PeriodBarComponent } from '../period-bar/period-bar.component';
 import { CategoryBreakdownComponent } from '../category-breakdown/category-breakdown.component';
 import { BreakdownGroup, BreakdownItem, ReorderEvent } from '../category-breakdown/category-breakdown.model';
 import { BreakdownSearch, searchGroups, sortGroups } from '../category-breakdown/breakdown-search';
+import { injectReorderMode } from '../category-breakdown/reorder-mode';
 import { QuickAddService } from '../../services/quick-add.service';
 import { QuickTransactionDialogComponent } from '../quick-transaction-dialog/quick-transaction-dialog.component';
 
 @Component({
   selector: 'app-incomes-panel',
   templateUrl: './incomes-panel.component.html',
+  styleUrl: './incomes-panel.component.scss',
   standalone: true,
   imports: [SharedModule, CategoryBreakdownComponent, SortToolbarComponent, PanelStateComponent, PeriodBarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -88,6 +90,13 @@ export class IncomesPanelComponent implements OnInit {
   protected readonly reorderable = computed(
     () => this.sortBy() === 'custom' && !this.isAnonymous() && !this.search.active()
   );
+  protected readonly reorderMode = injectReorderMode();
+  protected readonly canReorder = computed(
+    () => this.reorderMode.touch() && !this.isAnonymous() && !this.search.active() && this.groups().length > 1
+  );
+  protected readonly reordering = computed(
+    () => this.canReorder() && this.reorderMode.active() && this.sortBy() === 'custom'
+  );
 
   constructor() {
     effect(() => {
@@ -129,6 +138,13 @@ export class IncomesPanelComponent implements OnInit {
   protected sort(by: string): void {
     this.sortBy.set(by as AmountSort);
     this.rebuild();
+  }
+
+  protected toggleReorder(): void {
+    const start = !this.reordering();
+
+    if (start) this.sort('custom');
+    this.reorderMode.set(start);
   }
 
   protected reorder(event: ReorderEvent): void {

@@ -11,7 +11,9 @@ import {
   signal,
   untracked
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { DialogService } from '../../../../shared/components/dialogs/services/dialog.service';
+import { ProfileComponent } from '../../../auth/components/profile/profile.component';
 import { PopupMessageService } from '../../../../shared/services/popup-message.service';
 import { SharedModule } from '../../../../shared/shared.module';
 import { Goal } from '../../../home/models/goal.model';
@@ -49,6 +51,8 @@ export class NotificationBellComponent implements OnInit {
   private readonly connectionService = inject(BankConnectionService);
   private readonly goalService = inject(GoalService);
   private readonly popup = inject(PopupMessageService);
+  private readonly router = inject(Router);
+  private readonly dialogService = inject(DialogService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly filters = FILTERS;
@@ -56,6 +60,7 @@ export class NotificationBellComponent implements OnInit {
   private readonly dismissedGoals = signal<ReadonlySet<string>>(this.readDismissed());
   protected readonly completing = signal<ReadonlySet<number>>(new Set<number>());
   protected readonly bankUnread = this.service.unreadCount;
+  protected readonly markable = computed(() => this.service.unreadCount() + this.reachedGoals().length);
 
   protected readonly reachedGoals = computed(() =>
     this.goals().filter(
@@ -218,8 +223,42 @@ export class NotificationBellComponent implements OnInit {
     }
   }
 
+  protected openItem(item: BankNotification): void {
+    this.read(item);
+    this.close();
+
+    if (item.kind === 'ConnectionIssue') {
+      this.dialogService.open(ProfileComponent);
+      return;
+    }
+
+    void this.router.navigate(['/bank'], {
+      queryParams: { connection: item.bankConnectionId ?? undefined, highlight: item.id }
+    });
+  }
+
+  protected openGoals(): void {
+    this.close();
+    void this.router.navigate(['/'], { fragment: 'goals' });
+  }
+
+  protected openBank(): void {
+    this.close();
+    void this.router.navigate(['/bank']);
+  }
+
   protected markAllRead(): void {
-    this.service.markRead();
+    if (this.service.unreadCount() > 0) {
+      this.service.markRead();
+    }
+
+    const next = new Set(this.dismissedGoals());
+
+    for (const goal of this.reachedGoals()) {
+      next.add(this.goalKey(goal));
+    }
+
+    this.storeDismissed(next);
   }
 
   protected completeGoal(goal: Goal): void {
@@ -254,8 +293,10 @@ export class NotificationBellComponent implements OnInit {
   }
 
   protected dismissGoal(goal: Goal): void {
-    const next = new Set(this.dismissedGoals()).add(this.goalKey(goal));
+    this.storeDismissed(new Set(this.dismissedGoals()).add(this.goalKey(goal)));
+  }
 
+  private storeDismissed(next: ReadonlySet<string>): void {
     this.dismissedGoals.set(next);
 
     try {

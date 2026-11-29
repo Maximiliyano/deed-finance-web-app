@@ -4,6 +4,7 @@ import { DialogRef } from '../models/dialog-ref';
 import { DIALOG_DATA } from '../models/dialog-consts';
 import { DialogComponent } from '../dialog.component';
 import { ScrollLockService } from '../../../../core/services/scroll-lock.service';
+import { prefersReducedMotion } from '../../../utils/motion';
 
 const LEAVE_MS = 200;
 
@@ -65,7 +66,7 @@ export class DialogService {
       ref.destroy();
     };
 
-    if (ref.instance.closing || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (ref.instance.closing || prefersReducedMotion()) {
       destroy();
       return;
     }

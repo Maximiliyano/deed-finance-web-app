@@ -1,3 +1,4 @@
+using Deed.Application.BankConnections.Responses;
 using Deed.Application.Abstractions.Services;
 using Deed.Application.Auth;
 using Deed.Application.BankConnections.Commands.ConnectMonobank;
@@ -51,7 +52,7 @@ public sealed class ConnectMonobankCommandHandlerTests
         ReturnHistory();
         _generatorMock
             .GenerateAsync(Arg.Any<BankConnection>(), Arg.Any<decimal?>(), Arg.Any<CancellationToken>())
-            .Returns(Result.Success(7));
+            .Returns(Result.Success(new BankCapitalGenerationResponse(7, 0, 0)));
 
         // Act
         var result = await _handler.Handle(new ConnectMonobankCommand("secret", "acc-1", Iban, "Black", "UAH", true, 250.5m), CancellationToken.None);
@@ -68,7 +69,7 @@ public sealed class ConnectMonobankCommandHandlerTests
         ReturnHistory();
         _generatorMock
             .GenerateAsync(Arg.Any<BankConnection>(), Arg.Any<decimal?>(), Arg.Any<CancellationToken>())
-            .Returns(Result.Failure<int>(DomainErrors.Bank.CapitalCurrencyUnknown));
+            .Returns(Result.Failure<BankCapitalGenerationResponse>(DomainErrors.Bank.CapitalCurrencyUnknown));
 
         // Act
         var result = await _handler.Handle(new ConnectMonobankCommand("secret", "acc-1", Iban, null, null, true), CancellationToken.None);
@@ -85,7 +86,7 @@ public sealed class ConnectMonobankCommandHandlerTests
         ReturnHistory();
         _generatorMock
             .GenerateAsync(Arg.Any<BankConnection>(), Arg.Any<decimal?>(), Arg.Any<CancellationToken>())
-            .Returns(Result.Failure<int>(DomainErrors.Bank.CapitalAlreadyGenerated));
+            .Returns(Result.Failure<BankCapitalGenerationResponse>(DomainErrors.Bank.CapitalAlreadyGenerated));
 
         // Act
         var result = await _handler.Handle(new ConnectMonobankCommand("secret", "acc-1", Iban, null, null, true), CancellationToken.None);

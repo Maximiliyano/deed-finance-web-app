@@ -1,6 +1,12 @@
+@use '../../../../../assets/scss/mixins.scss' as *;
+
 .confirm-dialog {
   padding: var(--space-8) var(--space-6) var(--space-6);
   text-align: center;
+
+  @include respond-below('sm') {
+    padding: var(--space-8) var(--space-4) var(--space-4);
+  }
 }
 
 .confirm-icon {
@@ -47,5 +53,12 @@
 
   .btn {
     min-width: 5rem;
+  }
+
+  @include respond-below('sm') {
+    .btn {
+      flex: 1;
+      min-height: var(--touch);
+    }
   }
 }

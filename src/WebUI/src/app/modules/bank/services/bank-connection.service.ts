@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, Observable, map, switchMap, tap } from 'rxjs';
 import { SKIP_ERROR_TOAST } from '../../../core/interceptors/error.interceptor';
 import {
+  BankCapitalGeneration,
   BankConnection,
   BankProvider,
   BankHistoryImportRequest,
@@ -73,12 +74,12 @@ export class BankConnectionService {
     return this.http.put<void>(`${this.baseUrl}/${id}`, request, { context }).pipe(switchMap(() => this.load()));
   }
 
-  generateCapital(id: number): Observable<BankConnection[]> {
+  generateCapital(id: number): Observable<BankCapitalGeneration> {
     const context = new HttpContext().set(SKIP_ERROR_TOAST, true);
 
     return this.http
-      .post<number>(`${this.baseUrl}/${id}/capital`, null, { context })
-      .pipe(switchMap(() => this.load()));
+      .post<BankCapitalGeneration>(`${this.baseUrl}/${id}/capital`, null, { context })
+      .pipe(switchMap(result => this.load().pipe(map(() => result))));
   }
 
   setExcluded(id: number, excluded: boolean): Observable<BankConnection[]> {

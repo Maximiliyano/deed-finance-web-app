@@ -38,6 +38,12 @@ internal sealed class ExpenseConfiguration : IEntityTypeConfiguration<Expense>
         builder.Property(e => e.Purpose)
             .HasMaxLength(255);
 
+        builder.Property(e => e.BankExternalId)
+            .HasMaxLength(128);
+
+        builder.HasIndex(e => new { e.CreatedBy, e.BankExternalId })
+            .HasFilter("[BankExternalId] IS NOT NULL");
+
         builder.Property(e => e.CreatedBy)
             .IsRequired()
             .HasMaxLength(256);

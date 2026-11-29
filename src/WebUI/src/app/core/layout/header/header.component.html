@@ -152,6 +152,17 @@
     }
   </nav>
 
+  <div class="sidebar-tools">
+    <button type="button" class="sidebar-item" (click)="isSidebarExpanded = false; openExchangeDialog()">
+      <i class="fas fa-money-bill-wave sidebar-item-icon"></i>
+      Exchange rates
+    </button>
+    <button type="button" class="sidebar-item" (click)="themeService.toggle($event)">
+      <i class="fas fa-lightbulb sidebar-item-icon"></i>
+      {{ themeService.isDark ? 'Light theme' : 'Dark theme' }}
+    </button>
+  </div>
+
   @if (!user) {
     <div class="sidebar-footer">
       <button class="btn btn-primary" (click)="login()"><i class="fas fa-right-to-bracket"></i> Log in</button>

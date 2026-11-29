@@ -26,10 +26,13 @@
       </div>
     </div>
 
-    <div class="card">
-      <div class="card-header">
+    <app-session-activity />
+
+    <details class="card profile-section" open>
+      <summary class="card-header profile-summary">
         <h2>Currency</h2>
-      </div>
+        <i class="fas fa-chevron-down profile-chevron" aria-hidden="true"></i>
+      </summary>
       <form class="settings-form" [formGroup]="settingsForm" (ngSubmit)="saveCurrency()">
         <div class="form-group">
           <label class="form-label" for="currency">Main currency</label>
@@ -45,21 +48,50 @@
           </button>
         </div>
       </form>
-    </div>
+    </details>
 
-    <div class="card">
-      <div class="card-header">
+    <details class="card profile-section" open>
+      <summary class="card-header profile-summary">
+        <h2>Animations</h2>
+        <i class="fas fa-chevron-down profile-chevron" aria-hidden="true"></i>
+      </summary>
+      <div class="settings-form">
+        <label class="toggle-row">
+          <span class="toggle-info">
+            <span class="toggle-label">Always play animations</span>
+            <span class="toggle-hint">Off follows your device setting for reduced motion</span>
+          </span>
+          <input
+            type="checkbox"
+            class="checkbox"
+            [checked]="motionFull()"
+            (change)="setMotion($any($event.target).checked)"
+          />
+        </label>
+      </div>
+    </details>
+
+    <details class="card profile-section" open>
+      <summary class="card-header profile-summary">
         <h2>Bank connections</h2>
+        <i class="fas fa-chevron-down profile-chevron" aria-hidden="true"></i>
+      </summary>
+      <div class="settings-form">
         @if (bankConnections().length > 0) {
-          <div class="card-header-actions">
-            <button type="button" class="btn btn-ghost btn-sm" [disabled]="refreshing()" (click)="refreshAccounts()">
+          <div class="bank-tools">
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm"
+              [disabled]="refreshing()"
+              (click)="refreshAccounts()"
+            >
               <i class="fas fa-arrows-rotate" [class.fa-spin]="refreshing()"></i> Refresh accounts
             </button>
-            <button type="button" class="btn btn-ghost btn-sm" [disabled]="syncing()" (click)="syncNow()">
+            <button type="button" class="btn btn-secondary btn-sm" [disabled]="syncing()" (click)="syncNow()">
               <i class="fas fa-rotate" [class.fa-spin]="syncing()"></i> Check now
             </button>
             @if (hasMailConnection() && mailInfo()?.enabled) {
-              <button type="button" class="btn btn-ghost btn-sm" [disabled]="syncingMail()" (click)="syncMail()">
+              <button type="button" class="btn btn-secondary btn-sm" [disabled]="syncingMail()" (click)="syncMail()">
                 <i
                   class="fas"
                   [class.fa-envelope]="!syncingMail()"
@@ -71,8 +103,6 @@
             }
           </div>
         }
-      </div>
-      <div class="settings-form">
         @for (connection of bankConnections(); track connection.id) {
           <div class="bank-row" [class.warn]="connection.status === 'TokenInvalid'">
             <span class="bank-icon" [class.warn]="connection.status === 'TokenInvalid'">
@@ -100,7 +130,7 @@
               } @else if (connection.isExcluded) {
                 <span class="toggle-hint">Hidden from the bank page and not checked. Count it again to resume.</span>
               } @else {
-                <span class="toggle-hint"
+                <span class="toggle-hint bank-hint-quiet"
                   >{{ connection.provider === 'PrivatMail' ? 'Updated' : 'Last checked' }}
                   {{ connection.lastSyncAt | date: 'dd MMM, HH:mm' }} ·
                   @if (connection.capitalId === null) {
@@ -193,8 +223,7 @@
           <div class="bank-add">
             <span class="bank-add-title">Disconnect a bank</span>
             <p class="toggle-hint">
-              Removes all its accounts, the stored token and the imported transactions from Deed. To only hide one
-              account, use the eye button instead.
+              Removes all its accounts, the token and imported transactions. To hide one account, use the eye button.
             </p>
             <div class="bank-add-options">
               @for (option of connectedProviders(); track option.value) {
@@ -233,12 +262,13 @@
           }
         </div>
       </div>
-    </div>
+    </details>
 
-    <div class="card">
-      <div class="card-header">
+    <details class="card profile-section" [attr.open]="wide ? '' : null">
+      <summary class="card-header profile-summary">
         <h2>Summary email</h2>
-      </div>
+        <i class="fas fa-chevron-down profile-chevron" aria-hidden="true"></i>
+      </summary>
       <form class="settings-form" [formGroup]="notificationForm" (ngSubmit)="saveNotifications()">
         <label class="toggle-row">
           <span class="toggle-info">
@@ -287,7 +317,7 @@
           <button type="submit" class="btn btn-primary btn-sm" [disabled]="savingSettings">Save</button>
         </div>
       </form>
-    </div>
+    </details>
   </div>
 } @else {
   <div class="empty-state">

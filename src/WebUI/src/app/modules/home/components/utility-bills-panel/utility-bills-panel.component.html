@@ -5,7 +5,7 @@
     </h2>
     <div class="card-header-actions">
       @if (unpaidCount() > 0) {
-        <span class="badge badge-warning"><i class="fas fa-receipt"></i> {{ unpaidCount() }} to pay this month</span>
+        <span class="badge badge-warning"><i class="fas fa-receipt"></i> {{ unpaidCount() }} to pay</span>
       }
       @if (!store.isAnonymous()) {
         <button type="button" class="btn btn-primary btn-sm" (click)="openDialog()">
@@ -40,7 +40,11 @@
         </thead>
         <tbody>
           @for (row of rows(); track row.bill.id) {
-            <tr [class.row-muted]="row.status === 'inactive'">
+            <tr
+              [class.row-muted]="row.status === 'inactive'"
+              [class.clickable-row]="!store.isAnonymous()"
+              (click)="store.isAnonymous() || openDialog(row.bill)"
+            >
               <td class="cell-item">
                 <span class="bill-name">{{ row.bill.name }}</span>
                 @if (row.bill.capitalName) {
@@ -60,7 +64,7 @@
                   </span>
                 }
               </td>
-              <td class="cell-num" data-label="Amount">
+              <td class="cell-num cell-amount" data-label="Amount">
                 @if (row.status === 'paid') {
                   {{ row.bill.paidAmount ?? 0 | currencySymbol: row.bill.capitalCurrency ?? row.bill.currency }}
                 } @else if (row.bill.unitPrice != null && !row.bill.estimatedAmount) {
@@ -83,7 +87,7 @@
                   }
                 </span>
               </td>
-              <td data-label="Status">
+              <td class="cell-status" data-label="Status">
                 <span class="badge {{ row.view.badge }}"
                   ><i class="fas {{ row.view.icon }}"></i> {{ row.view.label }}</span
                 >
@@ -91,14 +95,20 @@
               @if (!store.isAnonymous()) {
                 <td class="cell-actions">
                   @if (row.status !== 'paid' && row.status !== 'inactive') {
-                    <button type="button" class="btn btn-success btn-sm" (click)="pay(row.bill)">Pay</button>
+                    <button
+                      type="button"
+                      class="btn btn-success btn-sm"
+                      (click)="$event.stopPropagation(); pay(row.bill)"
+                    >
+                      Pay
+                    </button>
                   }
                   <button
                     type="button"
-                    class="icon-btn"
+                    class="icon-btn bill-edit"
                     title="Edit"
                     aria-label="Edit utility bill"
-                    (click)="openDialog(row.bill)"
+                    (click)="$event.stopPropagation(); openDialog(row.bill)"
                   >
                     <i class="fas fa-pen"></i>
                   </button>
@@ -107,7 +117,7 @@
                     class="icon-btn icon-btn-danger"
                     title="Delete"
                     aria-label="Delete utility bill"
-                    (click)="delete(row.bill)"
+                    (click)="$event.stopPropagation(); delete(row.bill)"
                   >
                     <i class="fas fa-trash-can"></i>
                   </button>

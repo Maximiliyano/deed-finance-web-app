@@ -1,21 +1,37 @@
 <div id="capitals" class="card">
-  <div class="card-header">
+  <div class="card-header panel-head">
     <h2>
       <span class="icon-chip chip-primary"><i class="fas fa-wallet"></i></span> Capitals
     </h2>
-    <div class="card-header-actions">
-      <button type="button" class="btn btn-primary btn-sm" (click)="openAddCapital()">
-        <i class="fas fa-plus"></i> Add
-      </button>
-      @if (!isAnonymous()) {
-        <button type="button" class="btn btn-secondary btn-sm" (click)="openTransferDialog()">
-          <i class="fas fa-exchange-alt"></i> Transfer
+    <div class="card-header-actions panel-actions">
+      @if (!reordering()) {
+        <button type="button" class="btn btn-primary btn-sm" (click)="openAddCapital()">
+          <i class="fas fa-plus"></i> Add
+        </button>
+        @if (!isAnonymous()) {
+          <button type="button" class="btn btn-secondary btn-sm" (click)="openTransferDialog()">
+            <i class="fas fa-exchange-alt"></i> Transfer
+          </button>
+        }
+      }
+      @if (canReorder()) {
+        <button
+          type="button"
+          class="btn btn-sm panel-reorder"
+          [class.btn-primary]="reordering()"
+          [class.btn-secondary]="!reordering()"
+          [class.panel-reorder--done]="reordering()"
+          [attr.aria-pressed]="reordering()"
+          (click)="toggleReorder()"
+        >
+          <i class="fas" [class.fa-check]="reordering()" [class.fa-arrows-up-down]="!reordering()"></i>
+          {{ reordering() ? 'Done' : 'Reorder' }}
         </button>
       }
     </div>
   </div>
   @if (store.capitals().length > 0) {
-    <div class="toolbar">
+    <div class="toolbar cap-toolbar">
       <input
         class="toolbar-search"
         type="search"
@@ -71,17 +87,18 @@
       class="summary-grid"
       cdkDropList
       (cdkDropListDropped)="dropCapital($event)"
-      [cdkDropListDisabled]="dragDisabled()"
+      [cdkDropListDisabled]="!dragEnabled()"
     >
-      @for (cap of capitals(); track cap.id) {
+      @for (cap of capitals(); track cap.id; let i = $index) {
         <div
           class="summary-card"
           cdkDrag
-          [cdkDragDisabled]="dragDisabled()"
+          [cdkDragDisabled]="!dragEnabled()"
           [class.summary-card--excluded]="!cap.includeInTotal && !cap.onlyForSavings"
+          [class.summary-card--reorder]="reordering()"
         >
           <div class="summary-card-header">
-            @if (!dragDisabled()) {
+            @if (dragEnabled()) {
               <i class="fas fa-grip-vertical drag-handle" cdkDragHandle aria-label="Drag to reorder"></i>
             }
             @if (isAnonymous() || cap.isManaged) {
@@ -98,7 +115,7 @@
             }
             @if (cap.isManaged) {
               <span class="badge badge-info" title="Managed by bank sync. It cannot be edited by hand."
-                ><i class="fas fa-lock"></i> Bank account</span
+                ><i class="fas fa-lock"></i><span class="cap-badge-text"> Bank account</span></span
               >
             }
             @if (cap.onlyForSavings) {
@@ -110,145 +127,168 @@
 
           <p class="summary-card-value">{{ cap.balance | currencySymbol: cap.currency }}</p>
 
-          @if (borrowedByCapital().get(cap.id); as borrowed) {
-            <span class="badge badge-warning cap-borrowed">{{ borrowed | currencySymbol: cap.currency }} borrowed</span>
-          }
-
-          @if (!cap.onlyForSavings) {
-            <dl class="cap-stats">
-              <div class="cap-stat">
-                <dt>Income</dt>
-                <dd class="text-success">{{ cap.totalIncome | currencySymbol: cap.currency }}</dd>
-              </div>
-              <div class="cap-stat">
-                <dt>Spent</dt>
-                <dd class="text-danger">{{ cap.totalExpense | currencySymbol: cap.currency }}</dd>
-              </div>
-              <div class="cap-stat">
-                <dt>Sent</dt>
-                <dd>{{ cap.totalTransferOut | currencySymbol: cap.currency }}</dd>
-              </div>
-              <div class="cap-stat">
-                <dt>Received</dt>
-                <dd>{{ cap.totalTransferIn | currencySymbol: cap.currency }}</dd>
-              </div>
-            </dl>
-          }
-
-          <div class="cap-actions">
-            @if (!isAnonymous() && !cap.isManaged) {
-              <button
-                type="button"
-                class="icon-btn"
-                title="Transfer from this capital"
-                aria-label="Transfer from this capital"
-                (click)="openTransferDialog(cap.id)"
+          @if (reordering()) {
+            <app-move-buttons
+              class="cap-move"
+              [index]="i"
+              [count]="capitals().length"
+              [label]="cap.name"
+              (moved)="dropCapital($event)"
+            />
+          } @else {
+            @if (borrowedByCapital().get(cap.id); as borrowed) {
+              <span class="badge badge-warning cap-borrowed"
+                >{{ borrowed | currencySymbol: cap.currency }} borrowed</span
               >
-                <i class="fas fa-paper-plane"></i>
-              </button>
             }
-            <button
-              type="button"
-              class="icon-btn"
-              [class.is-on]="expandedCapitalId() === cap.id"
-              title="Show transfers"
-              aria-label="Show transfers"
-              [attr.aria-expanded]="expandedCapitalId() === cap.id"
-              (click)="showTransfers(cap)"
-            >
-              <i class="fas fa-clock-rotate-left"></i>
-            </button>
-            @if (!isAnonymous() && !cap.isManaged) {
-              <button
-                type="button"
-                class="icon-btn"
-                [class.is-on]="cap.includeInTotal"
-                [title]="
-                  cap.includeInTotal ? 'Counted in total, click to exclude' : 'Not counted in total, click to include'
-                "
-                [attr.aria-label]="cap.includeInTotal ? 'Exclude from total' : 'Include in total'"
-                [attr.aria-pressed]="cap.includeInTotal"
-                (click)="toggleIncludeInTotal(cap)"
-              >
-                <i class="fas" [class]="cap.includeInTotal ? 'fa-eye' : 'fa-eye-slash'"></i>
-              </button>
-              <button
-                type="button"
-                class="icon-btn"
-                [class.is-on]="cap.onlyForSavings"
-                [title]="cap.onlyForSavings ? 'Savings only, click to make regular' : 'Make savings only'"
-                [attr.aria-label]="cap.onlyForSavings ? 'Make regular capital' : 'Make savings only'"
-                [attr.aria-pressed]="cap.onlyForSavings"
-                (click)="toggleSavingsOnly(cap)"
-              >
-                <i class="fas fa-piggy-bank"></i>
-              </button>
-              <button
-                type="button"
-                class="icon-btn icon-btn-danger cap-delete"
-                title="Delete capital"
-                aria-label="Delete capital"
-                (click)="deleteCapital(cap)"
-              >
-                <i class="fas fa-trash-can"></i>
-              </button>
-            }
-          </div>
 
-          @if (expandedCapitalId() === cap.id) {
-            <div class="cap-transfers">
-              @for (t of expandedTransfers(); track t.id) {
-                <div class="txn-row">
-                  @if (t.sourceCapitalId === cap.id) {
-                    <span class="txn-amount text-danger">-{{ t.amount | currencySymbol: t.sourceCurrency ?? '' }}</span>
-                    <span class="txn-purpose"
-                      ><i class="fas fa-arrow-right"></i> {{ t.destinationCapitalName }} ({{
-                        t.destinationAmount | currencySymbol: t.destinationCurrency ?? ''
-                      }})</span
-                    >
-                  } @else {
-                    <span class="txn-amount text-success"
-                      >+{{ t.destinationAmount | currencySymbol: t.destinationCurrency ?? '' }}</span
-                    >
-                    <span class="txn-purpose"
-                      ><i class="fas fa-arrow-left"></i> {{ t.sourceCapitalName }} ({{
-                        t.amount | currencySymbol: t.sourceCurrency ?? ''
-                      }})</span
-                    >
-                  }
-                  @if (transferRate(t); as rate) {
-                    <span
-                      class="txn-rate"
-                      [title]="'1 ' + t.sourceCurrency + ' = ' + rate + ' ' + t.destinationCurrency"
-                      >≈ {{ rate }}</span
-                    >
-                  }
-                  <span class="txn-date">{{ t.createdAt | date: 'dd MMM' }}</span>
-                  @if (!isAnonymous() && !transferLocked(t)) {
-                    <button
-                      type="button"
-                      class="icon-btn"
-                      title="Edit transfer"
-                      aria-label="Edit transfer"
-                      (click)="editTransfer(t)"
-                    >
-                      <i class="fas fa-pen"></i>
-                    </button>
-                    <button
-                      type="button"
-                      class="icon-btn icon-btn-danger"
-                      title="Delete & reverse"
-                      aria-label="Delete and reverse"
-                      (click)="deleteTransfer(t.id)"
-                    >
-                      <i class="fas fa-trash-can"></i>
-                    </button>
-                  }
+            @if (!cap.onlyForSavings) {
+              <dl class="cap-stats">
+                <div class="cap-stat">
+                  <dt>Income</dt>
+                  <dd class="text-success">{{ cap.totalIncome | currencySymbol: cap.currency }}</dd>
                 </div>
-              } @empty {
-                <span class="txn-purpose">No transfers</span>
+                <div class="cap-stat">
+                  <dt>Spent</dt>
+                  <dd class="text-danger">{{ cap.totalExpense | currencySymbol: cap.currency }}</dd>
+                </div>
+                <div class="cap-stat cap-stat--minor">
+                  <dt>Sent</dt>
+                  <dd>{{ cap.totalTransferOut | currencySymbol: cap.currency }}</dd>
+                </div>
+                <div class="cap-stat cap-stat--minor">
+                  <dt>Received</dt>
+                  <dd>{{ cap.totalTransferIn | currencySymbol: cap.currency }}</dd>
+                </div>
+              </dl>
+            }
+
+            <div class="cap-actions">
+              @if (!isAnonymous() && !cap.isManaged) {
+                <button
+                  type="button"
+                  class="icon-btn cap-send"
+                  title="Transfer from this capital"
+                  aria-label="Transfer from this capital"
+                  (click)="openTransferDialog(cap.id)"
+                >
+                  <i class="fas fa-paper-plane"></i><span class="cap-send-text">Transfer</span>
+                </button>
+              }
+              <button
+                type="button"
+                class="icon-btn"
+                [class.is-on]="expandedCapitalId() === cap.id"
+                title="Show transfers"
+                aria-label="Show transfers"
+                [attr.aria-expanded]="expandedCapitalId() === cap.id"
+                (click)="showTransfers(cap)"
+              >
+                <i class="fas fa-clock-rotate-left"></i>
+              </button>
+              @if (!isAnonymous() && !cap.isManaged) {
+                <button
+                  type="button"
+                  class="icon-btn cap-edit"
+                  title="Edit capital"
+                  aria-label="Edit capital"
+                  (click)="openCapitalDetail(cap)"
+                >
+                  <i class="fas fa-pen"></i>
+                </button>
+                <button
+                  type="button"
+                  class="icon-btn cap-toggle"
+                  [class.is-on]="cap.includeInTotal"
+                  [title]="
+                    cap.includeInTotal ? 'Counted in total, click to exclude' : 'Not counted in total, click to include'
+                  "
+                  [attr.aria-label]="cap.includeInTotal ? 'Exclude from total' : 'Include in total'"
+                  [attr.aria-pressed]="cap.includeInTotal"
+                  (click)="toggleIncludeInTotal(cap)"
+                >
+                  <i class="fas" [class]="cap.includeInTotal ? 'fa-eye' : 'fa-eye-slash'"></i>
+                </button>
+                <button
+                  type="button"
+                  class="icon-btn cap-toggle"
+                  [class.is-on]="cap.onlyForSavings"
+                  [title]="cap.onlyForSavings ? 'Savings only, click to make regular' : 'Make savings only'"
+                  [attr.aria-label]="cap.onlyForSavings ? 'Make regular capital' : 'Make savings only'"
+                  [attr.aria-pressed]="cap.onlyForSavings"
+                  (click)="toggleSavingsOnly(cap)"
+                >
+                  <i class="fas fa-piggy-bank"></i>
+                </button>
+                <button
+                  type="button"
+                  class="icon-btn icon-btn-danger cap-delete"
+                  title="Delete capital"
+                  aria-label="Delete capital"
+                  (click)="deleteCapital(cap)"
+                >
+                  <i class="fas fa-trash-can"></i>
+                </button>
               }
             </div>
+
+            @if (expandedCapitalId() === cap.id) {
+              <div class="cap-transfers">
+                @for (t of expandedTransfers(); track t.id) {
+                  <div class="txn-row cap-txn">
+                    @if (t.sourceCapitalId === cap.id) {
+                      <span class="txn-amount text-danger"
+                        >-{{ t.amount | currencySymbol: t.sourceCurrency ?? '' }}</span
+                      >
+                      <span class="txn-purpose"
+                        ><i class="fas fa-arrow-right"></i> {{ t.destinationCapitalName }} ({{
+                          t.destinationAmount | currencySymbol: t.destinationCurrency ?? ''
+                        }})</span
+                      >
+                    } @else {
+                      <span class="txn-amount text-success"
+                        >+{{ t.destinationAmount | currencySymbol: t.destinationCurrency ?? '' }}</span
+                      >
+                      <span class="txn-purpose"
+                        ><i class="fas fa-arrow-left"></i> {{ t.sourceCapitalName }} ({{
+                          t.amount | currencySymbol: t.sourceCurrency ?? ''
+                        }})</span
+                      >
+                    }
+                    @if (transferRate(t); as rate) {
+                      <span
+                        class="txn-rate"
+                        [title]="'1 ' + t.sourceCurrency + ' = ' + rate + ' ' + t.destinationCurrency"
+                        >≈ {{ rate }}</span
+                      >
+                    }
+                    <span class="txn-date">{{ t.createdAt | date: 'dd MMM' }}</span>
+                    @if (!isAnonymous() && !transferLocked(t)) {
+                      <button
+                        type="button"
+                        class="icon-btn"
+                        title="Edit transfer"
+                        aria-label="Edit transfer"
+                        (click)="editTransfer(t)"
+                      >
+                        <i class="fas fa-pen"></i>
+                      </button>
+                      <button
+                        type="button"
+                        class="icon-btn icon-btn-danger"
+                        title="Delete & reverse"
+                        aria-label="Delete and reverse"
+                        (click)="deleteTransfer(t.id)"
+                      >
+                        <i class="fas fa-trash-can"></i>
+                      </button>
+                    }
+                  </div>
+                } @empty {
+                  <span class="txn-purpose">No transfers</span>
+                }
+              </div>
+            }
           }
         </div>
       }

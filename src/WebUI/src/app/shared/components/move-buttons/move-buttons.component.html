@@ -1,0 +1,20 @@
+<span class="move" role="group" [attr.aria-label]="'Move ' + label()">
+  <button
+    type="button"
+    class="icon-btn move-btn"
+    [disabled]="index() === 0"
+    [attr.aria-label]="'Move ' + label() + ' up'"
+    (click)="move(-1); $event.stopPropagation()"
+  >
+    <i class="fas fa-chevron-up" aria-hidden="true"></i>
+  </button>
+  <button
+    type="button"
+    class="icon-btn move-btn"
+    [disabled]="index() >= count() - 1"
+    [attr.aria-label]="'Move ' + label() + ' down'"
+    (click)="move(1); $event.stopPropagation()"
+  >
+    <i class="fas fa-chevron-down" aria-hidden="true"></i>
+  </button>
+</span>

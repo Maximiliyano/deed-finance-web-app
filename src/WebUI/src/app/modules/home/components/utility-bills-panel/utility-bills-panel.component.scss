@@ -73,22 +73,75 @@
 }
 
 @include respond-below('sm') {
-  .cell-due {
-    flex-direction: row;
-    align-items: baseline;
-    justify-content: flex-end;
-    gap: var(--space-2);
+  .panel-hint {
+    display: none;
   }
 
-  .cell-item {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-3);
-  }
+  .table-stack {
+    tbody {
+      gap: var(--space-3);
+      padding: var(--space-3) var(--space-4);
+    }
 
-  .bill-meter {
-    flex: 1 0 100%;
+    tr {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        'item amount'
+        'due actions';
+      align-items: center;
+      gap: var(--space-2) var(--space-3);
+      padding: var(--space-3) var(--space-4);
+    }
+
+    td {
+      min-width: 0;
+
+      &[data-label]::before {
+        content: none;
+      }
+    }
+
+    .cell-item {
+      grid-area: item;
+      align-items: flex-start;
+      text-align: left;
+    }
+
+    .bill-name {
+      font-size: var(--fs-lg);
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+
+    .cell-amount {
+      grid-area: amount;
+      justify-content: flex-end;
+      font-size: var(--fs-lg);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .cell-due {
+      grid-area: due;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 0.125rem;
+      text-align: left;
+    }
+
+    .due-date {
+      font-size: var(--fs-sm);
+    }
+
+    .cell-actions {
+      grid-area: actions;
+      gap: var(--space-2);
+    }
+
+    .cell-status,
+    .bill-edit {
+      display: none;
+    }
   }
 }

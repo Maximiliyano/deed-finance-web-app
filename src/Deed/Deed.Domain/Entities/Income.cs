@@ -25,6 +25,8 @@ public sealed class Income : Entity, IAuditableEntity, ISoftDeletableEntity
 
     public string? Purpose { get; set; }
 
+    public string? BankExternalId { get; set; }
+
     public List<IncomeTag> Tags { get; init; } = [];
 
     public DateTimeOffset CreatedAt { get; init; }

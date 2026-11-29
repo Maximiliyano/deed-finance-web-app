@@ -31,6 +31,12 @@ export interface BankHistoryImportResponse {
   inProgress: boolean;
 }
 
+export interface BankCapitalGeneration {
+  capitalId: number;
+  imported: number;
+  transfers: number;
+}
+
 export interface ConnectPrivatRequest {
   token: string;
   iban: string;

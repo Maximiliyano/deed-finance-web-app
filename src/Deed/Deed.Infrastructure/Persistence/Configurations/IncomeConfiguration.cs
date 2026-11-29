@@ -35,6 +35,12 @@ internal sealed class IncomeConfiguration : IEntityTypeConfiguration<Income>
         builder.Property(x => x.Purpose)
             .HasMaxLength(255);
 
+        builder.Property(i => i.BankExternalId)
+            .HasMaxLength(128);
+
+        builder.HasIndex(i => new { i.CreatedBy, i.BankExternalId })
+            .HasFilter("[BankExternalId] IS NOT NULL");
+
         builder.Property(i => i.CreatedBy)
             .IsRequired()
             .HasMaxLength(256);

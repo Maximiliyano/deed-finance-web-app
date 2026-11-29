@@ -17,9 +17,6 @@
     <div class="bell-panel" role="dialog" aria-label="Notifications" (click)="$event.stopPropagation()">
       <div class="bell-head">
         <span class="bell-title">Notifications</span>
-        @if (bankUnread() > 0) {
-          <button type="button" class="btn btn-ghost btn-sm" (click)="markAllRead()">Mark all read</button>
-        }
       </div>
 
       <div class="segmented bell-filters" role="group" aria-label="Filter by type">
@@ -90,6 +87,7 @@
                     >
                       Cancel import
                     </button>
+                    <button type="button" class="btn btn-ghost btn-sm" (click)="openBank()">Open bank page</button>
                   </span>
                 </span>
               </div>
@@ -117,6 +115,7 @@
                     >
                       <i class="fas fa-check"></i> Mark completed
                     </button>
+                    <button type="button" class="btn btn-ghost btn-sm" (click)="openGoals()">View goal</button>
                     <button type="button" class="btn btn-ghost btn-sm" (click)="dismissGoal(goal)">Not now</button>
                   </span>
                 </span>
@@ -125,7 +124,7 @@
           }
           @for (item of items(); track item.id) {
             <li>
-              <button type="button" class="bell-item" [class.unread]="!item.isRead" (click)="read(item)">
+              <button type="button" class="bell-item" [class.unread]="!item.isRead" (click)="openItem(item)">
                 <span
                   class="bell-icon"
                   [class.in]="item.direction === 'Incoming'"
@@ -148,7 +147,7 @@
                   } @else {
                     <span class="bell-tag">{{ subtitle(item) }}</span>
                     @if (item.purpose) {
-                      <span class="bell-meta">{{ item.purpose }}</span>
+                      <span class="bell-meta bell-purpose">{{ item.purpose }}</span>
                     }
                     @if (category(item); as text) {
                       <span class="bell-tag">{{ text }}</span>
@@ -164,9 +163,14 @@
           }
         </ul>
       }
-      <a class="bell-footer" routerLink="/bank" (click)="close()">
-        View all transactions <i class="fas fa-arrow-right"></i>
-      </a>
+      <div class="bell-footer">
+        <button type="button" class="btn btn-ghost btn-sm" [disabled]="markable() === 0" (click)="markAllRead()">
+          <i class="fas fa-check-double"></i> Mark all as read
+        </button>
+        <a class="bell-footer-link" routerLink="/bank" (click)="close()">
+          View all transactions <i class="fas fa-arrow-right"></i>
+        </a>
+      </div>
     </div>
   }
 </div>

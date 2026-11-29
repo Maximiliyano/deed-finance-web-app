@@ -10,6 +10,7 @@ import { CURRENCIES } from '../../../../core/types/currency-type';
 
 export interface GoalDialogData {
   goal?: Goal;
+  onDelete?: () => void;
 }
 
 @Component({
@@ -67,5 +68,14 @@ export class GoalDialogComponent implements OnInit {
 
   cancel(): void {
     this.dialogRef.close(null);
+  }
+
+  get canDelete(): boolean {
+    return this.isEdit && !!this.data.onDelete;
+  }
+
+  remove(): void {
+    this.dialogRef.close(null);
+    this.data.onDelete?.();
   }
 }

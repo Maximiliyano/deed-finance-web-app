@@ -1,7 +1,14 @@
 @use '../../../../../assets/scss/mixins.scss' as *;
+@use '../reorder/move' as move;
+
+@include move.move-host;
 
 :host {
   display: block;
+}
+
+.card-header-actions {
+  margin-left: auto;
 }
 
 .charts-toggle {
@@ -41,7 +48,7 @@
 .bp-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
 
   @include respond-to('md') {
@@ -80,14 +87,14 @@
   align-self: flex-start;
   width: 0.625rem;
   height: 0.625rem;
-  margin: 1.05rem 0 0 var(--space-3);
+  margin: 1.15rem 0 0 var(--space-3);
   border-radius: 50%;
 }
 
 .bp-item-body {
   flex: 1;
   min-width: 0;
-  padding: 0.625rem var(--space-3);
+  padding: var(--space-2) var(--space-3);
 
   @include respond-to('md') {
     padding-inline: 0.875rem;
@@ -100,17 +107,21 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-1) var(--space-2);
-  margin-bottom: var(--space-1);
 }
 
 .bp-item-name {
   flex: 1 1 8rem;
   min-width: 0;
   overflow: hidden;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-md);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
+
+  @include respond-below('sm') {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
 }
 
 .bp-item-actions {
@@ -121,14 +132,16 @@
 }
 
 .bp-item-amount {
-  font-size: var(--fs-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: var(--fs-md);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .bp-item-converted {
-  margin-left: var(--space-1);
   font-size: var(--fs-xs);
   font-weight: 500;
   color: var(--text-muted);
@@ -169,6 +182,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1) var(--space-3);
+  padding-bottom: var(--space-1);
   font-size: var(--fs-xs);
   color: var(--text-muted);
 }
@@ -180,6 +194,30 @@
 }
 .bp-item-pct {
   font-weight: 500;
+
+  @include respond-below('sm') {
+    display: none;
+  }
+}
+
+@include respond-below('sm') {
+  .bp-copy,
+  .bp-delete {
+    display: none;
+  }
+
+  .bp-item-actions {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+
+  .bp-item-amount {
+    align-items: flex-start;
+  }
+
+  .bp-left {
+    display: none;
+  }
 }
 
 .bp-summary {

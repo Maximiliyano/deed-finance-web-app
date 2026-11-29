@@ -153,14 +153,16 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-      transition-duration: 0.01ms !important;
-    }
-    .section-spinner,
-    .empty-icon {
-      animation: none !important;
+    :root:not([data-motion='full']) {
+      *,
+      *::before,
+      *::after {
+        transition-duration: 0.01ms !important;
+      }
+      .section-spinner,
+      .empty-icon {
+        animation: none !important;
+      }
     }
   }
 }

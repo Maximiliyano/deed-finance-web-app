@@ -2,49 +2,76 @@
   class="expense-summary-list"
   cdkDropList
   (cdkDropListDropped)="reordered.emit($event)"
-  [cdkDropListDisabled]="!reorderable()"
+  [cdkDropListDisabled]="!dragEnabled()"
 >
-  @for (group of groups(); track group.key) {
+  @for (group of groups(); track group.key; let i = $index) {
     <div
-      class="expense-summary-row clickable-row"
+      class="expense-summary-row"
+      [class.clickable-row]="!reordering()"
+      [class.expense-summary-row--move]="reordering()"
       cdkDrag
-      [cdkDragDisabled]="!reorderable()"
+      [cdkDragDisabled]="!dragEnabled()"
       (click)="toggle(group.key)"
     >
       <div class="expense-summary-info">
-        @if (reorderable()) {
-          <i class="fas fa-grip-vertical drag-handle" cdkDragHandle (click)="$event.stopPropagation()"></i>
+        @if (dragEnabled()) {
+          <i
+            class="fas fa-grip-vertical drag-handle"
+            cdkDragHandle
+            aria-label="Drag to reorder"
+            (click)="$event.stopPropagation()"
+          ></i>
         }
-        <i
-          class="fas expand-icon"
-          [class.fa-chevron-down]="expanded().has(group.key)"
-          [class.fa-chevron-right]="!expanded().has(group.key)"
-        ></i>
-        <span class="expense-summary-name">
-          @if (group.icon) {
-            <i class="fas expense-summary-icon" [class]="group.icon" [style.color]="group.color" aria-hidden="true"></i>
-          } @else if (group.color) {
-            <span class="expense-summary-dot" [style.background-color]="group.color"></span>
-          }
-          {{ group.name }}
+        @if (!reordering()) {
+          <i
+            class="fas expand-icon"
+            [class.fa-chevron-down]="expanded().has(group.key)"
+            [class.fa-chevron-right]="!expanded().has(group.key)"
+          ></i>
+        }
+        <span class="expense-summary-text">
+          <span class="expense-summary-name">
+            @if (group.icon) {
+              <i
+                class="fas expense-summary-icon"
+                [class]="group.icon"
+                [style.color]="group.color"
+                aria-hidden="true"
+              ></i>
+            } @else if (group.color) {
+              <span class="expense-summary-dot" [style.background-color]="group.color"></span>
+            }
+            {{ group.name }}
+          </span>
+          <span class="expense-summary-count"
+            >{{ group.count }} {{ group.count === 1 ? 'transaction' : 'transactions' }}</span
+          >
         </span>
-        <span class="expense-summary-count"
-          >{{ group.count }} {{ group.count === 1 ? 'transaction' : 'transactions' }}</span
-        >
       </div>
       <div class="expense-summary-right">
         <span class="expense-summary-amount" [class.text-success]="tone() === 'success'">{{
           group.total | currencySymbol: currency()
         }}</span>
-        @if (group.limit) {
-          <span class="expense-summary-limit" [class.text-danger]="group.total > group.limit"
-            >/ {{ group.limit | currencySymbol: currency() }}</span
-          >
-        }
-        @if (group.percentage !== null) {
-          <span class="expense-summary-pct">{{ group.percentage | number: percentFormat() }}%</span>
-        }
+        <span class="expense-summary-sub" [class.expense-summary-sub--limit]="!!group.limit">
+          @if (group.limit) {
+            <span class="expense-summary-limit" [class.text-danger]="group.total > group.limit"
+              >of {{ group.limit | currencySymbol: currency() }}</span
+            >
+          }
+          @if (group.percentage !== null) {
+            <span class="expense-summary-pct">{{ group.percentage | number: percentFormat() }}%</span>
+          }
+        </span>
       </div>
+      @if (reordering()) {
+        <app-move-buttons
+          class="expense-summary-move"
+          [index]="i"
+          [count]="groups().length"
+          [label]="group.name"
+          (moved)="reordered.emit($event)"
+        />
+      }
       <div class="progress expense-summary-bar">
         <div
           class="progress-bar"
@@ -53,7 +80,7 @@
           [style.width.%]="barWidth(group)"
         ></div>
       </div>
-      @if (expanded().has(group.key)) {
+      @if (expanded().has(group.key) && !reordering()) {
         @for (item of group.items; track item.id) {
           <div class="txn-row" [class.clickable-row]="!readonly() && !isLocked(item)" (click)="onEdit($event, item)">
             <span

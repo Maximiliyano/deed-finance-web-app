@@ -1,0 +1,57 @@
+@use '../../../../../assets/scss/mixins.scss' as *;
+
+@mixin panel-head {
+  .panel-head {
+    @include respond-below('sm') {
+      h2 {
+        flex: 1;
+        min-width: 0;
+      }
+    }
+  }
+
+  .panel-total {
+    @include respond-to('sm') {
+      margin-left: auto;
+    }
+  }
+
+  .panel-actions {
+    @include respond-below('sm') {
+      flex: 1 0 100%;
+      flex-wrap: nowrap;
+      gap: var(--space-2);
+
+      .btn {
+        flex: 1 1 0;
+        justify-content: center;
+        min-width: 0;
+        min-height: var(--touch);
+        white-space: nowrap;
+      }
+
+      .panel-reorder {
+        flex: 0 0 auto;
+      }
+
+      .panel-reorder--done {
+        flex: 1 1 0;
+      }
+
+      .panel-icon {
+        flex: 0 0 var(--touch);
+        padding-inline: 0;
+      }
+
+      .panel-icon .btn-label {
+        display: none;
+      }
+    }
+  }
+
+  .toolbar-search--grow {
+    @include respond-below('sm') {
+      max-width: none;
+    }
+  }
+}

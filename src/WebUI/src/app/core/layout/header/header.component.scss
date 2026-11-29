@@ -21,6 +21,12 @@
   display: flex;
   align-items: center;
   gap: 1.25rem;
+
+  @include mixin.respond-below('sm') {
+    padding-left: max(var(--space-3), env(safe-area-inset-left));
+    padding-right: max(var(--space-3), env(safe-area-inset-right));
+    gap: var(--space-3);
+  }
 }
 
 .logo {
@@ -214,10 +220,18 @@
   gap: 0.5rem;
   flex-shrink: 0;
   margin-left: auto;
+
+  @include mixin.respond-below('sm') {
+    gap: var(--space-1);
+  }
 }
 
 .exc-mob-btn {
   @include mixin.respond-to('lg') {
+    display: none;
+  }
+
+  @include mixin.respond-below('sm') {
     display: none;
   }
 }
@@ -418,6 +432,9 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  width: 100%;
+  min-height: var(--touch);
+  text-align: left;
   padding: 0.6875rem 0.875rem;
   border-radius: var(--radius);
   font-size: 0.9375rem;
@@ -494,6 +511,14 @@
   font-size: 0.875rem;
 }
 
+.sidebar-tools {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
 .sidebar-footer {
   padding: 1rem;
   border-top: 1px solid var(--border);
@@ -518,5 +543,9 @@
     &:hover {
       color: var(--warning);
     }
+  }
+
+  @include mixin.respond-below('sm') {
+    display: none;
   }
 }

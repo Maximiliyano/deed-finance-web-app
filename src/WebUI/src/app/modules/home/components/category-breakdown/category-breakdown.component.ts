@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, effect, input, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal, untracked } from '@angular/core';
 import { DragDropModule } from '@angular/cdk/drag-drop';
+import { MoveButtonsComponent } from '../../../../shared/components/move-buttons/move-buttons.component';
 import { SharedModule } from '../../../../shared/shared.module';
 import { BreakdownGroup, BreakdownItem, ReorderEvent } from './category-breakdown.model';
 
@@ -11,7 +12,7 @@ const LIMIT_WARNING_PERCENT = 80;
   templateUrl: './category-breakdown.component.html',
   styleUrl: './category-breakdown.component.scss',
   standalone: true,
-  imports: [SharedModule, DragDropModule],
+  imports: [SharedModule, DragDropModule, MoveButtonsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class CategoryBreakdownComponent {
@@ -20,6 +21,8 @@ export class CategoryBreakdownComponent {
   entity = input.required<'expense' | 'income'>();
   tone = input<'danger' | 'success'>('danger');
   reorderable = input(false);
+  touchMode = input(false);
+  reorderActive = input(false);
   readonly = input(false);
   lockedCapitalIds = input<ReadonlySet<number>>(new Set<number>());
   percentFormat = input('1.0-2');
@@ -29,6 +32,8 @@ export class CategoryBreakdownComponent {
   edit = output<BreakdownItem>();
   removed = output<number>();
 
+  protected readonly dragEnabled = computed(() => this.reorderable() && !this.touchMode());
+  protected readonly reordering = computed(() => this.reorderable() && this.touchMode() && this.reorderActive());
   protected readonly expanded = signal<ReadonlySet<string | number>>(new Set());
 
   private wasAutoExpanded = false;
@@ -72,6 +77,8 @@ export class CategoryBreakdownComponent {
   }
 
   protected toggle(key: string | number): void {
+    if (this.reordering()) return;
+
     const next = new Set(this.expanded());
 
     if (!next.delete(key)) {

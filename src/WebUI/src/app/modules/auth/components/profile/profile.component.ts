@@ -15,6 +15,7 @@ import { AuthService } from '../../services/auth-service';
 
 import { SharedModule } from '../../../../shared/shared.module';
 import { ScheduleFieldComponent } from '../../../../shared/components/schedule-field/schedule-field.component';
+import { SessionActivityComponent } from '../session-activity/session-activity.component';
 import { DialogService } from '../../../../shared/components/dialogs/services/dialog.service';
 import { DialogRef } from '../../../../shared/components/dialogs/models/dialog-ref';
 import { ConfirmDialogComponent } from '../../../../shared/components/dialogs/confirm-dialog/confirm-dialog.component';
@@ -27,6 +28,7 @@ import { UserSettings } from '../../../home/models/user-settings.model';
 import { BankAccount, BankConnection, BankProvider } from '../../../bank/models/bank.model';
 import { BankAccountService } from '../../../bank/services/bank-account.service';
 import { formatMoney } from '../../../bank/utils/bank-format';
+import { applyMotionMode, readMotionMode } from '../../../../shared/utils/motion';
 import { BankConnectionService } from '../../../bank/services/bank-connection.service';
 import { BankConnectionSettingsDialogComponent } from '../../../bank/components/bank-connection-settings-dialog/bank-connection-settings-dialog.component';
 import { ConnectMonobankDialogComponent } from '../../../bank/components/connect-monobank-dialog/connect-monobank-dialog.component';
@@ -66,10 +68,11 @@ const REMINDERS = [
   templateUrl: './profile.component.html',
   standalone: true,
   styleUrl: './profile.component.scss',
-  imports: [SharedModule, ScheduleFieldComponent],
+  imports: [SharedModule, ScheduleFieldComponent, SessionActivityComponent],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ProfileComponent implements OnInit {
+  protected readonly wide = window.matchMedia('(min-width: 576px)').matches;
   private readonly authService = inject(AuthService);
   private readonly dialogService = inject(DialogService);
   private readonly popupMessageService = inject(PopupMessageService);
@@ -98,6 +101,7 @@ export class ProfileComponent implements OnInit {
     this.bankConnections().some(connection => connection.provider === 'PrivatMail' && !connection.isExcluded)
   );
   readonly syncing = signal(false);
+  readonly motionFull = signal(readMotionMode() === 'full');
   readonly syncingMail = signal(false);
   readonly refreshing = signal(false);
   readonly connectingId = signal<number | null>(null);
@@ -346,6 +350,11 @@ export class ProfileComponent implements OnInit {
         },
         error: () => this.syncingMail.set(false)
       });
+  }
+
+  setMotion(full: boolean): void {
+    applyMotionMode(full ? 'full' : 'system');
+    this.motionFull.set(full);
   }
 
   saveCurrency(): void {

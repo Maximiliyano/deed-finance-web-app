@@ -70,7 +70,7 @@ public sealed class ManagedCapitalGuardTests
     public async Task DeleteCapital_Managed_Fails()
     {
         // Arrange
-        var handler = new DeleteCapitalCommandHandler(_capitals, _unitOfWork, _user);
+        var handler = new DeleteCapitalCommandHandler(_capitals, _expenses, _incomes, _transfers, _bills, _unitOfWork, _user);
 
         // Act
         var result = await handler.Handle(new DeleteCapitalCommand(1), CancellationToken.None);

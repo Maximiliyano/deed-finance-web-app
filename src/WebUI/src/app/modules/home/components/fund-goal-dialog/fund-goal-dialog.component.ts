@@ -24,6 +24,7 @@ const CENTS = 100;
 @Component({
   selector: 'app-fund-goal-dialog',
   templateUrl: './fund-goal-dialog.component.html',
+  styleUrl: './fund-goal-dialog.component.scss',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, NumericInputDirective],
   changeDetection: ChangeDetectionStrategy.OnPush

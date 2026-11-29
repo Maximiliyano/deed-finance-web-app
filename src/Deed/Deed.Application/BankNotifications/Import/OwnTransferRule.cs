@@ -6,8 +6,14 @@ namespace Deed.Application.BankNotifications.Import;
 internal static class OwnTransferRule
 {
     internal static bool IsMatch(BankNotification first, BankNotification second, TimeSpan window)
+        => Matches(first, second, window, IsEligible);
+
+    internal static bool IsHistoryMatch(BankNotification first, BankNotification second, TimeSpan window)
+        => Matches(first, second, window, IsHistoryEligible);
+
+    private static bool Matches(BankNotification first, BankNotification second, TimeSpan window, Func<BankNotification, bool> eligible)
     {
-        if (!AreOpposite(first, second) || !IsEligible(first) || !IsEligible(second))
+        if (!AreOpposite(first, second) || !eligible(first) || !eligible(second))
         {
             return false;
         }
@@ -34,6 +40,12 @@ internal static class OwnTransferRule
         => first.Direction != BankTransactionDirection.None
             && second.Direction != BankTransactionDirection.None
             && first.Direction != second.Direction;
+
+    private static bool IsHistoryEligible(BankNotification notification)
+        => notification.Kind == BankNotificationKind.Transaction
+            && notification.ImportStatus != BankImportStatus.Dismissed
+            && notification.Amount > 0
+            && notification.Type is not (BankTransactionType.Exchange or BankTransactionType.Withdrawal);
 
     private static bool IsEligible(BankNotification notification)
         => notification.Kind == BankNotificationKind.Transaction

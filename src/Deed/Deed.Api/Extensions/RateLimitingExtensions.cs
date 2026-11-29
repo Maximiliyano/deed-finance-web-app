@@ -74,23 +74,6 @@ internal static class RateLimitingExtensions
             }
         }
 
-        return $"ip:{ResolveClientAddress(context)}";
-    }
-
-    private static string ResolveClientAddress(HttpContext context)
-    {
-        string? key = context.RequestServices.GetRequiredService<IOptions<ProxySettings>>().Value.Key;
-
-        if (!string.IsNullOrEmpty(key))
-        {
-            string forwarded = context.Request.Headers[ProxyHeaders.ClientIp].ToString();
-
-            if (forwarded.Length > 0)
-            {
-                return forwarded;
-            }
-        }
-
-        return context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        return $"ip:{ClientAddress.Resolve(context)}";
     }
 }

@@ -15,6 +15,19 @@
         <i class="fas fa-chart-pie"></i>
       </button>
 
+      @if (canReorder() && reorder.compact()) {
+        <button
+          type="button"
+          class="btn btn-sm"
+          [class.btn-secondary]="!reordering()"
+          [class.btn-primary]="reordering()"
+          (click)="reorder.toggle()"
+        >
+          <i class="fas" [class]="reordering() ? 'fa-check' : 'fa-arrows-up-down'"></i>
+          {{ reordering() ? 'Done' : 'Reorder' }}
+        </button>
+      }
+
       @if (!store.isAnonymous()) {
         <button type="button" class="btn btn-primary btn-sm" (click)="openEstimationDialog()">
           <i class="fas fa-plus"></i> Add
@@ -60,23 +73,19 @@
       </div>
     }
 
-    <div
-      class="bp-list"
-      cdkDropList
-      [cdkDropListDisabled]="isDragDisabled()"
-      (cdkDropListDropped)="dropEstimation($event)"
-    >
+    @let draggable = canReorder() && !reorder.compact();
+    <div class="bp-list" cdkDropList [cdkDropListDisabled]="!draggable" (cdkDropListDropped)="dropEstimation($event)">
       @for (est of items; track est.id) {
         @let color = est.isCompleted ? 'var(--success)' : barColors[$index % barColors.length];
         <div
           class="bp-item"
           cdkDrag
-          [cdkDragDisabled]="isDragDisabled()"
+          [cdkDragDisabled]="!draggable"
           [class.bp-completed]="est.isCompleted"
-          [class.clickable-row]="!store.isAnonymous()"
-          (click)="store.isAnonymous() || openEstimationDialog(est)"
+          [class.clickable-row]="!store.isAnonymous() && !reordering()"
+          (click)="store.isAnonymous() || reordering() || openEstimationDialog(est)"
         >
-          @if (sortBy() === 'custom' && !store.isAnonymous()) {
+          @if (draggable) {
             <i class="fas fa-grip-vertical drag-handle" cdkDragHandle aria-label="Drag to reorder"></i>
           }
           <div class="bp-item-color" [style.background-color]="color"></div>
@@ -88,61 +97,72 @@
                 }
                 {{ est.description }}
               </span>
-              <div class="bp-item-actions">
-                <span class="bp-item-amount">
-                  {{ est.budgetAmount | currencySymbol: est.budgetCurrency }}
-                  @if (est.budgetCurrency !== store.userCurrency()) {
-                    <span class="bp-item-converted">{{
-                      convertUserCurrency(est.budgetAmount, est.budgetCurrency) | currencySymbol: store.userCurrency()
-                    }}</span>
+              @if (reordering()) {
+                <app-move-buttons
+                  [index]="$index"
+                  [count]="items.length"
+                  [label]="est.description"
+                  (moved)="dropEstimation($event)"
+                />
+              } @else {
+                <div class="bp-item-actions">
+                  <span class="bp-item-amount">
+                    {{ est.budgetAmount | currencySymbol: est.budgetCurrency }}
+                    @if (est.budgetCurrency !== store.userCurrency()) {
+                      <span class="bp-item-converted">{{
+                        convertUserCurrency(est.budgetAmount, est.budgetCurrency) | currencySymbol: store.userCurrency()
+                      }}</span>
+                    }
+                  </span>
+                  @if (!store.isAnonymous()) {
+                    <label class="bp-complete-toggle" (click)="$event.stopPropagation()">
+                      <input
+                        type="checkbox"
+                        [checked]="est.isCompleted"
+                        [attr.aria-label]="est.isCompleted ? 'Mark as incomplete' : 'Mark as completed'"
+                        (change)="toggleEstimationCompleted(est, $event)"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      class="icon-btn bp-copy"
+                      aria-label="Duplicate"
+                      (click)="$event.stopPropagation(); copyEstimation(est)"
+                    >
+                      <i class="fas fa-copy"></i>
+                    </button>
+                    <button
+                      type="button"
+                      class="icon-btn icon-btn-danger bp-delete"
+                      aria-label="Delete"
+                      (click)="$event.stopPropagation(); deleteEstimation(est)"
+                    >
+                      <i class="fas fa-trash-can"></i>
+                    </button>
                   }
-                </span>
-                @if (!store.isAnonymous()) {
-                  <label class="bp-complete-toggle" (click)="$event.stopPropagation()">
-                    <input
-                      type="checkbox"
-                      [checked]="est.isCompleted"
-                      [attr.aria-label]="est.isCompleted ? 'Mark as incomplete' : 'Mark as completed'"
-                      (change)="toggleEstimationCompleted(est, $event)"
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    class="icon-btn"
-                    aria-label="Duplicate"
-                    (click)="$event.stopPropagation(); copyEstimation(est)"
-                  >
-                    <i class="fas fa-copy"></i>
-                  </button>
-                  <button
-                    type="button"
-                    class="icon-btn icon-btn-danger"
-                    aria-label="Delete"
-                    (click)="$event.stopPropagation(); deleteEstimation(est)"
-                  >
-                    <i class="fas fa-trash-can"></i>
-                  </button>
+                </div>
+              }
+            </div>
+            @if (!reordering()) {
+              <div class="bp-item-meta">
+                <span class="bp-item-date"
+                  ><i class="fas fa-calendar-day"></i> {{ est.plannedFor | date: 'dd MMM yyyy' }}</span
+                >
+                @if (store.totalCapital() > 0) {
+                  <span class="bp-item-pct">{{ budgetPercent(est.budgetAmount, est.budgetCurrency) }}% of capital</span>
+                }
+                @if (est.capitalName) {
+                  <span class="bp-item-capital">
+                    {{ est.capitalName }}
+                    @if (capitalLeft(est); as left) {
+                      <span class="bp-left" [class]="left.amount < 0 ? 'text-danger' : 'text-success'">
+                        ({{ left.amount | currencySymbol: left.currency }} left)
+                      </span>
+                    }
+                  </span>
                 }
               </div>
-            </div>
-            <div class="bp-item-meta">
-              <span class="bp-item-date"
-                ><i class="fas fa-calendar-day"></i> {{ est.plannedFor | date: 'dd MMM yyyy' }}</span
-              >
-              @if (store.totalCapital() > 0) {
-                <span class="bp-item-pct">{{ budgetPercent(est.budgetAmount, est.budgetCurrency) }}% of capital</span>
-              }
-              @if (est.capitalName) {
-                <span class="bp-item-capital">
-                  {{ est.capitalName }}
-                  @if (capitalLeft(est); as left) {
-                    <span [class]="left.amount < 0 ? 'text-danger' : 'text-success'">
-                      ({{ left.amount | currencySymbol: left.currency }} left)
-                    </span>
-                  }
-                </span>
-              }
-            </div>
+            }
           </div>
         </div>
       }

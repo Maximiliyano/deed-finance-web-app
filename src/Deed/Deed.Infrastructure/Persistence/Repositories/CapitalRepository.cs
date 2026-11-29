@@ -18,10 +18,29 @@ internal sealed class CapitalRepository(IDeedDbContext context)
                 c.TransfersOut.Sum(t => t.Amount)))
             .ToListAsync(cancellationToken);
 
-    public async Task<bool> HasReferencesAsync(int id, CancellationToken cancellationToken = default) =>
-        await DbSet
-            .Where(c => c.Id == id)
-            .AnyAsync(c => c.Expenses.Any() || c.Incomes.Any() || c.TransfersIn.Any() || c.TransfersOut.Any(), cancellationToken);
+    public async Task<CapitalReferenceCounts> GetReferenceCountsAsync(int id, CancellationToken cancellationToken = default) =>
+        new(
+            await DbContext.Set<Expense>().CountAsync(e => e.CapitalId == id, cancellationToken),
+            await DbContext.Set<Income>().CountAsync(i => i.CapitalId == id, cancellationToken),
+            await DbContext.Set<Transfer>().CountAsync(t => t.SourceCapitalId == id || t.DestinationCapitalId == id, cancellationToken),
+            await DbContext.Set<UtilityBill>().CountAsync(b => b.CapitalId == id, cancellationToken),
+            await DbContext.Set<Debt>().CountAsync(d => d.CapitalId == id, cancellationToken),
+            await DbContext.Set<BudgetEstimation>().CountAsync(e => e.CapitalId == id, cancellationToken),
+            await DbContext.Set<BankConnection>().CountAsync(c => c.CapitalId == id, cancellationToken));
+
+    public async Task<CapitalReferences> GetReferencesAsync(int id, CancellationToken cancellationToken = default) =>
+        new(
+            await DbContext.Set<Expense>().AsTracking().Where(e => e.CapitalId == id).ToListAsync(cancellationToken),
+            await DbContext.Set<Income>().AsTracking().Where(i => i.CapitalId == id).ToListAsync(cancellationToken),
+            await DbContext.Set<Transfer>().AsTracking()
+                .Include(t => t.SourceCapital)
+                .Include(t => t.DestinationCapital)
+                .Where(t => t.SourceCapitalId == id || t.DestinationCapitalId == id)
+                .ToListAsync(cancellationToken),
+            await DbContext.Set<UtilityBill>().AsTracking().Where(b => b.CapitalId == id).ToListAsync(cancellationToken),
+            await DbContext.Set<Debt>().AsTracking().Where(d => d.CapitalId == id).ToListAsync(cancellationToken),
+            await DbContext.Set<BudgetEstimation>().AsTracking().Where(e => e.CapitalId == id).ToListAsync(cancellationToken),
+            await DbContext.Set<BankConnection>().AsTracking().Where(c => c.CapitalId == id).ToListAsync(cancellationToken));
 
     public async Task<bool> PatchIncludeInTotalAsync(int id, bool includeInTotal, string createdBy, CancellationToken cancellationToken)
     {

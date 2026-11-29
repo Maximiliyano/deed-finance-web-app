@@ -1,5 +1,6 @@
 import { DestroyRef, Directive, ElementRef, NgZone, effect, inject, input } from '@angular/core';
 import { CurrencySymbolPipe } from '../components/currency/pipes/currency-symbol-pipe';
+import { prefersReducedMotion } from '../utils/motion';
 
 const DURATION_MS = 800;
 
@@ -14,7 +15,7 @@ export class CountUpDirective {
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly zone = inject(NgZone);
   private readonly format = new CurrencySymbolPipe();
-  private readonly reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private readonly reduceMotion = prefersReducedMotion();
 
   private shown = 0;
   private frame = 0;

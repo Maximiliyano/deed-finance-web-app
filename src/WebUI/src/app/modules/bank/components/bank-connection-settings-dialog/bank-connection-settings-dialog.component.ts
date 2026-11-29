@@ -8,7 +8,7 @@ import { PopupMessageService } from '../../../../shared/services/popup-message.s
 import { SharedModule } from '../../../../shared/shared.module';
 import { CapitalResponse } from '../../../capital/models/capital-response';
 import { CapitalService } from '../../../capital/services/capital.service';
-import { BankConnection } from '../../models/bank.model';
+import { BankCapitalGeneration, BankConnection } from '../../models/bank.model';
 import { BankConnectionService } from '../../services/bank-connection.service';
 
 @Component({
@@ -71,9 +71,9 @@ export class BankConnectionSettingsDialogComponent implements OnInit {
       .generateCapital(this.connection.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => {
+        next: result => {
           this.capitalService.refresh();
-          this.popup.success('Capital created and linked');
+          this.popup.success(this.createdMessage(result));
           this.dialogRef.close(true);
         },
         error: (response: HttpErrorResponse) => {
@@ -81,6 +81,16 @@ export class BankConnectionSettingsDialogComponent implements OnInit {
           this.error.set(response.error?.errors?.[0]?.message ?? 'Could not create the capital.');
         }
       });
+  }
+
+  private createdMessage(result: BankCapitalGeneration): string {
+    const count = result.imported + result.transfers;
+
+    if (count === 0) {
+      return 'Capital created and linked';
+    }
+
+    return `Capital created, ${count} ${count === 1 ? 'transaction' : 'transactions'} added`;
   }
 
   private syncCapitalControl(): void {

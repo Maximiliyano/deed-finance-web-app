@@ -161,7 +161,11 @@ export class ConnectPrivatDialogComponent {
       )
       .subscribe({
         next: () => {
-          this.popup.success(ibans.length > 1 ? `${ibans.length} accounts connected` : 'Privat24 connected');
+          const connected = ibans.length > 1 ? `${ibans.length} accounts connected` : 'Privat24 connected';
+
+          this.popup.success(
+            generateCapital ? `${connected}. History is added to the new capital as it loads` : connected
+          );
           this.dialogRef.close(true);
         },
         error: (response: HttpErrorResponse) => {

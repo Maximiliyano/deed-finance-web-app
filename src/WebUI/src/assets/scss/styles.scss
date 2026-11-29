@@ -268,20 +268,22 @@ textarea {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    scroll-behavior: auto !important;
-  }
-  .ambient-glow {
-    animation: none !important;
-  }
-  .fa-spin,
-  .circle-spinner {
-    animation-duration: 1s !important;
-    animation-iteration-count: infinite !important;
+  :root:not([data-motion='full']) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+    }
+    .ambient-glow {
+      animation: none !important;
+    }
+    .fa-spin,
+    .circle-spinner {
+      animation-duration: 1s !important;
+      animation-iteration-count: infinite !important;
+    }
   }
 }
 
@@ -499,7 +501,7 @@ textarea {
 }
 .form-row {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-4);
 
   @include respond-to('sm') {
     grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
@@ -519,6 +521,11 @@ textarea {
   padding-right: 3rem;
   background: var(--surface-2);
   border-bottom: 1px solid var(--border);
+
+  @include respond-below('sm') {
+    min-height: 3.5rem;
+    padding: var(--space-4) 3.5rem var(--space-3) var(--space-4);
+  }
 }
 .dialog-title {
   margin: 0;
@@ -530,6 +537,10 @@ textarea {
   flex-direction: column;
   gap: var(--space-4);
   padding: var(--space-5);
+
+  @include respond-below('sm') {
+    padding: var(--space-4);
+  }
 }
 .dialog-footer {
   display: flex;
@@ -538,6 +549,24 @@ textarea {
   padding: var(--space-3) var(--space-5);
   background: var(--surface-2);
   border-top: 1px solid var(--border);
+
+  @include respond-below('sm') {
+    position: sticky;
+    bottom: calc(env(safe-area-inset-bottom) * -1);
+    z-index: 2;
+    box-shadow: 0 env(safe-area-inset-bottom) 0 0 var(--surface-2);
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+
+    .btn {
+      min-height: var(--touch);
+      padding-inline: var(--space-3);
+      font-size: var(--fs-md);
+    }
+  }
 }
 .checkbox-row {
   display: flex;
@@ -700,6 +729,10 @@ textarea {
   padding: var(--space-3) var(--space-4);
   background: var(--surface-2);
   border-bottom: 1px solid var(--border);
+
+  @include respond-below('sm') {
+    padding: var(--space-3);
+  }
 }
 .toolbar-spacer {
   flex: 1;
@@ -795,6 +828,31 @@ textarea {
   }
 }
 
+.scroll-row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+  margin-inline: calc(var(--space-4) * -1);
+  padding: var(--space-1) var(--space-4);
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  > * {
+    flex-shrink: 0;
+  }
+
+  @include respond-to('sm') {
+    flex-wrap: wrap;
+    margin-inline: 0;
+    padding-inline: 0;
+    overflow: visible;
+  }
+}
 .progress {
   height: 6px;
   overflow: hidden;
@@ -927,7 +985,9 @@ textarea {
   background: var(--surface);
   border: 1px solid var(--primary);
   border-radius: var(--radius);
-  box-shadow: var(--shadow-lg), 0 0 0 3px var(--primary-ring);
+  box-shadow:
+    var(--shadow-lg),
+    0 0 0 3px var(--primary-ring);
   opacity: 0.97;
   cursor: grabbing;
   user-select: none;
@@ -956,9 +1016,11 @@ html:has(.cdk-drag-dragging) .ambient-glow {
   animation-play-state: paused;
 }
 @media (prefers-reduced-motion: reduce) {
-  .cdk-drag-animating,
-  .cdk-drop-list-dragging .cdk-drag:not(.cdk-drag-placeholder) {
-    transition: none;
+  :root:not([data-motion='full']) {
+    .cdk-drag-animating,
+    .cdk-drop-list-dragging .cdk-drag:not(.cdk-drag-placeholder) {
+      transition: none;
+    }
   }
 }
 .clickable-row {
@@ -1052,6 +1114,11 @@ html:has(.cdk-drag-dragging) .ambient-glow {
 
   @include respond-to('sm') {
     padding: var(--space-6);
+  }
+}
+body:has(app-mobile-dock) {
+  @include respond-below('md') {
+    --dock-h: calc(5rem + env(safe-area-inset-bottom));
   }
 }
 .page-header {
@@ -1241,9 +1308,14 @@ html:has(.cdk-drag-dragging) .ambient-glow {
     min-height: var(--touch);
   }
   .drag-handle {
-    min-width: var(--touch);
-    justify-content: center;
-    padding: 0;
+    display: none;
+  }
+  .checkbox {
+    width: 1.375rem;
+    height: 1.375rem;
+  }
+  .checkbox-row {
+    min-height: var(--touch);
   }
   .input,
   .toolbar-search,

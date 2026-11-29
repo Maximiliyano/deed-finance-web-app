@@ -10,7 +10,9 @@ public interface ICapitalRepository
 
     Task<Capital?> GetAsync(ISpecification<Capital> specification, CancellationToken cancellationToken = default);
 
-    Task<bool> HasReferencesAsync(int id, CancellationToken cancellationToken = default);
+    Task<CapitalReferenceCounts> GetReferenceCountsAsync(int id, CancellationToken cancellationToken = default);
+
+    Task<CapitalReferences> GetReferencesAsync(int id, CancellationToken cancellationToken = default);
 
     void Create(Capital capital);
 

@@ -25,6 +25,7 @@ Built with Clean Architecture (ASP.NET Core 10 + CQRS/MediatR) and an Angular 20
 | **User settings & reminders** | Main currency plus optional e-mail reminders (balance summary, expense logging, unpaid debts) on user-defined cron schedules, plus a separate utility-bill report (overdue and due within 5 days) on its own preset or custom cron schedule. Schedules run in a time zone you choose in the profile (UTC when none is set). |
 | **Bank capitals & imports** | A bank account can get a managed capital that follows the bank balance and cannot be edited by hand; transfers between your own accounts are recorded as transfers, categories are suggested from the Monobank MCC and keywords, each transaction shows the balance left, history imports show progress with Cancel in the notification bell, and the Privat24 personal mailbox can be checked on demand. |
 | **Anonymous demo mode** | Most endpoints work without signing in. Anonymous visitors share the `System` user and are limited to **3 created items per entity**; signing in removes the limit. |
+| **Session activity** | The profile lists the browsers a signed-in user has used (label such as "Chrome on Windows", IP with its last part masked, last activity) and marks a browser that appears for the first time as "New" until the user confirms it with "These are all me" or removes it; with e-mail notifications on, a new device also sends an e-mail. A browser is recognised by an HttpOnly `deed_device` cookie (only its SHA-256 is stored). Anonymous visitors are never recorded. |
 | **Theme** | Dark/light theme, remembered in `localStorage` (`deed-theme`) and defaulting to the OS preference. |
 
 ## Tech stack
@@ -197,6 +198,7 @@ All routes are prefixed with `/api`. Request/response bodies are JSON; errors ar
 | Bank notifications (signed-in) | `GET /bank-notifications?unreadOnly=&limit=`, `POST /bank-notifications/read` (`{ ids }`, empty = all), `POST /bank-notifications/{id}/import` (`{ categoryId }`), `POST /bank-notifications/{id}/dismiss` |
 | Dashboard | `GET /dashboard/summary?currency=&capitalIds=&periodStart=&periodEnd=` (totals, category breakdowns and budget, converted server-side) |
 | User | `GET /auth/login`, `GET /auth/logout`, `GET /users/me`, `GET /user-settings`, `PUT /user-settings` |
+| User devices (signed-in) | `GET /user-devices` (`id`, `label`, `ipAddress`, `firstSeenAt`, `lastSeenAt`, `isCurrent`, `isNew`), `POST /user-devices/acknowledge` (confirms every new device), `DELETE /user-devices/{id}` (the current device cannot be removed). `GET /users/me` records the calling device. |
 
 Operational endpoints (no `/api` prefix): `GET /health/live` (liveness, no dependency checks) and `GET /health` (SQL Server + Redis checks).
 

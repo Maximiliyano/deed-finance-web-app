@@ -1,6 +1,8 @@
 using Deed.Application.Abstractions.Services;
 using Deed.Application.Auth;
+using Deed.Application.BankConnections.Responses;
 using Deed.Application.BankConnections.Specifications;
+using Deed.Application.BankNotifications.Import;
 using Deed.Application.Capitals.Specifications;
 using Deed.Domain.Constants;
 using Deed.Domain.Entities;
@@ -21,12 +23,13 @@ internal sealed class BankConnectionCapitalGenerator(
     IMonobankService monobank,
     ITokenProtector tokenProtector,
     IDateTimeProvider dateTimeProvider,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    IBankHistoryCapitalImporter historyImporter)
     : IBankConnectionCapitalGenerator
 {
     private static readonly TimeSpan BalanceFreshness = TimeSpan.FromHours(1);
 
-    public async Task<Result<int>> GenerateAsync(BankConnection connection, decimal? knownBalance, CancellationToken cancellationToken)
+    public async Task<Result<BankCapitalGenerationResponse>> GenerateAsync(BankConnection connection, decimal? knownBalance, CancellationToken cancellationToken)
     {
         var existing = await capitalRepository
             .GetAsync(new ManagedCapitalByConnectionSpecification(connection.Id, user.Id), cancellationToken)
@@ -34,7 +37,7 @@ internal sealed class BankConnectionCapitalGenerator(
 
         if (existing is not null)
         {
-            return Result.Failure<int>(DomainErrors.Bank.CapitalAlreadyGenerated);
+            return Result.Failure<BankCapitalGenerationResponse>(DomainErrors.Bank.CapitalAlreadyGenerated);
         }
 
         var balance = knownBalance;
@@ -57,7 +60,7 @@ internal sealed class BankConnectionCapitalGenerator(
 
         if (!TryParseCurrency(currencyName, out var currency))
         {
-            return Result.Failure<int>(DomainErrors.Bank.CapitalCurrencyUnknown);
+            return Result.Failure<BankCapitalGenerationResponse>(DomainErrors.Bank.CapitalCurrencyUnknown);
         }
 
         var capital = new Capital
@@ -86,7 +89,23 @@ internal sealed class BankConnectionCapitalGenerator(
 
         Log.Information("Managed capital {Capital} generated for bank connection {Connection} of {User}", capital.Id, connection.Id, user.Id);
 
-        return Result.Success(capital.Id);
+        var history = await ImportHistoryAsync(connection, cancellationToken).ConfigureAwait(false);
+
+        return Result.Success(new BankCapitalGenerationResponse(capital.Id, history.Imported, history.Transfers));
+    }
+
+    private async Task<BankHistoryImportResult> ImportHistoryAsync(BankConnection connection, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await historyImporter.ImportAsync(connection, null, true, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Log.Warning(ex, "Could not add the stored bank history of connection {Connection} to its new capital", connection.Id);
+
+            return BankHistoryImportResult.Empty;
+        }
     }
 
     private async Task<BankAccount?> LoadPrivatAccountAsync(BankConnection connection, CancellationToken cancellationToken)

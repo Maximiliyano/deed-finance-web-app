@@ -1,7 +1,8 @@
-import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
+import { DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { EMPTY, catchError, finalize } from 'rxjs';
+import { MoveButtonsComponent } from '../../../../shared/components/move-buttons/move-buttons.component';
 import { PanelStateComponent } from '../../../../shared/components/panel-state/panel-state.component';
 import { DialogService } from '../../../../shared/components/dialogs/services/dialog.service';
 import { SortOption, SortToolbarComponent } from '../../../../shared/components/sort-toolbar/sort-toolbar.component';
@@ -15,6 +16,7 @@ import { DashboardStore } from '../../services/dashboard-store.service';
 import { GoalService, UpdateGoalRequest } from '../../services/goal.service';
 import { QuickAddService } from '../../services/quick-add.service';
 import { GoalDialogComponent, GoalDialogData } from '../goal-dialog/goal-dialog.component';
+import { createReorderMode } from '../reorder/reorder-mode';
 import { GoalTip, allocateGoal, summarizeBudget, toTip } from './goal-allocation';
 
 const ESTIMATION_PREFIX = 'Goal: ';
@@ -27,7 +29,7 @@ type GoalSort = 'custom' | 'progress-desc' | 'progress-asc' | 'name';
   templateUrl: './goals-panel.component.html',
   styleUrl: './goals-panel.component.scss',
   standalone: true,
-  imports: [SharedModule, DragDropModule, SortToolbarComponent, PanelStateComponent],
+  imports: [SharedModule, DragDropModule, SortToolbarComponent, PanelStateComponent, MoveButtonsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class GoalsPanelComponent implements OnInit {
@@ -47,6 +49,7 @@ export class GoalsPanelComponent implements OnInit {
     { key: 'name', title: 'A to Z', icon: 'fa-arrow-down-a-z' }
   ];
 
+  readonly reorder = createReorderMode();
   readonly sortBy = signal<GoalSort>('custom');
   private readonly loaded = signal(false);
   private readonly requestPending = toSignal(this.sectionLoading.isLoading$('goals'), { initialValue: false });
@@ -64,6 +67,11 @@ export class GoalsPanelComponent implements OnInit {
         .map(goal => goal.id)
     );
   });
+
+  readonly canReorder = computed(
+    () => this.sortBy() === 'custom' && !this.store.isAnonymous() && this.goals().length > 1
+  );
+  readonly reordering = computed(() => this.reorder.active() && this.canReorder());
 
   readonly isLoading = computed(() => !this.loaded() || this.requestPending());
 
@@ -122,9 +130,10 @@ export class GoalsPanelComponent implements OnInit {
 
   setSort(by: string): void {
     this.sortBy.set(by as GoalSort);
+    this.reorder.stop();
   }
 
-  drop(event: CdkDragDrop<Goal[]>): void {
+  drop(event: { previousIndex: number; currentIndex: number }): void {
     if (event.previousIndex === event.currentIndex) return;
 
     const moved = [...this.goals()];
@@ -136,7 +145,7 @@ export class GoalsPanelComponent implements OnInit {
   }
 
   openDialog(goal?: Goal): void {
-    const data: GoalDialogData = { goal };
+    const data: GoalDialogData = { goal, onDelete: goal ? () => this.delete(goal) : undefined };
     const ref = this.dialogService.open(GoalDialogComponent, { data });
 
     ref.afterClosed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(result => {

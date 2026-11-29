@@ -1,7 +1,8 @@
-import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
+import { DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { EMPTY, catchError, finalize } from 'rxjs';
+import { MoveButtonsComponent } from '../../../../shared/components/move-buttons/move-buttons.component';
 import { PanelStateComponent } from '../../../../shared/components/panel-state/panel-state.component';
 import { DialogService } from '../../../../shared/components/dialogs/services/dialog.service';
 import { SortOption, SortToolbarComponent } from '../../../../shared/components/sort-toolbar/sort-toolbar.component';
@@ -14,6 +15,7 @@ import { CreateDebtRequest } from '../../models/debt-request-create';
 import { UpdateDebtRequest } from '../../models/debt-request-update';
 import { DashboardStore } from '../../services/dashboard-store.service';
 import { DebtService } from '../../services/debt.service';
+import { createReorderMode } from '../reorder/reorder-mode';
 import { DebtDialogComponent, DebtDialogData } from '../debt-dialog/debt-dialog.component';
 
 type DebtSort = 'custom' | 'amount-desc' | 'amount-asc' | 'name';
@@ -31,7 +33,7 @@ const STATUS_VIEW: Record<DebtStatus, { label: string; icon: string; badge: stri
   templateUrl: './debts-panel.component.html',
   styleUrl: './debts-panel.component.scss',
   standalone: true,
-  imports: [SharedModule, DragDropModule, SortToolbarComponent, PanelStateComponent],
+  imports: [SharedModule, DragDropModule, SortToolbarComponent, PanelStateComponent, MoveButtonsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DebtsPanelComponent implements OnInit {
@@ -49,6 +51,7 @@ export class DebtsPanelComponent implements OnInit {
     { key: 'name', title: 'A to Z', icon: 'fa-arrow-down-a-z' }
   ];
 
+  readonly reorder = createReorderMode();
   readonly sortBy = signal<DebtSort>('custom');
   private readonly loaded = signal(false);
   private readonly requestPending = toSignal(this.sectionLoading.isLoading$('debts'), { initialValue: false });
@@ -71,6 +74,11 @@ export class DebtsPanelComponent implements OnInit {
     }
   });
 
+  readonly canReorder = computed(
+    () => this.sortBy() === 'custom' && !this.store.isAnonymous() && this.debts().length > 1
+  );
+  readonly reordering = computed(() => this.reorder.active() && this.canReorder());
+
   readonly statuses = computed(() => new Map(this.debts().map(debt => [debt.id, STATUS_VIEW[this.statusOf(debt)]])));
 
   ngOnInit(): void {
@@ -86,9 +94,10 @@ export class DebtsPanelComponent implements OnInit {
 
   setSort(by: string): void {
     this.sortBy.set(by as DebtSort);
+    this.reorder.stop();
   }
 
-  drop(event: CdkDragDrop<Debt[]>): void {
+  drop(event: { previousIndex: number; currentIndex: number }): void {
     if (event.previousIndex === event.currentIndex) return;
 
     const moved = [...this.debts()];
@@ -105,7 +114,8 @@ export class DebtsPanelComponent implements OnInit {
       debt,
       capitals: this.store.capitals(),
       me: this.store.user()?.fullname,
-      people: [...new Set(people)]
+      people: [...new Set(people)],
+      onDelete: debt ? () => this.delete(debt) : undefined
     };
     const ref = this.dialogService.open(DebtDialogComponent, { data });
 

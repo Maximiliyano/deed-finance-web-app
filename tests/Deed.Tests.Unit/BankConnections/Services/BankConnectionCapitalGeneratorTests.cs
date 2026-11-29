@@ -1,3 +1,5 @@
+using Deed.Application.BankConnections.Responses;
+using Deed.Application.BankNotifications.Import;
 using Deed.Application.Abstractions.Services;
 using Deed.Application.Auth;
 using Deed.Application.BankConnections.Service;
@@ -9,6 +11,7 @@ using Deed.Domain.Repositories;
 using Deed.Domain.Results;
 using FluentAssertions;
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 
 namespace Deed.Tests.Unit.BankConnections.Services;
 
@@ -25,6 +28,7 @@ public sealed class BankConnectionCapitalGeneratorTests
     private readonly ITokenProtector _protector = Substitute.For<ITokenProtector>();
     private readonly IDateTimeProvider _clock = Substitute.For<IDateTimeProvider>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
+    private readonly IBankHistoryCapitalImporter _historyImporter = Substitute.For<IBankHistoryCapitalImporter>();
     private readonly BankConnectionCapitalGenerator _sut;
 
     public BankConnectionCapitalGeneratorTests()
@@ -34,8 +38,9 @@ public sealed class BankConnectionCapitalGeneratorTests
         _capitals.GetAsync(Arg.Any<ISpecification<Capital>>(), Arg.Any<CancellationToken>()).Returns((Capital?)null);
         _accounts.GetAllAsync(Arg.Any<ISpecification<BankAccount>>(), Arg.Any<CancellationToken>()).Returns(new List<BankAccount>());
         _capitals.When(c => c.Create(Arg.Any<Capital>())).Do(call => call.Arg<Capital>().Id = 42);
+        _historyImporter.ImportAsync(Arg.Any<BankConnection>(), Arg.Any<DateTimeOffset?>(), Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(BankHistoryImportResult.Empty);
 
-        _sut = new BankConnectionCapitalGenerator(_user, _capitals, _accounts, _refresh, _monobank, _protector, _clock, _unitOfWork);
+        _sut = new BankConnectionCapitalGenerator(_user, _capitals, _accounts, _refresh, _monobank, _protector, _clock, _unitOfWork, _historyImporter);
     }
 
     [Fact]
@@ -50,7 +55,7 @@ public sealed class BankConnectionCapitalGeneratorTests
 
         // Assert
         result.IsSuccess.Should().BeTrue();
-        result.Value.Should().Be(42);
+        result.Value.CapitalId.Should().Be(42);
         _capitals.Received(1).Create(Arg.Is<Capital>(c =>
             c.IsManaged && c.BankConnectionId == 7 && c.Balance == 1234.5m && c.Currency == CurrencyType.UAH && c.Name == "Business" && c.IncludeInTotal && !c.OnlyForSavings));
         connection.CapitalId.Should().Be(42);
@@ -177,6 +182,62 @@ public sealed class BankConnectionCapitalGeneratorTests
 
         // Assert
         _capitals.Received(1).Create(Arg.Is<Capital>(c => c.Name.Length == 32));
+    }
+
+    [Fact]
+    public async Task GenerateAsync_AfterLinking_AddsStoredHistoryToTheCapitalAndReturnsCounts()
+    {
+        // Arrange
+        var connection = PrivatConnection();
+        ReturnAccounts(new BankAccount(1) { Iban = Iban, Currency = "UAH", Balance = 10m, LastRefreshedAt = Now.AddMinutes(-10) });
+        _historyImporter
+            .ImportAsync(connection, null, true, Arg.Any<CancellationToken>())
+            .Returns(new BankHistoryImportResult(12, 2, 1));
+
+        // Act
+        var result = await _sut.GenerateAsync(connection, null, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().Be(new BankCapitalGenerationResponse(42, 12, 2));
+        await _historyImporter.Received(1).ImportAsync(
+            Arg.Is<BankConnection>(c => c.CapitalId == 42 && c.AutoImport),
+            null,
+            true,
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task GenerateAsync_HistoryImportFails_StillReturnsTheCreatedCapital()
+    {
+        // Arrange
+        var connection = PrivatConnection();
+        ReturnAccounts(new BankAccount(1) { Iban = Iban, Currency = "UAH", Balance = 10m, LastRefreshedAt = Now.AddMinutes(-10) });
+        _historyImporter
+            .ImportAsync(Arg.Any<BankConnection>(), Arg.Any<DateTimeOffset?>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new InvalidOperationException("boom"));
+
+        // Act
+        var result = await _sut.GenerateAsync(connection, null, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().Be(new BankCapitalGenerationResponse(42, 0, 0));
+        connection.CapitalId.Should().Be(42);
+    }
+
+    [Fact]
+    public async Task GenerateAsync_ManagedCapitalExists_DoesNotImportHistory()
+    {
+        // Arrange
+        var connection = PrivatConnection();
+        _capitals.GetAsync(Arg.Any<ISpecification<Capital>>(), Arg.Any<CancellationToken>()).Returns(new Capital(5) { Name = "x", Balance = 0, Currency = CurrencyType.UAH, IsManaged = true });
+
+        // Act
+        await _sut.GenerateAsync(connection, null, CancellationToken.None);
+
+        // Assert
+        await _historyImporter.DidNotReceive().ImportAsync(Arg.Any<BankConnection>(), Arg.Any<DateTimeOffset?>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
     }
 
     private static BankConnection PrivatConnection()

@@ -1,3 +1,5 @@
+@use '../../../../../assets/scss/mixins.scss' as *;
+
 @mixin txn-row {
   .txn-row {
     display: flex;
@@ -9,6 +11,15 @@
 
     &:hover {
       background: var(--surface-2);
+    }
+
+    @include respond-below('sm') {
+      padding-block: 0;
+
+      .icon-btn {
+        width: var(--touch);
+        height: var(--touch);
+      }
     }
   }
 

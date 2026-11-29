@@ -1,4 +1,4 @@
-import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
+import { DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { EMPTY, catchError, forkJoin, map, of, switchMap } from 'rxjs';
@@ -6,6 +6,7 @@ import { ConfirmDialogComponent } from '../../../../shared/components/dialogs/co
 import { DialogService } from '../../../../shared/components/dialogs/services/dialog.service';
 import { PopupMessageService } from '../../../../shared/services/popup-message.service';
 import { CURRENCY_DEFAULT } from '../../../../core/types/currency-type';
+import { MoveButtonsComponent } from '../../../../shared/components/move-buttons/move-buttons.component';
 import { PanelStateComponent } from '../../../../shared/components/panel-state/panel-state.component';
 import { SectionLoadingService } from '../../../../shared/services/section-loading.service';
 import {
@@ -28,6 +29,7 @@ import {
 import { BudgetChartsComponent } from './budget-charts/budget-charts.component';
 import { BUDGET_BAR_COLORS } from './budget-planner.constants';
 import { PeriodBarComponent } from '../period-bar/period-bar.component';
+import { createReorderMode } from '../reorder/reorder-mode';
 
 type EstimationSort = 'custom' | 'amount-asc' | 'amount-desc' | 'name';
 
@@ -57,7 +59,8 @@ function sortEstimations(items: readonly BudgetEstimation[], by: EstimationSort)
     PeriodBarComponent,
     BudgetChartsComponent,
     SortToolbarComponent,
-    PanelStateComponent
+    PanelStateComponent,
+    MoveButtonsComponent
   ],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
@@ -73,6 +76,7 @@ export class BudgetPlannerComponent implements OnInit {
   protected readonly defaultCurrency = CURRENCY_DEFAULT;
   protected readonly showCharts = signal(false);
   protected readonly sortOptions = NAMED_AMOUNT_SORT_OPTIONS;
+  protected readonly reorder = createReorderMode();
   protected readonly sortBy = signal<EstimationSort>('custom');
   protected readonly loaded = signal(false);
   protected readonly loading = toSignal(this.sectionLoading.isLoading$('budgetEstimations'), { initialValue: false });
@@ -84,9 +88,13 @@ export class BudgetPlannerComponent implements OnInit {
   protected readonly sortedEstimations = computed(() => sortEstimations(this.estimations(), this.sortBy()));
   protected setSort(by: string): void {
     this.sortBy.set(by as EstimationSort);
+    this.reorder.stop();
   }
 
-  protected readonly isDragDisabled = computed(() => this.sortBy() !== 'custom' || this.store.isAnonymous());
+  protected readonly canReorder = computed(
+    () => this.sortBy() === 'custom' && !this.store.isAnonymous() && this.sortedEstimations().length > 1
+  );
+  protected readonly reordering = computed(() => this.reorder.active() && this.canReorder());
   protected readonly isProfitable = computed(() => this.store.profit() >= 0);
 
   ngOnInit(): void {
@@ -178,7 +186,7 @@ export class BudgetPlannerComponent implements OnInit {
     this.showCharts.update(value => !value);
   }
 
-  protected dropEstimation(event: CdkDragDrop<BudgetEstimation[]>): void {
+  protected dropEstimation(event: { previousIndex: number; currentIndex: number }): void {
     if (event.previousIndex === event.currentIndex) return;
 
     const moved = [...this.sortedEstimations()];
@@ -195,7 +203,9 @@ export class BudgetPlannerComponent implements OnInit {
       estimation,
       capitals: this.store.capitals(),
       exchanges: this.store.exchanges(),
-      defaultDate: this.defaultPlannedDate()
+      defaultDate: this.defaultPlannedDate(),
+      onCopy: estimation ? () => this.copyEstimation(estimation) : undefined,
+      onDelete: estimation ? () => this.deleteEstimation(estimation) : undefined
     };
     const ref = this.dialogService.open(BudgetEstimationDialogComponent, { data });
 

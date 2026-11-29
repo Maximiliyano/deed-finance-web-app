@@ -1,8 +1,9 @@
 import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, Observable, catchError, tap, throwError } from 'rxjs';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { AddCapitalRequest } from '../models/add-capital-request';
 import { UpdateCapitalRequest } from '../models/update-capital-request';
+import { CapitalReferences } from '../models/capital-references';
 import { CapitalResponse } from '../models/capital-response';
 import { UpdateCapitalOrderRequest } from '../models/update-capital-order-request';
 import { QueryParams } from '../../../core/models/query-params';
@@ -121,10 +122,15 @@ export class CapitalService {
     );
   }
 
-  delete(id: number): Observable<void> {
+  references(id: number): Observable<CapitalReferences> {
+    return this.httpClient.get<CapitalReferences>(`${this.baseApiUrl}/${id}/references`);
+  }
+
+  delete(id: number, deleteReferences = false): Observable<void> {
     const previous = this.state$.value;
     this.state$.next(previous.filter(c => c.id !== id));
-    return this.httpClient.delete<void>(`${this.baseApiUrl}/${id}`).pipe(
+    const params = deleteReferences ? new HttpParams().set('deleteReferences', true) : undefined;
+    return this.httpClient.delete<void>(`${this.baseApiUrl}/${id}`, { params }).pipe(
       catchError(err => {
         this.state$.next(previous);
         return throwError(() => err);

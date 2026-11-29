@@ -60,6 +60,8 @@ public static class DependencyInjection
             services.AddScoped<IBankCategorySuggester, BankCategorySuggester>();
             services.AddScoped<IBankTransactionImporter, BankTransactionImporter>();
 
+            services.AddScoped<IBankHistoryCapitalImporter, BankHistoryCapitalImporter>();
+
             services.AddScoped<IOwnTransferMatcher, OwnTransferMatcher>();
 
             services.AddScoped<IManagedCapitalBalanceAligner, ManagedCapitalBalanceAligner>();
