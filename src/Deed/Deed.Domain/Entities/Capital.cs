@@ -25,6 +25,10 @@ public sealed class Capital
 
     public bool OnlyForSavings { get; set; }
 
+    public bool IsManaged { get; set; }
+
+    public int? BankConnectionId { get; set; }
+
     public int OrderIndex { get; set; }
 
     public DateTimeOffset CreatedAt { get; init; }

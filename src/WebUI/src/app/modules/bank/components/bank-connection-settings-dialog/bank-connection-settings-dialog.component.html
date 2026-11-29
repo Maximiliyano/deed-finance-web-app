@@ -14,11 +14,41 @@
       <select id="capital" class="input" formControlName="capitalId">
         <option [ngValue]="null">Not linked</option>
         @for (capital of capitals(); track capital.id) {
-          <option [ngValue]="capital.id">{{ capital.name }} ({{ capital.currency }})</option>
+          @if (selectable(capital)) {
+            <option [ngValue]="capital.id">{{ capital.name }} ({{ capital.currency }})</option>
+          }
         }
       </select>
-      <span class="form-hint">Only transactions in the capital currency can be added to it.</span>
+      @if (managedCapital(); as managed) {
+        <span class="form-hint"
+          ><i class="fas fa-lock"></i> {{ managed.name }} is managed by bank sync. Its balance follows the bank and it
+          cannot be edited by hand.</span
+        >
+      } @else {
+        <span class="form-hint">Only transactions in the capital currency can be added to it.</span>
+      }
     </div>
+
+    @if (!managedCapital() && !loading()) {
+      <div class="form-group">
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm"
+          [disabled]="generating() || submitting()"
+          (click)="generateCapital()"
+        >
+          @if (generating()) {
+            <i class="fas fa-spinner fa-spin"></i> Creating...
+          } @else {
+            <i class="fas fa-wand-magic-sparkles"></i> Create capital automatically
+          }
+        </button>
+        <span class="form-hint"
+          >Creates a capital with this account's currency and balance, links it and adds new transactions
+          automatically.</span
+        >
+      </div>
+    }
 
     @if (error(); as message) {
       <p class="field-error" role="alert">{{ message }}</p>

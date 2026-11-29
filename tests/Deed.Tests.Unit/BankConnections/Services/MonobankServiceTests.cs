@@ -16,6 +16,21 @@ public sealed class MonobankServiceTests
     private static readonly DateTimeOffset To = new(2026, 11, 26, 0, 0, 0, TimeSpan.Zero);
 
     [Fact]
+    public async Task GetTransactionsAsync_StatementItemWithBalance_MapsBalanceAfterInMajorUnits()
+    {
+        // Arrange
+        var service = CreateService((_, _) => Task.FromResult(Json("""
+            [ { "id": "a1", "time": 1795680000, "description": "Silpo", "amount": -15050, "balance": 123456, "currencyCode": 980 } ]
+            """)));
+
+        // Act
+        var result = await service.GetTransactionsAsync("secret", "acc1", From, To, CancellationToken.None);
+
+        // Assert
+        result.Value.Single().BalanceAfter.Should().Be(1234.56m);
+    }
+
+    [Fact]
     public async Task GetTransactionsAsync_ValidResponse_MapsItemsAndSendsTokenHeader()
     {
         // Arrange
@@ -53,8 +68,36 @@ public sealed class MonobankServiceTests
         income.Counterparty.Should().Be("John");
         income.Purpose.Should().Be("Rent");
 
+        expense.BalanceAfter.Should().BeNull();
+        income.BalanceAfter.Should().BeNull();
+
         captured!.Headers.GetValues("X-Token").Should().ContainSingle("secret");
         captured.RequestUri!.AbsolutePath.Should().Be($"/personal/statement/acc1/{From.ToUnixTimeSeconds()}/{To.ToUnixTimeSeconds()}");
+    }
+
+    [Fact]
+    public async Task GetTransactionsAsync_ItemWithMccAndBalance_MapsThem()
+    {
+        // Arrange
+        var service = CreateService((_, _) => Task.FromResult(Json("""
+            [
+              { "id": "a1", "time": 1795680000, "description": "Silpo", "mcc": 5411, "originalMcc": 5499, "amount": -15050, "balance": 123456, "currencyCode": 980 },
+              { "id": "b2", "time": 1795680001, "description": "Taxi", "mcc": 0, "originalMcc": 4121, "amount": -5000, "balance": 118456, "currencyCode": 980 },
+              { "id": "c3", "time": 1795680002, "description": "Transfer", "amount": 1000, "currencyCode": 980 }
+            ]
+            """)));
+
+        // Act
+        var result = await service.GetTransactionsAsync("secret", "acc1", From, To, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Value[0].Mcc.Should().Be(5411);
+        result.Value[0].BalanceAfter.Should().Be(1234.56m);
+        result.Value[1].Mcc.Should().Be(4121);
+        result.Value[1].BalanceAfter.Should().Be(1184.56m);
+        result.Value[2].Mcc.Should().BeNull();
+        result.Value[2].BalanceAfter.Should().BeNull();
     }
 
     [Fact]

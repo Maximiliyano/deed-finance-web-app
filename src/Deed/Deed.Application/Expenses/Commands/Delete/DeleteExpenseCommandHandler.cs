@@ -23,6 +23,11 @@ internal sealed class DeleteExpenseCommandHandler(
             return Result.Failure(DomainErrors.General.NotFound(nameof(expense)));
         }
 
+        if (expense.Capital.IsManaged)
+        {
+            return Result.Failure(DomainErrors.Capital.Managed);
+        }
+
         expense.Capital.Balance += expense.Amount;
 
         capitalRepository.Update(expense.Capital);

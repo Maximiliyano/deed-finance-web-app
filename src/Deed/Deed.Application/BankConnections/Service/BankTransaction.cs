@@ -9,4 +9,7 @@ public sealed record BankTransaction(
     string Currency,
     string? Counterparty,
     string? Purpose,
-    DateTimeOffset OccurredAt);
+    DateTimeOffset OccurredAt,
+    int? Mcc = null,
+    decimal? BalanceAfter = null,
+    string? Account = null);

@@ -21,6 +21,11 @@ internal sealed class UpdateCapitalCommandHandler(ICapitalRepository repository,
             return Result.Failure(DomainErrors.General.NotFound(nameof(capital)));
         }
 
+        if (capital.IsManaged)
+        {
+            return Result.Failure(DomainErrors.Capital.Managed);
+        }
+
         if (HasNoChanges(command, capital))
         {
             return Result.Success();

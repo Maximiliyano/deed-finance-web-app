@@ -35,6 +35,18 @@ internal sealed class UpdateBankConnectionCommandHandler(
             return Result.Success();
         }
 
+        if (command.CapitalId != connection.CapitalId)
+        {
+            var hasManagedCapital = await capitalRepository
+                .AnyAsync(new ManagedCapitalByConnectionSpecification(connection.Id, user.Id), cancellationToken)
+                .ConfigureAwait(false);
+
+            if (hasManagedCapital)
+            {
+                return Result.Failure(DomainErrors.Capital.Managed);
+            }
+        }
+
         if (command.CapitalId is { } capitalId)
         {
             var capital = await capitalRepository
@@ -44,6 +56,11 @@ internal sealed class UpdateBankConnectionCommandHandler(
             if (capital is null)
             {
                 return Result.Failure(DomainErrors.General.NotFound(nameof(capital)));
+            }
+
+            if (capital.IsManaged && capital.BankConnectionId != connection.Id)
+            {
+                return Result.Failure(DomainErrors.Capital.Managed);
             }
         }
 

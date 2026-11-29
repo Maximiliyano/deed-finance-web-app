@@ -16,6 +16,7 @@ public sealed class DisconnectBankProviderCommandHandlerTests
     private readonly IBankConnectionRepository _connectionsMock = Substitute.For<IBankConnectionRepository>();
     private readonly IBankAccountRepository _accountsMock = Substitute.For<IBankAccountRepository>();
     private readonly IBankNotificationRepository _notificationsMock = Substitute.For<IBankNotificationRepository>();
+    private readonly ICapitalRepository _capitalsMock = Substitute.For<ICapitalRepository>();
     private readonly IUnitOfWork _unitOfWorkMock = Substitute.For<IUnitOfWork>();
 
     private readonly DisconnectBankProviderCommandHandler _handler;
@@ -24,7 +25,7 @@ public sealed class DisconnectBankProviderCommandHandlerTests
     {
         _userMock.Id.Returns("owner");
 
-        _handler = new DisconnectBankProviderCommandHandler(_userMock, _connectionsMock, _accountsMock, _notificationsMock, _unitOfWorkMock);
+        _handler = new DisconnectBankProviderCommandHandler(_userMock, _connectionsMock, _accountsMock, _notificationsMock, _capitalsMock, _unitOfWorkMock);
     }
 
     [Fact]
@@ -51,6 +52,26 @@ public sealed class DisconnectBankProviderCommandHandlerTests
         _accountsMock.DidNotReceive().Delete(monoAccount);
         await _notificationsMock.Received(1).DeleteByConnectionsAsync(
             "owner", Arg.Is<IReadOnlyCollection<int>>(ids => ids.Count == 2 && ids.Contains(1) && ids.Contains(2)), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_ManagedCapitalOfConnection_BecomesEditableAgain()
+    {
+        // Arrange
+        var connection = new BankConnection(3) { EncryptedToken = "x", AccountIban = "UA3", Provider = BankProvider.Monobank };
+        var managed = new Capital(9) { Name = "Mono", Balance = 5m, Currency = CurrencyType.UAH, IsManaged = true, BankConnectionId = 3 };
+        _connectionsMock.GetAllAsync(Arg.Any<BankConnectionByUserSpecification>(), Arg.Any<CancellationToken>()).Returns([connection]);
+        _accountsMock.GetAllAsync(Arg.Any<BankAccountsByUserSpecification>(), Arg.Any<CancellationToken>()).Returns(new List<BankAccount>());
+        _capitalsMock.GetAllAsync(Arg.Any<ISpecification<Capital>>(), Arg.Any<CancellationToken>()).Returns(new List<Capital> { managed });
+
+        // Act
+        var result = await _handler.Handle(new DisconnectBankProviderCommand("Monobank"), CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        managed.IsManaged.Should().BeFalse();
+        managed.BankConnectionId.Should().BeNull();
+        managed.Balance.Should().Be(5m);
     }
 
     [Fact]

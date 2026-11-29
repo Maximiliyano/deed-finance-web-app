@@ -7,6 +7,7 @@ public sealed record CapitalResponse(
     string Currency,
     bool IncludeInTotal,
     bool OnlyForSavings,
+    bool IsManaged,
     decimal TotalIncome,
     decimal TotalExpense,
     decimal TotalTransferIn,

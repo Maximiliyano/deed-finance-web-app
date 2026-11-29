@@ -22,6 +22,14 @@ export const formatMoney = (amount: number, currency: string): string => {
 export const bankTypeLabel = (item: BankNotification): string =>
   BANK_TYPE_LABELS[item.type] || (item.direction === 'Incoming' ? 'Incoming' : 'Outgoing');
 
+export const balanceText = (item: BankNotification): string | null =>
+  item.kind === 'Transaction' && item.balanceAfter != null
+    ? `Balance: ${formatMoney(item.balanceAfter, item.currency ?? '')}`
+    : null;
+
+export const suggestedCategoryText = (item: BankNotification): string | null =>
+  item.importStatus === 'Pending' && item.suggestedCategoryName ? `Category: ${item.suggestedCategoryName}` : null;
+
 export const hasClockTime = (isoDate: string): boolean => {
   const date = new Date(isoDate);
 

@@ -35,6 +35,9 @@ public static class DomainErrors
 
         public static Error ReferenceExists
             => Error.Conflict("Capital.ReferenceExists", "Capital cannot be deleted because it has related references.");
+
+        public static Error Managed
+            => Error.BadRequest("Capital.Managed", "This capital is managed by a bank connection and cannot be changed manually.");
     }
 
     public static class HttpClient
@@ -86,6 +89,21 @@ public static class DomainErrors
 
         public static Error MailNotConfigured
             => Error.BadRequest("Bank.MailNotConfigured", "Importing statements by e-mail is not set up on this server.");
+
+        public static Error MailNotConnected
+            => Error.NotFound("Bank.MailNotConnected", "Connect a Privat24 e-mail account first.");
+
+        public static Error MailSyncFailed
+            => Error.Failure("Bank.MailSyncFailed", "The statement mailbox could not be checked. Try again later.");
+
+        public static Error CapitalAlreadyGenerated
+            => Error.Conflict("Bank.CapitalAlreadyGenerated", "A capital is already managed for this bank account.");
+
+        public static Error CapitalCurrencyUnknown
+            => Error.BadRequest("Bank.CapitalCurrencyUnknown", "The currency of this bank account is not supported, so a capital cannot be created automatically.");
+
+        public static Error AwaitingCounterpart
+            => Error.Conflict("Bank.AwaitingCounterpart", "This transaction may be a transfer between your accounts. It will be added once the other side arrives or a few minutes pass.");
     }
 
     public static class Exchange

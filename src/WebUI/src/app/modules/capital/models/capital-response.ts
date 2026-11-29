@@ -5,6 +5,7 @@ export interface CapitalResponse {
   currency: string;
   includeInTotal: boolean;
   onlyForSavings: boolean;
+  isManaged: boolean;
   totalIncome: number;
   totalExpense: number;
   totalTransferIn: number;

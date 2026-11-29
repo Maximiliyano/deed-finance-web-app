@@ -27,7 +27,15 @@ import {
 } from '../../models/bank.model';
 import { BankConnectionService } from '../../services/bank-connection.service';
 import { BankTransactionService } from '../../services/bank-transaction.service';
-import { BANK_TYPE_ICONS, bankTypeLabel, formatMoney, hasClockTime } from '../../utils/bank-format';
+import { backfillPercent, isBackfilling } from '../../utils/backfill-progress';
+import {
+  BANK_TYPE_ICONS,
+  balanceText,
+  bankTypeLabel,
+  formatMoney,
+  hasClockTime,
+  suggestedCategoryText
+} from '../../utils/bank-format';
 import { BankSummaryComponent } from '../bank-summary/bank-summary.component';
 import { CollapsibleComponent } from '../collapsible/collapsible.component';
 import { ImportHistoryDialogComponent } from '../import-history-dialog/import-history-dialog.component';
@@ -113,6 +121,10 @@ export class BankTransactionsComponent implements OnInit {
   protected readonly data = signal<BankTransactionsPage | null>(null);
   protected readonly loading = signal(false);
   protected readonly busy = signal(false);
+  protected readonly mailBusy = signal(false);
+  protected readonly hasMailConnection = computed(() =>
+    this.connections().some(connection => connection.provider === 'PrivatMail')
+  );
 
   protected readonly items = computed(() => this.data()?.items ?? []);
   protected readonly total = computed(() => this.data()?.total ?? 0);
@@ -129,9 +141,7 @@ export class BankTransactionsComponent implements OnInit {
   });
   protected readonly showAccount = computed(() => this.accountId() === null && this.accountOptions().length > 1);
 
-  protected readonly backfilling = computed(() =>
-    this.connections().filter(c => c.status === 'Active' && c.backfillCursor !== null && c.backfillFrom !== null)
-  );
+  protected readonly backfilling = computed(() => this.connections().filter(isBackfilling));
   protected readonly backfillFrom = computed(
     () =>
       this.backfilling()
@@ -145,18 +155,7 @@ export class BankTransactionsComponent implements OnInit {
         .sort()
         .at(-1) ?? null
   );
-  protected readonly backfillProgress = computed(() => {
-    const now = Date.now();
-    const ratios = this.backfilling().map(c => {
-      const from = Date.parse(c.backfillFrom!);
-      const cursor = Date.parse(c.backfillCursor!);
-      const span = now - from;
-
-      return span > 0 ? Math.min(Math.max((now - cursor) / span, 0), 1) : 0;
-    });
-
-    return ratios.length === 0 ? 0 : Math.round(Math.min(...ratios) * 100);
-  });
+  protected readonly backfillProgress = computed(() => backfillPercent(this.backfilling()));
 
   protected readonly version = signal(0);
   protected readonly finished = signal(false);
@@ -360,6 +359,27 @@ export class BankTransactionsComponent implements OnInit {
       });
   }
 
+  protected refreshMail(): void {
+    if (this.mailBusy()) return;
+
+    this.mailBusy.set(true);
+    this.popup.info('Mailbox sync started');
+
+    this.connectionService
+      .syncMail()
+      .pipe(
+        finalize(() => this.mailBusy.set(false)),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(created => {
+        this.popup.info(
+          created > 0 ? `${created} new transaction${created === 1 ? '' : 's'} found` : 'No new transactions'
+        );
+
+        this.goTo(1);
+      });
+  }
+
   private updateEta(): void {
     const progress = this.backfillProgress();
     const now = Date.now();
@@ -428,6 +448,14 @@ export class BankTransactionsComponent implements OnInit {
 
   protected name(item: BankNotification): string {
     return item.counterparty || bankTypeLabel(item);
+  }
+
+  protected balance(item: BankNotification): string | null {
+    return balanceText(item);
+  }
+
+  protected category(item: BankNotification): string | null {
+    return suggestedCategoryText(item);
   }
 
   protected hasTime(item: BankNotification): boolean {

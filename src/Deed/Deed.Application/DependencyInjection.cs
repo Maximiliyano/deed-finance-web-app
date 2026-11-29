@@ -57,7 +57,14 @@ public static class DependencyInjection
 
             services.AddTransient<IBankStatementProvider>(sp => sp.GetRequiredService<IMonobankService>());
 
+            services.AddScoped<IBankCategorySuggester, BankCategorySuggester>();
             services.AddScoped<IBankTransactionImporter, BankTransactionImporter>();
+
+            services.AddScoped<IOwnTransferMatcher, OwnTransferMatcher>();
+
+            services.AddScoped<IManagedCapitalBalanceAligner, ManagedCapitalBalanceAligner>();
+
+            services.AddScoped<IBankConnectionCapitalGenerator, BankConnectionCapitalGenerator>();
 
             services.AddSingleton<IStatementFileParser, StatementFileParser>();
 
@@ -174,6 +181,8 @@ public static class DependencyInjection
             services.Configure<PrivatAutoclientSettings>(configuration.GetSection(nameof(PrivatAutoclientSettings)));
 
             services.Configure<MonobankPersonalSettings>(configuration.GetSection(nameof(MonobankPersonalSettings)));
+
+            services.Configure<OwnTransferSettings>(configuration.GetSection(nameof(OwnTransferSettings)));
 
             services.AddOptions<StatementMailSettings>()
                 .Bind(configuration.GetSection(nameof(StatementMailSettings)))

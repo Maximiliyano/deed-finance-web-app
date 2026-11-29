@@ -10,6 +10,17 @@
       <button type="button" class="btn btn-secondary btn-sm" [disabled]="busy()" (click)="refresh()">
         <i class="fas fa-rotate" [class.fa-spin]="busy()"></i> Check now
       </button>
+      @if (hasMailConnection()) {
+        <button type="button" class="btn btn-secondary btn-sm" [disabled]="mailBusy()" (click)="refreshMail()">
+          <i
+            class="fas"
+            [class.fa-envelope]="!mailBusy()"
+            [class.fa-spinner]="mailBusy()"
+            [class.fa-spin]="mailBusy()"
+          ></i>
+          Check mail now
+        </button>
+      }
     </div>
   </div>
 
@@ -208,6 +219,9 @@
                   @if (item.purpose) {
                     <span class="tx-purpose">{{ item.purpose }}</span>
                   }
+                  @if (category(item); as text) {
+                    <span class="tx-category">{{ text }}</span>
+                  }
                   <span class="tx-meta"
                     >{{ item.occurredAt | date: 'dd MMM yyyy' }}
                     @if (hasTime(item)) {
@@ -225,6 +239,9 @@
                     [class.out]="item.direction === 'Outgoing'"
                     >{{ money(item) }}</span
                   >
+                  @if (balance(item); as text) {
+                    <span class="tx-balance">{{ text }}</span>
+                  }
                   @switch (item.importStatus) {
                     @case ('Imported') {
                       <span class="badge badge-success">Added</span>

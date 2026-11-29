@@ -26,9 +26,12 @@ public sealed class BankTransactionSyncService(
     IEmailService emailService,
     IBankNotificationPublisher publisher,
     IDateTimeProvider dateTimeProvider,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    IBankCategorySuggester suggester,
+    IManagedCapitalBalanceAligner balanceAligner)
     : IBankTransactionSyncService
 {
+    private static readonly TimeSpan HeldLookback = TimeSpan.FromDays(1);
     private static readonly TimeSpan Lookback = TimeSpan.FromDays(2);
     private static readonly TimeSpan ChunkWindow = TimeSpan.FromDays(30);
     private static readonly TimeSpan BaselineTolerance = TimeSpan.FromMinutes(10);
@@ -112,7 +115,52 @@ public sealed class BankTransactionSyncService(
 
         var baseline = connection.CreatedAt - BaselineTolerance;
 
-        return await IngestAsync(connection, result.Value.Where(t => t.OccurredAt >= baseline).ToList(), result.Value.Count, now, cancellationToken).ConfigureAwait(false);
+        var ingested = await IngestAsync(connection, result.Value.Where(t => t.OccurredAt >= baseline).ToList(), result.Value.Count, now, cancellationToken).ConfigureAwait(false);
+
+        await AlignBalanceAsync(connection, result.Value, cancellationToken).ConfigureAwait(false);
+
+        return ingested;
+    }
+
+    private async Task AlignBalanceAsync(BankConnection connection, IReadOnlyCollection<BankTransaction> transactions, CancellationToken cancellationToken)
+    {
+        if (connection.CapitalId is null)
+        {
+            return;
+        }
+
+        var latest = transactions.Where(t => t.BalanceAfter is not null).MaxBy(t => t.OccurredAt);
+
+        if (latest?.BalanceAfter is not { } balance)
+        {
+            return;
+        }
+
+        if (await balanceAligner.AlignAsync(connection, balance, cancellationToken).ConfigureAwait(false))
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private async Task RetryHeldAsync(BankConnection connection, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var held = await notificationRepository
+            .GetAllAsync(new PendingBankNotificationsByConnectionSpecification(connection.CreatedBy, connection.Id, now - HeldLookback, tracking: true), cancellationToken)
+            .ConfigureAwait(false);
+
+        foreach (var notification in held)
+        {
+            var imported = await importer.ImportAsync(connection, notification, null, cancellationToken).ConfigureAwait(false);
+
+            if (!imported.IsSuccess && !imported.Errors.Contains(DomainErrors.Bank.AwaitingCounterpart))
+            {
+                Log.Debug(
+                    "Pending bank transaction {ExternalId} of {User} is still not imported: {Reason}",
+                    notification.ExternalId,
+                    connection.CreatedBy,
+                    imported.Errors.FirstOrDefault()?.Code);
+            }
+        }
     }
 
     public async Task<int> ImportStatementAsync(BankConnection connection, IReadOnlyCollection<BankTransaction> transactions, CancellationToken cancellationToken)
@@ -141,6 +189,8 @@ public sealed class BankTransactionSyncService(
             .Select(g => g.First())
             .ToList();
 
+        await RepairAttributionAsync(connection.CreatedBy, connection.Label, connection.Id, candidates, cancellationToken).ConfigureAwait(false);
+
         var fresh = await FilterNewAsync(connection.CreatedBy, candidates, cancellationToken).ConfigureAwait(false);
 
         connection.LastSyncAt = now;
@@ -150,6 +200,11 @@ public sealed class BankTransactionSyncService(
         var notifications = fresh
             .Select(t => ToNotification(connection.CreatedBy, connection.Label, connection.Id, t, isRead: false, status))
             .ToList();
+
+        if (connection.AutoImport)
+        {
+            await RetryHeldAsync(connection, now, cancellationToken).ConfigureAwait(false);
+        }
 
         if (notifications.Count > 0)
         {
@@ -193,6 +248,7 @@ public sealed class BankTransactionSyncService(
         {
             connection.BackfillFrom = from;
             connection.BackfillCursor = to;
+            connection.BackfillStartedAt = to;
             connection.BackfillFailures = 0;
         }
 
@@ -258,6 +314,7 @@ public sealed class BankTransactionSyncService(
         {
             connection.BackfillFrom = null;
             connection.BackfillCursor = null;
+            connection.BackfillStartedAt = null;
 
             if (secret is null)
             {
@@ -304,6 +361,7 @@ public sealed class BankTransactionSyncService(
                 {
                     connection.BackfillFrom = null;
                     connection.BackfillCursor = null;
+                    connection.BackfillStartedAt = null;
                     connection.BackfillFailures = 0;
                 }
             }
@@ -342,6 +400,7 @@ public sealed class BankTransactionSyncService(
 
             connection.BackfillFrom = null;
             connection.BackfillCursor = null;
+            connection.BackfillStartedAt = null;
         }
         else
         {
@@ -375,6 +434,7 @@ public sealed class BankTransactionSyncService(
     {
         connection.BackfillFrom = null;
         connection.BackfillCursor = null;
+        connection.BackfillStartedAt = null;
 
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
@@ -385,6 +445,11 @@ public sealed class BankTransactionSyncService(
             .GroupBy(t => t.ExternalId, StringComparer.OrdinalIgnoreCase)
             .Select(g => g.First())
             .ToList();
+
+        if (connectionId is { } id)
+        {
+            await RepairAttributionAsync(createdBy, label, id, candidates, cancellationToken).ConfigureAwait(false);
+        }
 
         var fresh = await FilterNewAsync(createdBy, candidates, cancellationToken).ConfigureAwait(false);
 
@@ -438,11 +503,30 @@ public sealed class BankTransactionSyncService(
     {
         try
         {
-            await publisher.PublishAsync(createdBy, notifications.ToResponses(), cancellationToken).ConfigureAwait(false);
+            await publisher.PublishAsync(createdBy, await notifications.ToResponsesAsync(suggester, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Log.Warning(ex, "Failed to push bank notifications to user {User}", createdBy);
+        }
+    }
+
+    private async Task RepairAttributionAsync(string createdBy, string label, int connectionId, List<BankTransaction> candidates, CancellationToken cancellationToken)
+    {
+        var verified = candidates.Where(t => t.Account is not null).Select(StoredId).ToList();
+
+        if (verified.Count == 0)
+        {
+            return;
+        }
+
+        var moved = await notificationRepository
+            .ReassignAsync(createdBy, verified, connectionId, Truncate(label, 64), cancellationToken)
+            .ConfigureAwait(false);
+
+        if (moved > 0)
+        {
+            Log.Information("Moved {Count} bank transactions of {User} to the account they belong to ({Label})", moved, createdBy, label);
         }
     }
 
@@ -508,6 +592,7 @@ public sealed class BankTransactionSyncService(
         connection.Status = BankConnectionStatus.TokenInvalid;
         connection.BackfillFrom = null;
         connection.BackfillCursor = null;
+        connection.BackfillStartedAt = null;
 
         var issue = new BankNotification
             {
@@ -551,6 +636,8 @@ public sealed class BankTransactionSyncService(
             Counterparty = Truncate(transaction.Counterparty, 256),
             Purpose = Truncate(transaction.Purpose, 512),
             OccurredAt = transaction.OccurredAt,
+            Mcc = transaction.Mcc,
+            BalanceAfter = transaction.BalanceAfter,
             IsRead = isRead,
             BankConnectionId = connectionId,
             ImportStatus = type == BankTransactionType.Exchange ? BankImportStatus.None : importStatus,

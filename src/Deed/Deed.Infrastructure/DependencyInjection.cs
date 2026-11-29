@@ -3,6 +3,7 @@ using Deed.Application.Abstractions.Data;
 using Deed.Application.Abstractions.Services;
 using Deed.Application.Abstractions.Settings;
 using Deed.Application.BankConnections.Service;
+using Deed.Application.BankConnections.Statements;
 using Deed.Domain.Repositories;
 using Deed.Infrastructure.BackgroundJobs.BankAccountRefresh;
 using Deed.Infrastructure.BackgroundJobs.BankBackfill;
@@ -113,6 +114,10 @@ public static class DependencyInjection
         services.ConfigureOptions<BankAccountRefreshJobSetup>();
 
         services.ConfigureOptions<StatementMailSyncJobSetup>();
+
+        services.AddScoped<IStatementMailSyncService, StatementMailSyncService>();
+
+        services.AddSingleton<IStatementMailSyncTrigger, QuartzStatementMailSyncTrigger>();
 
         return services;
     }

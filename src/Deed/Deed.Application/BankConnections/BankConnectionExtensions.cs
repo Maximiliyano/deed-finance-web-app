@@ -21,7 +21,8 @@ internal static class BankConnectionExtensions
             connection.BackfillFrom,
             connection.BackfillCursor,
             connection.IsExcluded,
-            connection.Provider == BankProvider.PrivatMail ? connection.ProviderAccountId : null);
+            connection.Provider == BankProvider.PrivatMail ? connection.ProviderAccountId : null,
+            connection.BackfillStartedAt);
 
     internal static IReadOnlyList<BankConnectionResponse> ToResponses(this IEnumerable<BankConnection> connections)
         => [.. connections.Select(c => c.ToResponse())];

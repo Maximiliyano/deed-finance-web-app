@@ -43,7 +43,8 @@ export class ConnectPrivatMailDialogComponent {
   protected readonly form = this.fb.nonNullable.group({
     label: [DEFAULT_LABEL, [Validators.maxLength(MAX_LABEL)]],
     iban: ['', [Validators.required, ibanValidator]],
-    currency: [CURRENCY_DEFAULT as string, [Validators.required]]
+    currency: [CURRENCY_DEFAULT as string, [Validators.required]],
+    generateCapital: [true]
   });
 
   protected readonly created = signal<PrivatMailConnection | null>(null);
@@ -59,19 +60,20 @@ export class ConnectPrivatMailDialogComponent {
   protected submit(): void {
     if (this.form.invalid || this.submitting() || this.created()) return;
 
-    const { label, iban, currency } = this.form.getRawValue();
+    const { label, iban, currency, generateCapital } = this.form.getRawValue();
 
     this.submitting.set(true);
     this.error.set(null);
 
     this.bankConnection
-      .connectPrivatMail({ label: label.trim() || DEFAULT_LABEL, iban: normalizeIban(iban), currency })
+      .connectPrivatMail({ label: label.trim() || DEFAULT_LABEL, iban: normalizeIban(iban), currency, generateCapital })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: connection => {
           this.submitting.set(false);
           this.form.markAsPristine();
           this.created.set(connection);
+          this.popup.info('Mailbox sync started');
         },
         error: (response: HttpErrorResponse) => {
           this.submitting.set(false);

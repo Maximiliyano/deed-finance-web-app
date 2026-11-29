@@ -31,7 +31,8 @@ export class ConnectPrivatDialogComponent {
 
   protected readonly form = this.fb.nonNullable.group({
     label: [this.data?.label ?? DEFAULT_LABEL, [Validators.maxLength(MAX_LABEL)]],
-    token: ['', [Validators.required, Validators.maxLength(512)]]
+    token: ['', [Validators.required, Validators.maxLength(512)]],
+    generateCapital: [true]
   });
 
   protected readonly accounts = signal<PrivatAccount[] | null>(null);
@@ -138,7 +139,7 @@ export class ConnectPrivatDialogComponent {
   }
 
   private connect(ibans: string[]): void {
-    const { label, token } = this.form.getRawValue();
+    const { label, token, generateCapital } = this.form.getRawValue();
     const base = label.trim() || DEFAULT_LABEL;
 
     this.submitting.set(true);
@@ -151,7 +152,8 @@ export class ConnectPrivatDialogComponent {
             label: ibans.length > 1 ? `${base} ${iban.slice(-4)}`.slice(0, MAX_LABEL) : base,
             token: token.trim(),
             iban,
-            currency: this.accounts()?.find(account => account.iban === iban)?.currency
+            currency: this.accounts()?.find(account => account.iban === iban)?.currency,
+            generateCapital
           })
         ),
         toArray(),

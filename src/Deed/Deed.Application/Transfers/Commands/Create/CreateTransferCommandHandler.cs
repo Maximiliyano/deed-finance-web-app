@@ -53,6 +53,11 @@ internal sealed class CreateTransferCommandHandler(
             return Result.Failure<int>(DomainErrors.General.NotFound("destination capital"));
         }
 
+        if (source.IsManaged || destination.IsManaged)
+        {
+            return Result.Failure<int>(DomainErrors.Capital.Managed);
+        }
+
         source.Balance -= command.Amount;
         destination.Balance += command.DestinationAmount;
 

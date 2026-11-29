@@ -35,6 +35,11 @@ internal sealed class DeleteTransferCommandHandler(
             .GetAsync(new CapitalByIdSpecification(transfer.DestinationCapitalId, user.Id), cancellationToken)
             .ConfigureAwait(false);
 
+        if (source?.IsManaged == true || destination?.IsManaged == true)
+        {
+            return Result.Failure(DomainErrors.Capital.Managed);
+        }
+
         if (source is not null)
         {
             source.Balance += transfer.Amount;

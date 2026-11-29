@@ -190,6 +190,21 @@ public sealed class StatementMailImportServiceTests
     }
 
     [Fact]
+    public void ToTransactions_RowWithBalance_KeepsItAsBalanceAfter()
+    {
+        // Arrange
+        var statement = new ParsedStatement([new StatementRow(Now, -10m, null, "Coffee", null, 250.75m), new StatementRow(Now, -5m, null, "Tea", null, null)], [], string.Empty);
+
+        // Act
+        var transactions = StatementMailImportService.ToTransactions(_connection, statement);
+
+        // Assert
+        transactions[0].BalanceAfter.Should().Be(250.75m);
+        transactions[0].Mcc.Should().BeNull();
+        transactions[1].BalanceAfter.Should().BeNull();
+    }
+
+    [Fact]
     public void ToTransactions_RowWithCounterparty_KeepsTheDescriptionAsPurpose()
     {
         // Arrange

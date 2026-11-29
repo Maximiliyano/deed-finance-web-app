@@ -59,7 +59,7 @@ public sealed class ReminderDigestJobTests
     }
 
     [Fact]
-    public async Task Execute_UtilityBillReminderWithoutSummaryEmail_StillSends()
+    public async Task Execute_UtilityBillReminderWithSummaryEmailOff_DoesNotSend()
     {
         // Arrange
         _settings.GetAllWithRemindersEnabledAsync(Arg.Any<CancellationToken>()).Returns([Settings("0 0/5 * * * ?", enabled: true, summary: false)]);
@@ -68,9 +68,25 @@ public sealed class ReminderDigestJobTests
         await new ReminderDigestJob(_settings, _digest).Execute(_context);
 
         // Assert
+        await _digest.DidNotReceive().SendAsync(Arg.Any<UserSettingsEntity>(), Arg.Any<ReminderDigestRequest>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Execute_UtilityBillsAndBalanceOnSameSchedule_AreRequestedTogether()
+    {
+        // Arrange
+        var settings = Settings("0 0/5 * * * ?", enabled: true);
+        settings.BalanceReminderEnabled = true;
+        settings.BalanceReminderCron = "0 0/5 * * * ?";
+        _settings.GetAllWithRemindersEnabledAsync(Arg.Any<CancellationToken>()).Returns([settings]);
+
+        // Act
+        await new ReminderDigestJob(_settings, _digest).Execute(_context);
+
+        // Assert
         await _digest.Received(1).SendAsync(
             Arg.Any<UserSettingsEntity>(),
-            Arg.Is<ReminderDigestRequest>(r => r.IncludeUtilityBills),
+            Arg.Is<ReminderDigestRequest>(r => r.IncludeUtilityBills && r.IncludeBalance),
             Arg.Any<DateTimeOffset>(),
             Arg.Any<CancellationToken>());
     }

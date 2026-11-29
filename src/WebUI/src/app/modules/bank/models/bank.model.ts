@@ -19,6 +19,7 @@ export interface BankConnection {
   backfillCursor: string | null;
   isExcluded: boolean;
   mailKey: string | null;
+  backfillStartedAt: string | null;
 }
 
 export interface BankHistoryImportRequest {
@@ -35,12 +36,14 @@ export interface ConnectPrivatRequest {
   iban: string;
   label: string;
   currency?: string;
+  generateCapital?: boolean;
 }
 
 export interface ConnectPrivatMailRequest {
   iban: string;
   label: string;
   currency?: string;
+  generateCapital?: boolean;
 }
 
 export interface PrivatMailConnection {
@@ -59,6 +62,8 @@ export interface ConnectMonobankRequest {
   iban: string;
   label: string;
   currency?: string;
+  generateCapital?: boolean;
+  balance?: number;
 }
 
 export interface PrivatAccount {
@@ -111,6 +116,10 @@ export interface BankNotification {
   isRead: boolean;
   importStatus: BankImportStatus;
   bankConnectionId: number | null;
+  mcc?: number | null;
+  balanceAfter?: number | null;
+  suggestedCategoryId?: number | null;
+  suggestedCategoryName?: string | null;
 }
 
 export interface BankNotifications {

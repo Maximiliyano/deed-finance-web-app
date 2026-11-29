@@ -21,6 +21,7 @@ export class CategoryBreakdownComponent {
   tone = input<'danger' | 'success'>('danger');
   reorderable = input(false);
   readonly = input(false);
+  lockedCapitalIds = input<ReadonlySet<number>>(new Set<number>());
   percentFormat = input('1.0-2');
   autoExpand = input(false);
 
@@ -83,9 +84,13 @@ export class CategoryBreakdownComponent {
   protected onEdit(event: Event, item: BreakdownItem): void {
     event.stopPropagation();
 
-    if (!this.readonly()) {
+    if (!this.readonly() && !this.isLocked(item)) {
       this.edit.emit(item);
     }
+  }
+
+  protected isLocked(item: BreakdownItem): boolean {
+    return this.lockedCapitalIds().has(item.capitalId);
   }
 
   protected onRemove(event: Event, id: number): void {

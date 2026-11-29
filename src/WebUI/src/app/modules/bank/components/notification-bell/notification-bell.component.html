@@ -36,7 +36,7 @@
         }
       </div>
 
-      @if (items().length === 0 && goalItems().length === 0) {
+      @if (items().length === 0 && goalItems().length === 0 && !showImport()) {
         <div class="empty-state compact">
           <p class="empty-title">No notifications yet</p>
           <p class="empty-hint">
@@ -49,6 +49,52 @@
         </div>
       } @else {
         <ul class="bell-list">
+          @if (showImport()) {
+            <li>
+              <div class="bell-item unread bell-goal bell-import" role="status">
+                <span class="bell-icon warn"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i></span>
+                <span class="bell-body">
+                  <span class="bell-line">
+                    <span class="bell-name">Importing bank history</span>
+                    <span class="bell-amount">{{ importPercent() }}%</span>
+                  </span>
+                  @if (importRows().length > 1) {
+                    @for (row of importRows(); track row.id) {
+                      <span class="bell-meta bell-import-row">
+                        <span class="bell-import-label">{{ row.label }}</span>
+                        <span>{{ row.percent }}%</span>
+                      </span>
+                    }
+                  }
+                  <div
+                    class="progress"
+                    role="progressbar"
+                    aria-label="History import progress"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    [attr.aria-valuenow]="importPercent()"
+                  >
+                    <div class="progress-bar" [style.width.%]="importPercent()"></div>
+                  </div>
+                  @if (importCursor(); as cursor) {
+                    <span class="bell-meta bell-wrap">
+                      Now at {{ cursor | date: 'dd MMM yyyy' }}, going back to {{ importFrom() | date: 'dd MMM yyyy' }}.
+                    </span>
+                  }
+                  <span class="bell-actions">
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-sm"
+                      [disabled]="cancelling()"
+                      (click)="cancelImport()"
+                    >
+                      Cancel import
+                    </button>
+                  </span>
+                </span>
+              </div>
+            </li>
+          }
           @for (goal of goalItems(); track goal.id) {
             <li>
               <div class="bell-item unread bell-goal">
@@ -103,6 +149,12 @@
                     <span class="bell-tag">{{ subtitle(item) }}</span>
                     @if (item.purpose) {
                       <span class="bell-meta">{{ item.purpose }}</span>
+                    }
+                    @if (category(item); as text) {
+                      <span class="bell-tag">{{ text }}</span>
+                    }
+                    @if (balance(item); as text) {
+                      <span class="bell-meta bell-balance">{{ text }}</span>
                     }
                   }
                   <span class="bell-time">{{ item.occurredAt | date: 'dd MMM, HH:mm' }}</span>

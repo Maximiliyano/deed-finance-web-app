@@ -1,5 +1,6 @@
 using Deed.Application.Auth;
 using Deed.Application.BankConnections.Specifications;
+using Deed.Application.BankNotifications.Import;
 using Deed.Application.BankNotifications.Queries.GetAll;
 using Deed.Application.BankNotifications.Specifications;
 using Deed.Domain.Entities;
@@ -17,6 +18,7 @@ public sealed class GetBankNotificationsQueryHandlerTests
     private readonly IUser _userMock = Substitute.For<IUser>();
     private readonly IBankNotificationRepository _repositoryMock = Substitute.For<IBankNotificationRepository>();
     private readonly IBankConnectionRepository _connectionsMock = Substitute.For<IBankConnectionRepository>();
+    private readonly IBankCategorySuggester _suggesterMock = Substitute.For<IBankCategorySuggester>();
 
     private readonly GetBankNotificationsQueryHandler _handler;
 
@@ -34,7 +36,7 @@ public sealed class GetBankNotificationsQueryHandlerTests
             .GetAllAsync(Arg.Any<BankNotificationsByUserSpecification>(), Arg.Any<CancellationToken>())
             .Returns(new List<BankNotification>());
 
-        _handler = new GetBankNotificationsQueryHandler(_userMock, _repositoryMock, _connectionsMock);
+        _handler = new GetBankNotificationsQueryHandler(_userMock, _repositoryMock, _connectionsMock, _suggesterMock);
     }
 
     [Fact]
@@ -62,6 +64,36 @@ public sealed class GetBankNotificationsQueryHandlerTests
             matches(Notification(2)).Should().BeFalse();
             matches(Notification(null)).Should().BeTrue();
         }
+    }
+
+    [Fact]
+    public async Task Handle_PendingNotification_CarriesTheSuggestedCategoryAndBalance()
+    {
+        // Arrange
+        var pending = Notification(1);
+        pending.ImportStatus = BankImportStatus.Pending;
+        pending.Mcc = 5411;
+        pending.BalanceAfter = 99.5m;
+        var imported = Notification(1);
+        imported.ImportStatus = BankImportStatus.Imported;
+        _repositoryMock
+            .GetAllAsync(Arg.Any<BankNotificationsByUserSpecification>(), Arg.Any<CancellationToken>())
+            .Returns(new List<BankNotification> { pending, imported });
+        _suggesterMock
+            .SuggestAsync(pending, Arg.Any<CancellationToken>())
+            .Returns(new BankCategorySuggestion(1, "Groceries"));
+
+        // Act
+        var result = await _handler.Handle(new GetBankNotificationsQuery(), CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Items[0].SuggestedCategoryId.Should().Be(1);
+        result.Value.Items[0].SuggestedCategoryName.Should().Be("Groceries");
+        result.Value.Items[0].Mcc.Should().Be(5411);
+        result.Value.Items[0].BalanceAfter.Should().Be(99.5m);
+        result.Value.Items[1].SuggestedCategoryId.Should().BeNull();
+        await _suggesterMock.DidNotReceive().SuggestAsync(imported, Arg.Any<CancellationToken>());
     }
 
     private static BankNotification Notification(int? connectionId)

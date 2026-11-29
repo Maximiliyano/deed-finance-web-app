@@ -27,6 +27,7 @@ public sealed class ConnectMonobankCommandHandlerTests
     private readonly IDateTimeProvider _clockMock = Substitute.For<IDateTimeProvider>();
     private readonly IUnitOfWork _unitOfWorkMock = Substitute.For<IUnitOfWork>();
     private readonly IBankBackfillTrigger _triggerMock = Substitute.For<IBankBackfillTrigger>();
+    private readonly IBankConnectionCapitalGenerator _generatorMock = Substitute.For<IBankConnectionCapitalGenerator>();
 
     private readonly ConnectMonobankCommandHandler _handler;
 
@@ -40,7 +41,70 @@ public sealed class ConnectMonobankCommandHandlerTests
             .Returns((BankConnection?)null);
 
         _handler = new ConnectMonobankCommandHandler(
-            _userMock, _repositoryMock, _bankMock, _syncMock, _protectorMock, _clockMock, _unitOfWorkMock, _triggerMock);
+            _userMock, _repositoryMock, _bankMock, _syncMock, _protectorMock, _clockMock, _unitOfWorkMock, _triggerMock, _generatorMock);
+    }
+
+    [Fact]
+    public async Task Handle_GenerateCapital_GeneratesWithSuppliedBalance()
+    {
+        // Arrange
+        ReturnHistory();
+        _generatorMock
+            .GenerateAsync(Arg.Any<BankConnection>(), Arg.Any<decimal?>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success(7));
+
+        // Act
+        var result = await _handler.Handle(new ConnectMonobankCommand("secret", "acc-1", Iban, "Black", "UAH", true, 250.5m), CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        await _generatorMock.Received(1).GenerateAsync(Arg.Is<BankConnection>(c => c.AccountIban == Iban), 250.5m, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_GenerateCapitalFails_ReturnsError()
+    {
+        // Arrange
+        ReturnHistory();
+        _generatorMock
+            .GenerateAsync(Arg.Any<BankConnection>(), Arg.Any<decimal?>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Failure<int>(DomainErrors.Bank.CapitalCurrencyUnknown));
+
+        // Act
+        var result = await _handler.Handle(new ConnectMonobankCommand("secret", "acc-1", Iban, null, null, true), CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.Errors.Should().Contain(DomainErrors.Bank.CapitalCurrencyUnknown);
+    }
+
+    [Fact]
+    public async Task Handle_CapitalAlreadyGenerated_StillSucceeds()
+    {
+        // Arrange
+        ReturnHistory();
+        _generatorMock
+            .GenerateAsync(Arg.Any<BankConnection>(), Arg.Any<decimal?>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Failure<int>(DomainErrors.Bank.CapitalAlreadyGenerated));
+
+        // Act
+        var result = await _handler.Handle(new ConnectMonobankCommand("secret", "acc-1", Iban, null, null, true), CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Handle_NoGenerateFlag_DoesNotGenerateCapital()
+    {
+        // Arrange
+        ReturnHistory();
+
+        // Act
+        await _handler.Handle(new ConnectMonobankCommand("secret", "acc-1", Iban), CancellationToken.None);
+
+        // Assert
+        await _generatorMock.DidNotReceive().GenerateAsync(Arg.Any<BankConnection>(), Arg.Any<decimal?>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -62,7 +126,8 @@ public sealed class ConnectMonobankCommandHandlerTests
             c.Label == "Black" &&
             c.Status == BankConnectionStatus.Active &&
             c.BackfillFrom == Now.AddDays(-3650) &&
-            c.BackfillCursor == Now.AddDays(-30)));
+            c.BackfillCursor == Now.AddDays(-30) &&
+            c.BackfillStartedAt == Now.AddDays(-30)));
         await _triggerMock.Received(1).TriggerAsync(Arg.Any<CancellationToken>());
     }
 
@@ -79,7 +144,7 @@ public sealed class ConnectMonobankCommandHandlerTests
 
         // Assert
         result.IsSuccess.Should().BeTrue();
-        _repositoryMock.Received(1).Create(Arg.Is<BankConnection>(c => c.BackfillCursor == Now));
+        _repositoryMock.Received(1).Create(Arg.Is<BankConnection>(c => c.BackfillCursor == Now && c.BackfillStartedAt == Now));
     }
 
     [Fact]

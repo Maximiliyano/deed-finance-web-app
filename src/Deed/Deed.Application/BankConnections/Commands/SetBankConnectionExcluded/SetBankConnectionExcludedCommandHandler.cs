@@ -35,6 +35,7 @@ internal sealed class SetBankConnectionExcludedCommandHandler(
         {
             connection.BackfillFrom = null;
             connection.BackfillCursor = null;
+            connection.BackfillStartedAt = null;
             connection.BackfillFailures = 0;
         }
 

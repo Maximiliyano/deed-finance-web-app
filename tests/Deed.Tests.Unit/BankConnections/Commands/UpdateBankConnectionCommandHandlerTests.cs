@@ -52,6 +52,38 @@ public sealed class UpdateBankConnectionCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_ConnectionOwnsManagedCapital_RejectsRelinking()
+    {
+        // Arrange
+        _connection.CapitalId = 3;
+        _capitalsMock.AnyAsync(Arg.Any<ManagedCapitalByConnectionSpecification>(), Arg.Any<CancellationToken>()).Returns(true);
+
+        // Act
+        var result = await _handler.Handle(new UpdateBankConnectionCommand(1, "Main", null, false, null, null), CancellationToken.None);
+
+        // Assert
+        result.Errors.Should().Contain(DomainErrors.Capital.Managed);
+        _connection.CapitalId.Should().Be(3);
+        await _unitOfWorkMock.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_LinkingCapitalManagedByAnotherConnection_Fails()
+    {
+        // Arrange
+        _capitalsMock
+            .GetAsync(Arg.Any<CapitalByIdSpecification>(), Arg.Any<CancellationToken>())
+            .Returns(new Capital(3) { Name = "Mono", Balance = 0m, Currency = CurrencyType.UAH, IsManaged = true, BankConnectionId = 99 });
+
+        // Act
+        var result = await _handler.Handle(new UpdateBankConnectionCommand(1, "Main", 3, false, null, null), CancellationToken.None);
+
+        // Assert
+        result.Errors.Should().Contain(DomainErrors.Capital.Managed);
+        await _unitOfWorkMock.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task Handle_NothingChanges_DoesNotSave()
     {
         // Arrange

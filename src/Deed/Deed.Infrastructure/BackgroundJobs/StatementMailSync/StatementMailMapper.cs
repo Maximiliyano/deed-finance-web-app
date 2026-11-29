@@ -10,14 +10,6 @@ internal static class StatementMailMapper
 
     internal static StatementMail Map(MimeMessage message, int maxAttachmentBytes)
     {
-        var recipients = message.To.Mailboxes
-            .Concat(message.Cc.Mailboxes)
-            .Select(mailbox => mailbox.Address)
-            .Concat(message.Headers
-                .Where(header => RecipientHeaders.Contains(header.Field, StringComparer.OrdinalIgnoreCase))
-                .Select(header => header.Value))
-            .ToList();
-
         var html = message.HtmlBody;
         var body = html is not null && html.Contains("<table", StringComparison.OrdinalIgnoreCase) ? html : message.TextBody;
 
@@ -25,10 +17,19 @@ internal static class StatementMailMapper
             message.From.Mailboxes.FirstOrDefault()?.Address,
             message.Subject,
             message.Headers[HeaderId.AuthenticationResults],
-            recipients,
+            Recipients(message),
             ReadAttachments(message, maxAttachmentBytes),
             body);
     }
+
+    internal static List<string> Recipients(MimeMessage message)
+        => message.To.Mailboxes
+            .Concat(message.Cc.Mailboxes)
+            .Select(mailbox => mailbox.Address)
+            .Concat(message.Headers
+                .Where(header => RecipientHeaders.Contains(header.Field, StringComparer.OrdinalIgnoreCase))
+                .Select(header => header.Value))
+            .ToList();
 
     private static List<StatementAttachment> ReadAttachments(MimeMessage message, int maxAttachmentBytes)
     {

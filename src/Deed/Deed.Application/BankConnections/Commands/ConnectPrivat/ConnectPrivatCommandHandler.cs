@@ -5,6 +5,7 @@ using Deed.Application.BankConnections.Service;
 using Deed.Application.BankConnections.Specifications;
 using Deed.Domain.Entities;
 using Deed.Domain.Enums;
+using Deed.Domain.Errors;
 using Deed.Domain.Providers;
 using Deed.Domain.Repositories;
 using Deed.Domain.Results;
@@ -20,7 +21,8 @@ internal sealed class ConnectPrivatCommandHandler(
     ITokenProtector tokenProtector,
     IDateTimeProvider dateTimeProvider,
     IUnitOfWork unitOfWork,
-    IBankBackfillTrigger backfillTrigger)
+    IBankBackfillTrigger backfillTrigger,
+    IBankConnectionCapitalGenerator capitalGenerator)
     : ICommandHandler<ConnectPrivatCommand>
 {
     private const string DefaultLabel = "Business";
@@ -83,10 +85,25 @@ internal sealed class ConnectPrivatCommandHandler(
             .StageHistoryAsync(user.Id, label, connection.Id, connection.Currency, check.Value, cancellationToken)
             .ConfigureAwait(false);
 
+        if (connection.BackfillCursor is null)
+        {
+            connection.BackfillStartedAt = now.AddDays(-HistoryDays);
+        }
+
         connection.BackfillFrom ??= now.AddDays(-FullHistoryDays);
         connection.BackfillCursor ??= now.AddDays(-HistoryDays);
 
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        if (command.GenerateCapital)
+        {
+            var generated = await capitalGenerator.GenerateAsync(connection, null, cancellationToken).ConfigureAwait(false);
+
+            if (!generated.IsSuccess && !generated.Errors.Contains(DomainErrors.Bank.CapitalAlreadyGenerated))
+            {
+                return Result.Failure(generated.Errors);
+            }
+        }
 
         await backfillTrigger.TriggerAsync(cancellationToken).ConfigureAwait(false);
 

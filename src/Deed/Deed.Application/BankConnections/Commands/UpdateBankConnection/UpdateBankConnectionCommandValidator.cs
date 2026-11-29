@@ -20,15 +20,5 @@ internal sealed class UpdateBankConnectionCommandValidator : AbstractValidator<U
             .NotNull()
             .When(c => c.AutoImport)
             .WithMessage("Link a capital to enable automatic adding.");
-
-        RuleFor(c => c.ExpenseCategoryId)
-            .NotNull()
-            .When(c => c.AutoImport)
-            .WithMessage("Choose an expense category for automatic adding.");
-
-        RuleFor(c => c.IncomeCategoryId)
-            .NotNull()
-            .When(c => c.AutoImport)
-            .WithMessage("Choose an income category for automatic adding.");
     }
 }

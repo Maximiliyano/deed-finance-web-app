@@ -25,6 +25,7 @@ public sealed class BankAccountRefreshServiceTests
     private readonly ITokenProtector _protectorMock = Substitute.For<ITokenProtector>();
     private readonly IDateTimeProvider _clockMock = Substitute.For<IDateTimeProvider>();
     private readonly IUnitOfWork _unitOfWorkMock = Substitute.For<IUnitOfWork>();
+    private readonly IManagedCapitalBalanceAligner _alignerMock = Substitute.For<IManagedCapitalBalanceAligner>();
 
     private readonly BankAccountRefreshService _service;
 
@@ -36,7 +37,7 @@ public sealed class BankAccountRefreshServiceTests
             .GetAllAsync(Arg.Any<BankAccountsByUserSpecification>(), Arg.Any<CancellationToken>())
             .Returns(new List<BankAccount>());
 
-        _service = new BankAccountRefreshService(_connectionsMock, _accountsMock, _notificationsMock, _bankMock, _protectorMock, _clockMock, _unitOfWorkMock);
+        _service = new BankAccountRefreshService(_connectionsMock, _accountsMock, _notificationsMock, _bankMock, _protectorMock, _clockMock, _unitOfWorkMock, _alignerMock);
     }
 
     [Fact]
@@ -214,6 +215,40 @@ public sealed class BankAccountRefreshServiceTests
         // Assert
         await _notificationsMock.Received(1).SetCurrencyAsync("owner", 1, "EUR", Arg.Any<CancellationToken>());
         await _notificationsMock.Received(1).SetCurrencyAsync("owner", 2, "UAH", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task RefreshAsync_LinkedConnectionWithKnownBalance_AlignsItsManagedCapital()
+    {
+        // Arrange
+        var linked = Connection(1, "enc:secret", IbanOne);
+        linked.CapitalId = 3;
+        var unlinked = Connection(2, "enc:secret", IbanTwo);
+        ReturnConnections(linked, unlinked);
+        ReturnAccounts("secret", new PrivatAccount(IbanOne, "UAH", null, 1500.5m), new PrivatAccount(IbanTwo, "UAH", null, 7m));
+
+        // Act
+        await _service.RefreshAsync(CancellationToken.None);
+
+        // Assert
+        await _alignerMock.Received(1).AlignAsync(linked, 1500.5m, Arg.Any<CancellationToken>());
+        await _alignerMock.DidNotReceive().AlignAsync(unlinked, Arg.Any<decimal>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task RefreshAsync_LinkedConnectionWithUnknownBalance_DoesNotAlign()
+    {
+        // Arrange
+        var linked = Connection(1, "enc:secret", IbanOne);
+        linked.CapitalId = 3;
+        ReturnConnections(linked);
+        ReturnAccounts("secret", new PrivatAccount(IbanOne, "UAH", null, null));
+
+        // Act
+        await _service.RefreshAsync(CancellationToken.None);
+
+        // Assert
+        await _alignerMock.DidNotReceive().AlignAsync(Arg.Any<BankConnection>(), Arg.Any<decimal>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

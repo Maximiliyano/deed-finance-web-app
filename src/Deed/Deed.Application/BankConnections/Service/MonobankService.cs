@@ -170,7 +170,23 @@ public sealed class MonobankService(
             CurrencyName(ReadInt(item, "currencyCode")),
             counterName ?? description,
             comment ?? (counterName is null ? null : description),
-            DateTimeOffset.FromUnixTimeSeconds(ReadLong(item, "time")));
+            DateTimeOffset.FromUnixTimeSeconds(ReadLong(item, "time")),
+            ReadMcc(item),
+            item.TryGetProperty("balance", out var balance) && balance.ValueKind == JsonValueKind.Number && balance.TryGetInt64(out var minor)
+                ? minor / MinorUnits
+                : null);
+    }
+
+    private static int? ReadMcc(JsonElement item)
+    {
+        var mcc = ReadInt(item, "mcc");
+
+        if (mcc <= 0)
+        {
+            mcc = ReadInt(item, "originalMcc");
+        }
+
+        return mcc > 0 ? mcc : null;
     }
 
     private static string CurrencyName(int code)

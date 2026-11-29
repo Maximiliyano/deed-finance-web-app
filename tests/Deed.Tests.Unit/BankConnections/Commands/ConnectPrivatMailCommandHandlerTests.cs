@@ -1,12 +1,14 @@
 using Deed.Application.Abstractions.Settings;
 using Deed.Application.Auth;
 using Deed.Application.BankConnections.Commands.ConnectPrivatMail;
+using Deed.Application.BankConnections.Service;
 using Deed.Application.BankConnections.Specifications;
 using Deed.Domain.Entities;
 using Deed.Domain.Enums;
 using Deed.Domain.Errors;
 using Deed.Domain.Providers;
 using Deed.Domain.Repositories;
+using Deed.Domain.Results;
 using FluentAssertions;
 using Microsoft.Extensions.Options;
 using NSubstitute;
@@ -22,6 +24,8 @@ public sealed class ConnectPrivatMailCommandHandlerTests
     private readonly IBankConnectionRepository _repositoryMock = Substitute.For<IBankConnectionRepository>();
     private readonly IDateTimeProvider _clockMock = Substitute.For<IDateTimeProvider>();
     private readonly IUnitOfWork _unitOfWorkMock = Substitute.For<IUnitOfWork>();
+    private readonly IStatementMailSyncTrigger _triggerMock = Substitute.For<IStatementMailSyncTrigger>();
+    private readonly IBankConnectionCapitalGenerator _generatorMock = Substitute.For<IBankConnectionCapitalGenerator>();
 
     public ConnectPrivatMailCommandHandlerTests()
     {
@@ -58,6 +62,23 @@ public sealed class ConnectPrivatMailCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_NewAccount_StartsAMailboxCheckForItsKeyAfterSaving()
+    {
+        // Arrange
+        var handler = CreateHandler(enabled: true);
+
+        // Act
+        var result = await handler.Handle(new ConnectPrivatMailCommand(Iban), CancellationToken.None);
+
+        // Assert
+        Received.InOrder(() =>
+        {
+            _unitOfWorkMock.SaveChangesAsync(Arg.Any<CancellationToken>());
+            _triggerMock.TriggerAsync(Arg.Is<IReadOnlyCollection<string>>(keys => keys.Single() == result.Value.MailKey), Arg.Any<CancellationToken>());
+        });
+    }
+
+    [Fact]
     public async Task Handle_CustomLabel_IsKept()
     {
         // Arrange
@@ -86,6 +107,38 @@ public sealed class ConnectPrivatMailCommandHandlerTests
         result.IsSuccess.Should().BeFalse();
         result.Errors.Should().Contain(DomainErrors.Bank.AccountAlreadyConnected);
         _repositoryMock.DidNotReceive().Create(Arg.Any<BankConnection>());
+        await _triggerMock.DidNotReceive().TriggerAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_GenerateCapital_GeneratesAndKeepsTheConnectionWhenItFails()
+    {
+        // Arrange
+        var handler = CreateHandler(enabled: true);
+        _generatorMock
+            .GenerateAsync(Arg.Any<BankConnection>(), Arg.Any<decimal?>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Failure<int>(DomainErrors.Bank.CapitalCurrencyUnknown));
+
+        // Act
+        var result = await handler.Handle(new ConnectPrivatMailCommand(Iban, null, null, true), CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Value.MailKey.Should().NotBeNullOrEmpty();
+        await _generatorMock.Received(1).GenerateAsync(Arg.Is<BankConnection>(c => c.AccountIban == Iban), null, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_NoGenerateFlag_DoesNotGenerateCapital()
+    {
+        // Arrange
+        var handler = CreateHandler(enabled: true);
+
+        // Act
+        await handler.Handle(new ConnectPrivatMailCommand(Iban), CancellationToken.None);
+
+        // Assert
+        await _generatorMock.DidNotReceive().GenerateAsync(Arg.Any<BankConnection>(), Arg.Any<decimal?>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -110,6 +163,6 @@ public sealed class ConnectPrivatMailCommandHandlerTests
             ? new StatementMailSettings { Host = "imap.example.org", UserName = "u", Password = "p", Address = "deed.statements@gmail.com" }
             : new StatementMailSettings();
 
-        return new ConnectPrivatMailCommandHandler(_userMock, _repositoryMock, Options.Create(settings), _clockMock, _unitOfWorkMock);
+        return new ConnectPrivatMailCommandHandler(_userMock, _repositoryMock, Options.Create(settings), _clockMock, _unitOfWorkMock, _triggerMock, _generatorMock);
     }
 }

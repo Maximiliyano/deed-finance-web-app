@@ -40,6 +40,11 @@ internal sealed class PayUtilityBillCommandHandler(
             return Result.Failure<int>(DomainErrors.General.NotFound(nameof(capital)));
         }
 
+        if (capital.IsManaged)
+        {
+            return Result.Failure<int>(DomainErrors.Capital.Managed);
+        }
+
         if (capital.OnlyForSavings)
         {
             return Result.Failure<int>(DomainErrors.Capital.ForSavingsOnly);

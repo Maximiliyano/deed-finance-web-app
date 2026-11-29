@@ -22,6 +22,11 @@ internal sealed class DeleteCapitalCommandHandler(
             return Result.Failure(DomainErrors.General.NotFound(nameof(capital)));
         }
 
+        if (capital.IsManaged)
+        {
+            return Result.Failure(DomainErrors.Capital.Managed);
+        }
+
         if (await repository.HasReferencesAsync(capital.Id, cancellationToken).ConfigureAwait(false))
         {
             return Result.Failure(DomainErrors.Capital.ReferenceExists);

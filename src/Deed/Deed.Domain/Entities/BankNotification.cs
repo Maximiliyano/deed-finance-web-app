@@ -28,6 +28,10 @@ public sealed class BankNotification : Entity, IAuditableEntity
 
     public DateTimeOffset OccurredAt { get; set; }
 
+    public int? Mcc { get; set; }
+
+    public decimal? BalanceAfter { get; set; }
+
     public bool IsRead { get; set; }
 
     public int? BankConnectionId { get; set; }

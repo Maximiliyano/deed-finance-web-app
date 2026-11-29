@@ -196,12 +196,35 @@
   color: var(--text-muted);
 }
 
+.bell-balance {
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
 .bell-goal {
   cursor: default;
 
   &:hover {
     background: var(--primary-light);
   }
+}
+
+.bell-import {
+  .progress {
+    margin: var(--space-1) 0;
+  }
+}
+
+.bell-import-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.bell-import-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .bell-wrap {

@@ -32,7 +32,9 @@
 
     <div class="dialog-footer">
       <button type="button" class="btn btn-secondary btn-sm" (click)="done()">Done</button>
-      <button type="button" class="btn btn-primary btn-sm" (click)="linkCapital()">Link a capital</button>
+      <button type="button" class="btn btn-primary btn-sm" (click)="linkCapital()">
+        {{ form.controls.generateCapital.value ? 'Connection settings' : 'Link a capital' }}
+      </button>
     </div>
   } @else {
     <div class="dialog-body">
@@ -77,6 +79,14 @@
           }
         </select>
       </div>
+
+      <label class="checkbox-row">
+        <input type="checkbox" class="checkbox" formControlName="generateCapital" />
+        <span class="checkbox-label">Create a capital for this account automatically</span>
+      </label>
+      <span class="form-hint"
+        >A created capital starts at zero, is filled from the statements and cannot be edited by hand.</span
+      >
 
       @if (error(); as message) {
         <p class="field-error" role="alert">{{ message }}</p>

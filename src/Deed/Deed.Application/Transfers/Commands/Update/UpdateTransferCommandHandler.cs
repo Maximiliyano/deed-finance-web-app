@@ -56,6 +56,11 @@ internal sealed class UpdateTransferCommandHandler(
             }
         }
 
+        if (capitals.Values.Any(c => c.IsManaged))
+        {
+            return Result.Failure(DomainErrors.Capital.Managed);
+        }
+
         if (!capitals.TryGetValue(command.SourceCapitalId, out var source))
         {
             return Result.Failure(DomainErrors.General.NotFound("source capital"));

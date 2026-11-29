@@ -27,6 +27,11 @@ internal sealed class UpdateIncomeCommandHandler(
             return Result.Failure(DomainErrors.General.NotFound(nameof(income)));
         }
 
+        if (income.Capital.IsManaged)
+        {
+            return Result.Failure(DomainErrors.Capital.Managed);
+        }
+
         if (HasNoChanges(command, income))
         {
             return Result.Success();

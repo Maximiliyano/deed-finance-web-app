@@ -49,6 +49,15 @@ export class DashboardStore {
   readonly capitals = toSignal(this.capitalService.capitals$, { initialValue: [] });
   readonly exchanges = toSignal(this.exchangeService.getLatest(), { initialValue: [] });
 
+  readonly managedCapitalIds = computed<ReadonlySet<number>>(
+    () =>
+      new Set(
+        this.capitals()
+          .filter(capital => capital.isManaged)
+          .map(capital => capital.id)
+      )
+  );
+
   readonly isAnonymous = computed(() => !this.user());
   readonly userCurrency = computed(() => this.settings()?.currency ?? CURRENCY_DEFAULT);
   readonly showDualCurrency = computed(() => this.userCurrency() !== CURRENCY_DEFAULT);

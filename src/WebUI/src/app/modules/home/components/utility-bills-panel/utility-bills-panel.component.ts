@@ -102,7 +102,9 @@ export class UtilityBillsPanelComponent implements OnInit {
   openDialog(bill?: UtilityBillResponse): void {
     const data: UtilityBillDialogData = {
       bill,
-      capitals: this.store.capitals().filter(capital => !capital.onlyForSavings),
+      capitals: this.store
+        .capitals()
+        .filter(capital => !capital.onlyForSavings && (!capital.isManaged || capital.id === bill?.capitalId)),
       categories: this.categories()
     };
     const ref = this.dialogService.open(UtilityBillDialogComponent, { data });

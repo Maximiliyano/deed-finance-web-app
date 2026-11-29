@@ -39,7 +39,11 @@ internal sealed class CapitalConfiguration : IEntityTypeConfiguration<Capital>
 
         builder.Property(x => x.IncludeInTotal).HasDefaultValue(true);
         builder.Property(x => x.OnlyForSavings).HasDefaultValue(false);
+        builder.Property(x => x.IsManaged).HasDefaultValue(false);
         builder.Property(x => x.OrderIndex).HasDefaultValue(0);
+
+        builder.HasIndex(c => c.BankConnectionId)
+            .HasFilter("[BankConnectionId] IS NOT NULL");
 
         builder.Property(c => c.CreatedBy)
             .IsRequired()

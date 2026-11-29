@@ -24,6 +24,11 @@ internal sealed class DeleteIncomeCommandHandler(
             return Result.Failure(DomainErrors.General.NotFound(nameof(income)));
         }
 
+        if (income.Capital.IsManaged)
+        {
+            return Result.Failure(DomainErrors.Capital.Managed);
+        }
+
         income.Capital.Balance -= income.Amount;
 
         capitalRepository.Update(income.Capital);

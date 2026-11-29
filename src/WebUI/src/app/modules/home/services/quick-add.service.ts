@@ -49,7 +49,8 @@ export class QuickAddService {
   private readonly popup = inject(PopupMessageService);
 
   async addTransaction(kind: QuickKind): Promise<void> {
-    const [capitals, categories] = await Promise.all([this.loadCapitals(), this.loadCategories()]);
+    const [loaded, categories] = await Promise.all([this.loadCapitals(), this.loadCategories()]);
+    const capitals = loaded.filter(capital => !capital.isManaged);
     const type = kind === 'expense' ? CategoryType.Expenses : CategoryType.Incomes;
 
     const ref = this.dialogService.open(QuickTransactionDialogComponent, {
@@ -77,7 +78,7 @@ export class QuickAddService {
   }
 
   async transfer(sourceCapitalId?: number): Promise<void> {
-    const capitals = await this.loadCapitals();
+    const capitals = (await this.loadCapitals()).filter(capital => !capital.isManaged);
 
     const data: TransferDialogData = {
       capitals,
@@ -110,7 +111,8 @@ export class QuickAddService {
   }
 
   async addDebt(): Promise<void> {
-    const [capitals, debts] = await Promise.all([this.loadCapitals(), firstValueFrom(this.debtService.debts$)]);
+    const [loaded, debts] = await Promise.all([this.loadCapitals(), firstValueFrom(this.debtService.debts$)]);
+    const capitals = loaded.filter(capital => !capital.isManaged);
     const people = debts.flatMap(item => [item.source, item.recipient]);
 
     const data: DebtDialogData = {
@@ -161,7 +163,7 @@ export class QuickAddService {
 
     const data: FundGoalDialogData = {
       goal,
-      capitals: capitals.filter(capital => !capital.onlyForSavings),
+      capitals: capitals.filter(capital => !capital.onlyForSavings && !capital.isManaged),
       exchanges: this.store.exchanges()
     };
     const ref = this.dialogService.open(FundGoalDialogComponent, { data });

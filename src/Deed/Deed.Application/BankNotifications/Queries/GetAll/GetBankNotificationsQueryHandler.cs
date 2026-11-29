@@ -1,6 +1,7 @@
 using Deed.Application.Abstractions.Messaging;
 using Deed.Application.Auth;
 using Deed.Application.BankConnections.Specifications;
+using Deed.Application.BankNotifications.Import;
 using Deed.Application.BankNotifications.Responses;
 using Deed.Application.BankNotifications.Specifications;
 using Deed.Domain.Repositories;
@@ -11,7 +12,8 @@ namespace Deed.Application.BankNotifications.Queries.GetAll;
 internal sealed class GetBankNotificationsQueryHandler(
     IUser user,
     IBankNotificationRepository repository,
-    IBankConnectionRepository connectionRepository)
+    IBankConnectionRepository connectionRepository,
+    IBankCategorySuggester suggester)
     : IQueryHandler<GetBankNotificationsQuery, BankNotificationsResponse>
 {
     private const int MaxLimit = 100;
@@ -34,6 +36,6 @@ internal sealed class GetBankNotificationsQueryHandler(
             .CountAsync(new BankNotificationsByUserSpecification(user.Id, unreadOnly: true, connectionIds: connectionIds), cancellationToken)
             .ConfigureAwait(false);
 
-        return Result.Success(new BankNotificationsResponse(unread, items.ToResponses()));
+        return Result.Success(new BankNotificationsResponse(unread, await items.ToResponsesAsync(suggester, cancellationToken).ConfigureAwait(false)));
     }
 }

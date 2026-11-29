@@ -36,6 +36,11 @@ internal sealed class FundGoalCommandHandler(
             return Result.Failure(DomainErrors.General.NotFound("capital"));
         }
 
+        if (capital.IsManaged)
+        {
+            return Result.Failure(DomainErrors.Capital.Managed);
+        }
+
         if (capital.OnlyForSavings)
         {
             return Result.Failure(DomainErrors.Capital.ForSavingsOnly);

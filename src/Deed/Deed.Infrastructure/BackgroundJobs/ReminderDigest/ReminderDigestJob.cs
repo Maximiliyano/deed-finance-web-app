@@ -73,7 +73,7 @@ public sealed class ReminderDigestJob(
         var includeDebts = summaryEnabled && settings.DebtReminderEnabled
             && CronHelper.HasFiredInWindow(settings.DebtReminderCron, windowStart, now, zone);
 
-        var includeUtilityBills = settings.UtilityBillReminderEnabled
+        var includeUtilityBills = summaryEnabled && settings.UtilityBillReminderEnabled
             && CronHelper.HasFiredInWindow(settings.UtilityBillReminderCron, windowStart, now, zone);
 
         var activitySince = summaryEnabled && settings.ExpenseReminderEnabled

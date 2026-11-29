@@ -31,6 +31,8 @@ public sealed class BankTransactionSyncServiceTests
     private readonly IBankNotificationPublisher _publisherMock = Substitute.For<IBankNotificationPublisher>();
     private readonly IDateTimeProvider _clockMock = Substitute.For<IDateTimeProvider>();
     private readonly IUnitOfWork _unitOfWorkMock = Substitute.For<IUnitOfWork>();
+    private readonly IBankCategorySuggester _suggesterMock = Substitute.For<IBankCategorySuggester>();
+    private readonly IManagedCapitalBalanceAligner _alignerMock = Substitute.For<IManagedCapitalBalanceAligner>();
 
     private readonly BankTransactionSyncService _service;
     private readonly BankConnection _connection;
@@ -66,7 +68,7 @@ public sealed class BankTransactionSyncServiceTests
 
         _service = new BankTransactionSyncService(
             _connectionsMock, _notificationsMock, _settingsMock, [_bankMock], _importerMock,
-            _protectorMock, _emailMock, _publisherMock, _clockMock, _unitOfWorkMock);
+            _protectorMock, _emailMock, _publisherMock, _clockMock, _unitOfWorkMock, _suggesterMock, _alignerMock);
     }
 
     [Fact]
@@ -88,6 +90,21 @@ public sealed class BankTransactionSyncServiceTests
                            n.Amount == 150m)));
         _connection.LastSyncAt.Should().Be(Now);
         await _unitOfWorkMock.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task SyncAsync_TransactionWithMccAndBalance_StoresThemOnTheNotification()
+    {
+        // Arrange
+        ReturnTransactions(new BankTransaction(
+            "tx-b", BankTransactionDirection.Outgoing, 150m, "UAH", "Silpo", null, Now.AddMinutes(-2), 5411, 1234.56m));
+
+        // Act
+        await _service.SyncAsync(CancellationToken.None);
+
+        // Assert
+        _notificationsMock.Received(1).CreateRange(Arg.Is<IEnumerable<BankNotification>>(items =>
+            items.Single().Mcc == 5411 && items.Single().BalanceAfter == 1234.56m));
     }
 
     [Fact]
@@ -326,6 +343,7 @@ public sealed class BankTransactionSyncServiceTests
         response.InProgress.Should().BeTrue();
         _connection.BackfillFrom.Should().Be(from);
         _connection.BackfillCursor.Should().Be(Now);
+        _connection.BackfillStartedAt.Should().Be(Now);
         await _bankMock.DidNotReceive().GetTransactionsAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
         await _unitOfWorkMock.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
@@ -397,6 +415,7 @@ public sealed class BankTransactionSyncServiceTests
         // Arrange
         _connection.BackfillFrom = Now.AddDays(-90);
         _connection.BackfillCursor = Now;
+        _connection.BackfillStartedAt = Now;
         _connection.BackfillFailures = 9;
         _connectionsMock
             .GetAllAsync(Arg.Any<BackfillBankConnectionsSpecification>(), Arg.Any<CancellationToken>())
@@ -412,6 +431,7 @@ public sealed class BankTransactionSyncServiceTests
         imported.Should().Be(0);
         _connection.BackfillFrom.Should().BeNull();
         _connection.BackfillCursor.Should().BeNull();
+        _connection.BackfillStartedAt.Should().BeNull();
     }
 
     [Fact]
@@ -420,6 +440,7 @@ public sealed class BankTransactionSyncServiceTests
         // Arrange
         _connection.BackfillFrom = Now.AddDays(-90);
         _connection.BackfillCursor = Now.AddDays(-30);
+        _connection.BackfillStartedAt = Now;
         _connectionsMock
             .GetAllAsync(Arg.Any<BackfillBankConnectionsSpecification>(), Arg.Any<CancellationToken>())
             .Returns([_connection]);
@@ -431,6 +452,7 @@ public sealed class BankTransactionSyncServiceTests
         // Assert
         imported.Should().Be(1);
         _connection.BackfillCursor.Should().Be(Now.AddDays(-60));
+        _connection.BackfillStartedAt.Should().Be(Now);
         await _bankMock.Received(1).GetTransactionsAsync("token", _connection.AccountIban, Now.AddDays(-60), Now.AddDays(-30), Arg.Any<CancellationToken>());
     }
 
@@ -440,6 +462,7 @@ public sealed class BankTransactionSyncServiceTests
         // Arrange
         _connection.BackfillFrom = Now.AddDays(-40);
         _connection.BackfillCursor = Now.AddDays(-30);
+        _connection.BackfillStartedAt = Now;
         _connectionsMock
             .GetAllAsync(Arg.Any<BackfillBankConnectionsSpecification>(), Arg.Any<CancellationToken>())
             .Returns([_connection]);
@@ -451,6 +474,7 @@ public sealed class BankTransactionSyncServiceTests
         // Assert
         _connection.BackfillFrom.Should().BeNull();
         _connection.BackfillCursor.Should().BeNull();
+        _connection.BackfillStartedAt.Should().BeNull();
         await _bankMock.Received(1).GetTransactionsAsync("token", _connection.AccountIban, Now.AddDays(-40), Now.AddDays(-30), Arg.Any<CancellationToken>());
     }
 
@@ -562,7 +586,7 @@ public sealed class BankTransactionSyncServiceTests
             .Returns([_connection]);
         var service = new BankTransactionSyncService(
             _connectionsMock, _notificationsMock, _settingsMock, [monobank], _importerMock,
-            _protectorMock, _emailMock, _publisherMock, _clockMock, _unitOfWorkMock);
+            _protectorMock, _emailMock, _publisherMock, _clockMock, _unitOfWorkMock, _suggesterMock, _alignerMock);
 
         // Act
         await service.BackfillAsync(CancellationToken.None);
@@ -577,6 +601,7 @@ public sealed class BankTransactionSyncServiceTests
         // Arrange
         _connection.BackfillFrom = Now.AddDays(-90);
         _connection.BackfillCursor = Now;
+        _connection.BackfillStartedAt = Now;
         _connectionsMock
             .GetAllAsync(Arg.Any<BackfillBankConnectionsSpecification>(), Arg.Any<CancellationToken>())
             .Returns([_connection]);
@@ -590,6 +615,7 @@ public sealed class BankTransactionSyncServiceTests
         // Assert
         _connection.Status.Should().Be(BankConnectionStatus.TokenInvalid);
         _connection.BackfillCursor.Should().BeNull();
+        _connection.BackfillStartedAt.Should().BeNull();
     }
 
     [Fact]
@@ -643,6 +669,117 @@ public sealed class BankTransactionSyncServiceTests
     }
 
     [Fact]
+    public async Task SyncAsync_AutoImportEnabled_RetriesTransactionsHeldFromEarlierRuns()
+    {
+        // Arrange
+        _connection.CapitalId = 3;
+        _connection.AutoImport = true;
+        var held = new BankNotification
+        {
+            Kind = BankNotificationKind.Transaction,
+            Direction = BankTransactionDirection.Incoming,
+            ExternalId = "held-1",
+            ImportStatus = BankImportStatus.Pending,
+            CreatedBy = "owner"
+        };
+        _notificationsMock
+            .GetAllAsync(Arg.Any<PendingBankNotificationsByConnectionSpecification>(), Arg.Any<CancellationToken>())
+            .Returns(new List<BankNotification> { held });
+        _importerMock
+            .ImportAsync(Arg.Any<BankConnection>(), Arg.Any<BankNotification>(), Arg.Any<int?>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
+        ReturnTransactions();
+
+        // Act
+        await _service.SyncAsync(CancellationToken.None);
+
+        // Assert
+        await _importerMock.Received(1).ImportAsync(_connection, held, null, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task SyncAsync_HeldTransactionStillWaiting_DoesNotFailTheRun()
+    {
+        // Arrange
+        _connection.CapitalId = 3;
+        _connection.AutoImport = true;
+        var held = new BankNotification { Kind = BankNotificationKind.Transaction, ExternalId = "held-1", ImportStatus = BankImportStatus.Pending, CreatedBy = "owner" };
+        _notificationsMock
+            .GetAllAsync(Arg.Any<PendingBankNotificationsByConnectionSpecification>(), Arg.Any<CancellationToken>())
+            .Returns(new List<BankNotification> { held });
+        _importerMock
+            .ImportAsync(Arg.Any<BankConnection>(), Arg.Any<BankNotification>(), Arg.Any<int?>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Failure(DomainErrors.Bank.AwaitingCounterpart));
+        ReturnTransactions();
+
+        // Act
+        var created = await _service.SyncAsync(CancellationToken.None);
+
+        // Assert
+        created.Should().Be(0);
+        held.ImportStatus.Should().Be(BankImportStatus.Pending);
+    }
+
+    [Fact]
+    public async Task SyncAsync_ConnectionWithoutAutoImport_DoesNotRetryPendingTransactions()
+    {
+        // Arrange
+        _connection.CapitalId = 3;
+        ReturnTransactions();
+
+        // Act
+        await _service.SyncAsync(CancellationToken.None);
+
+        // Assert
+        await _notificationsMock.DidNotReceive().GetAllAsync(Arg.Any<PendingBankNotificationsByConnectionSpecification>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task SyncAsync_LinkedConnectionWithStatementBalance_AlignsToTheNewestTransactionBalance()
+    {
+        // Arrange
+        _connection.CapitalId = 3;
+        ReturnTransactions(
+            Transaction("tx-old", Now.AddMinutes(-20)) with { BalanceAfter = 900m },
+            Transaction("tx-new", Now.AddMinutes(-2)) with { BalanceAfter = 750m });
+        _alignerMock.AlignAsync(Arg.Any<BankConnection>(), Arg.Any<decimal>(), Arg.Any<CancellationToken>()).Returns(true);
+
+        // Act
+        await _service.SyncAsync(CancellationToken.None);
+
+        // Assert
+        await _alignerMock.Received(1).AlignAsync(_connection, 750m, Arg.Any<CancellationToken>());
+        await _unitOfWorkMock.Received(2).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task SyncAsync_StatementWithoutBalance_DoesNotAlign()
+    {
+        // Arrange
+        _connection.CapitalId = 3;
+        ReturnTransactions(Transaction("tx-1", Now.AddMinutes(-2)));
+
+        // Act
+        await _service.SyncAsync(CancellationToken.None);
+
+        // Assert
+        await _alignerMock.DidNotReceive().AlignAsync(Arg.Any<BankConnection>(), Arg.Any<decimal>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task SyncAsync_ConnectionWithoutCapital_DoesNotAlign()
+    {
+        // Arrange
+        ReturnTransactions(Transaction("tx-1", Now.AddMinutes(-2)) with { BalanceAfter = 5m });
+
+        // Act
+        await _service.SyncAsync(CancellationToken.None);
+
+        // Assert
+        await _alignerMock.DidNotReceive().AlignAsync(Arg.Any<BankConnection>(), Arg.Any<decimal>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task SyncAsync_MonobankConnection_UsesProviderAccountId()
     {
         // Arrange
@@ -655,7 +792,7 @@ public sealed class BankTransactionSyncServiceTests
         _connection.ProviderAccountId = "acc-id";
         var service = new BankTransactionSyncService(
             _connectionsMock, _notificationsMock, _settingsMock, [_bankMock, monobank], _importerMock,
-            _protectorMock, _emailMock, _publisherMock, _clockMock, _unitOfWorkMock);
+            _protectorMock, _emailMock, _publisherMock, _clockMock, _unitOfWorkMock, _suggesterMock, _alignerMock);
 
         // Act
         var created = await service.SyncAsync(CancellationToken.None);
@@ -907,7 +1044,7 @@ public sealed class BankTransactionSyncServiceTests
         _connection.ProviderAccountId = "acc-id";
         var service = new BankTransactionSyncService(
             _connectionsMock, _notificationsMock, _settingsMock, [_bankMock, monobank], _importerMock,
-            _protectorMock, _emailMock, _publisherMock, _clockMock, _unitOfWorkMock);
+            _protectorMock, _emailMock, _publisherMock, _clockMock, _unitOfWorkMock, _suggesterMock, _alignerMock);
 
         // Act
         var created = await service.SyncAsync(CancellationToken.None);
@@ -934,7 +1071,7 @@ public sealed class BankTransactionSyncServiceTests
         _connection.Currency = "UAH";
         var service = new BankTransactionSyncService(
             _connectionsMock, _notificationsMock, _settingsMock, [_bankMock, monobank], _importerMock,
-            _protectorMock, _emailMock, _publisherMock, _clockMock, _unitOfWorkMock);
+            _protectorMock, _emailMock, _publisherMock, _clockMock, _unitOfWorkMock, _suggesterMock, _alignerMock);
 
         // Act
         await service.SyncAsync(CancellationToken.None);
@@ -958,7 +1095,7 @@ public sealed class BankTransactionSyncServiceTests
         _connection.ProviderAccountId = "acc-id";
         var service = new BankTransactionSyncService(
             _connectionsMock, _notificationsMock, _settingsMock, [_bankMock, monobank], _importerMock,
-            _protectorMock, _emailMock, _publisherMock, _clockMock, _unitOfWorkMock);
+            _protectorMock, _emailMock, _publisherMock, _clockMock, _unitOfWorkMock, _suggesterMock, _alignerMock);
 
         // Act
         await service.SyncAsync(CancellationToken.None);

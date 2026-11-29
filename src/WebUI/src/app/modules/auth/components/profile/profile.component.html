@@ -58,6 +58,17 @@
             <button type="button" class="btn btn-ghost btn-sm" [disabled]="syncing()" (click)="syncNow()">
               <i class="fas fa-rotate" [class.fa-spin]="syncing()"></i> Check now
             </button>
+            @if (hasMailConnection() && mailInfo()?.enabled) {
+              <button type="button" class="btn btn-ghost btn-sm" [disabled]="syncingMail()" (click)="syncMail()">
+                <i
+                  class="fas"
+                  [class.fa-envelope]="!syncingMail()"
+                  [class.fa-spinner]="syncingMail()"
+                  [class.fa-spin]="syncingMail()"
+                ></i>
+                Check mail now
+              </button>
+            }
           </div>
         }
       </div>
@@ -239,23 +250,11 @@
 
         @if (notificationForm.value.emailNotificationsEnabled) {
           <div class="form-group">
-            <label class="form-label" for="summaryCron">Schedule</label>
-            <select class="input" id="summaryCron" formControlName="summaryCron">
-              @for (preset of cronPresets; track preset.value) {
-                <option [value]="preset.value">{{ preset.label }}</option>
-              }
-            </select>
+            <span class="form-label">Schedule</span>
+            <app-schedule-field formControlName="summaryCron" />
           </div>
 
-          <div class="form-group">
-            <label class="form-label" for="summaryTimeZone">Time zone</label>
-            <select class="input" id="summaryTimeZone" formControlName="timeZone">
-              @for (zone of timeZones; track zone) {
-                <option [value]="zone">{{ zone }}</option>
-              }
-            </select>
-            <span class="toggle-hint">The schedule runs at this local time.</span>
-          </div>
+          <p class="toggle-hint">Sent at your local time ({{ timeZoneName }}).</p>
 
           <p class="toggle-label">Include in the email</p>
           @for (reminder of reminders; track reminder.key) {
@@ -286,81 +285,6 @@
 
         <div class="settings-footer">
           <button type="submit" class="btn btn-primary btn-sm" [disabled]="savingSettings">Save</button>
-        </div>
-      </form>
-    </div>
-
-    <div class="card">
-      <div class="card-header">
-        <h2>Utility bill reminder</h2>
-      </div>
-      <form class="settings-form" [formGroup]="utilityForm" (ngSubmit)="saveUtilityBills()">
-        <label class="toggle-row">
-          <span class="toggle-info">
-            <span class="toggle-label">Remind me to pay utility bills</span>
-            <span class="toggle-hint"
-              >An email report of unpaid bills that are overdue or due within 5 days. Nothing is sent when there is
-              nothing to pay.</span
-            >
-          </span>
-          <input type="checkbox" class="checkbox" formControlName="utilityBillReminderEnabled" />
-        </label>
-
-        @if (utilityForm.value.utilityBillReminderEnabled) {
-          <div class="form-group">
-            <label class="form-label" for="utilityPreset">Schedule</label>
-            <select class="input" id="utilityPreset" formControlName="preset">
-              @for (preset of utilityPresets; track preset.value) {
-                <option [value]="preset.value">{{ preset.label }}</option>
-              }
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="utilityTimeZone">Time zone</label>
-            <select class="input" id="utilityTimeZone" formControlName="timeZone">
-              @for (zone of timeZones; track zone) {
-                <option [value]="zone">{{ zone }}</option>
-              }
-            </select>
-            <span class="toggle-hint">The schedule runs at this local time.</span>
-          </div>
-
-          @if (utilityCustom) {
-            <div class="form-group">
-              <label class="form-label" for="utilityCron">Cron expression</label>
-              <input
-                id="utilityCron"
-                class="input"
-                type="text"
-                formControlName="customCron"
-                placeholder="0 0 9 * * ?"
-                autocomplete="off"
-                spellcheck="false"
-              />
-              @if (customCronError; as message) {
-                <span class="toggle-hint text-danger">{{ message }}</span>
-              } @else {
-                <span class="toggle-hint">Local time in the selected time zone. At most once an hour.</span>
-              }
-              <span class="toggle-hint"
-                >Fields: seconds minutes hours day-of-month month day-of-week. Example: <code>0 0 9,18 * * ?</code> is
-                every day at 9:00 and 18:00.</span
-              >
-            </div>
-          }
-
-          @if (user.email) {
-            <p class="toggle-hint">
-              Sent to <strong>{{ user.email }}</strong>
-            </p>
-          }
-        }
-
-        <div class="settings-footer">
-          <button type="submit" class="btn btn-primary btn-sm" [disabled]="savingSettings || utilityInvalid">
-            Save
-          </button>
         </div>
       </form>
     </div>

@@ -29,7 +29,7 @@ public sealed class CancelBankHistoryCommandHandlerTests
     public async Task Handle_ImportInProgress_ClearsBackfillOfEveryConnection()
     {
         // Arrange
-        var running = new BankConnection(1) { EncryptedToken = "x", AccountIban = "UA1", BackfillFrom = Now.AddYears(-3), BackfillCursor = Now.AddDays(-30), BackfillFailures = 2 };
+        var running = new BankConnection(1) { EncryptedToken = "x", AccountIban = "UA1", BackfillFrom = Now.AddYears(-3), BackfillCursor = Now.AddDays(-30), BackfillStartedAt = Now, BackfillFailures = 2 };
         var idle = new BankConnection(2) { EncryptedToken = "x", AccountIban = "UA2" };
         _repositoryMock
             .GetAllAsync(Arg.Any<BankConnectionByUserSpecification>(), Arg.Any<CancellationToken>())
@@ -42,6 +42,7 @@ public sealed class CancelBankHistoryCommandHandlerTests
         result.IsSuccess.Should().BeTrue();
         running.BackfillFrom.Should().BeNull();
         running.BackfillCursor.Should().BeNull();
+        running.BackfillStartedAt.Should().BeNull();
         running.BackfillFailures.Should().Be(0);
         await _unitOfWorkMock.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }

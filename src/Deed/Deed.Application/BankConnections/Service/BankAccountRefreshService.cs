@@ -15,7 +15,8 @@ public sealed class BankAccountRefreshService(
     IPrivatAutoclientService privat,
     ITokenProtector tokenProtector,
     IDateTimeProvider dateTimeProvider,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    IManagedCapitalBalanceAligner balanceAligner)
     : IBankAccountRefreshService
 {
     public Task<int> RefreshAsync(CancellationToken cancellationToken)
@@ -93,14 +94,17 @@ public sealed class BankAccountRefreshService(
                 seen.Add(account.Iban);
                 refreshed++;
 
-                if (!string.IsNullOrWhiteSpace(account.Currency))
+                foreach (var linked in connections.Where(c => string.Equals(c.AccountIban, account.Iban, StringComparison.OrdinalIgnoreCase)))
                 {
-                    foreach (var linked in connections.Where(c => string.Equals(c.AccountIban, account.Iban, StringComparison.OrdinalIgnoreCase)))
+                    if (string.IsNullOrWhiteSpace(account.Currency))
                     {
-                        linked.Currency = account.Currency;
-
-                        await notificationRepository.SetCurrencyAsync(createdBy, linked.Id, account.Currency, cancellationToken).ConfigureAwait(false);
+                        linked.Currency = null;
+                        continue;
                     }
+
+                    linked.Currency = account.Currency;
+
+                    await notificationRepository.SetCurrencyAsync(createdBy, linked.Id, account.Currency, cancellationToken).ConfigureAwait(false);
                 }
 
                 if (byIban.TryGetValue(account.Iban, out var row))
@@ -127,6 +131,14 @@ public sealed class BankAccountRefreshService(
 
                     accountRepository.Create(created);
                     byIban[account.Iban] = created;
+                }
+
+                if (account.Balance is { } bankBalance)
+                {
+                    foreach (var linked in connections.Where(c => c.CapitalId is not null && string.Equals(c.AccountIban, account.Iban, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        await balanceAligner.AlignAsync(linked, bankBalance, cancellationToken).ConfigureAwait(false);
+                    }
                 }
             }
         }

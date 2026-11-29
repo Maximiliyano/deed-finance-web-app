@@ -73,6 +73,14 @@ export class BankConnectionService {
     return this.http.put<void>(`${this.baseUrl}/${id}`, request, { context }).pipe(switchMap(() => this.load()));
   }
 
+  generateCapital(id: number): Observable<BankConnection[]> {
+    const context = new HttpContext().set(SKIP_ERROR_TOAST, true);
+
+    return this.http
+      .post<number>(`${this.baseUrl}/${id}/capital`, null, { context })
+      .pipe(switchMap(() => this.load()));
+  }
+
   setExcluded(id: number, excluded: boolean): Observable<BankConnection[]> {
     return this.http.put<void>(`${this.baseUrl}/${id}/excluded`, { excluded }).pipe(switchMap(() => this.load()));
   }
@@ -93,5 +101,9 @@ export class BankConnectionService {
 
   syncNow(): Observable<number> {
     return this.http.post<number>(`${this.baseUrl}/sync`, null);
+  }
+
+  syncMail(): Observable<number> {
+    return this.http.post<number>(`${this.baseUrl}/mail/sync`, null);
   }
 }

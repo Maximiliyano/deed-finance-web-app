@@ -39,6 +39,9 @@ internal sealed class BankNotificationConfiguration : IEntityTypeConfiguration<B
         builder.Property(n => n.Currency)
             .HasMaxLength(8);
 
+        builder.Property(n => n.BalanceAfter)
+            .HasPrecision(18, 2);
+
         builder.Property(n => n.Counterparty)
             .HasMaxLength(256);
 

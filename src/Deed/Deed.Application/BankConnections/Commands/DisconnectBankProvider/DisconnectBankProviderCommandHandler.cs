@@ -1,6 +1,7 @@
 using Deed.Application.Abstractions.Messaging;
 using Deed.Application.Auth;
 using Deed.Application.BankConnections.Specifications;
+using Deed.Application.Capitals.Specifications;
 using Deed.Domain.Enums;
 using Deed.Domain.Errors;
 using Deed.Domain.Repositories;
@@ -14,6 +15,7 @@ internal sealed class DisconnectBankProviderCommandHandler(
     IBankConnectionRepository connectionRepository,
     IBankAccountRepository accountRepository,
     IBankNotificationRepository notificationRepository,
+    ICapitalRepository capitalRepository,
     IUnitOfWork unitOfWork)
     : ICommandHandler<DisconnectBankProviderCommand>
 {
@@ -36,6 +38,16 @@ internal sealed class DisconnectBankProviderCommandHandler(
         if (connections.Count == 0 && accounts.Count == 0)
         {
             return Result.Failure(DomainErrors.Bank.NotConnected);
+        }
+
+        var managed = await capitalRepository
+            .GetAllAsync(new ManagedCapitalsByConnectionsSpecification(user.Id, [.. connections.Select(c => c.Id)], tracking: true), cancellationToken)
+            .ConfigureAwait(false);
+
+        foreach (var capital in managed)
+        {
+            capital.IsManaged = false;
+            capital.BankConnectionId = null;
         }
 
         foreach (var connection in connections)

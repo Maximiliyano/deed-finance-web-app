@@ -1,5 +1,6 @@
 using Deed.Application.Auth;
 using Deed.Application.BankConnections.Specifications;
+using Deed.Application.BankNotifications.Import;
 using Deed.Application.BankNotifications.Queries.GetPage;
 using Deed.Application.BankNotifications.Specifications;
 using Deed.Domain.Entities;
@@ -16,6 +17,7 @@ public sealed class GetBankTransactionsQueryHandlerTests
 
     private readonly IBankNotificationRepository _repositoryMock = Substitute.For<IBankNotificationRepository>();
     private readonly IBankConnectionRepository _connectionsMock = Substitute.For<IBankConnectionRepository>();
+    private readonly IBankCategorySuggester _suggesterMock = Substitute.For<IBankCategorySuggester>();
     private readonly List<ISpecification<BankNotification>> _specifications = [];
 
     private readonly GetBankTransactionsQueryHandler _handler;
@@ -39,7 +41,36 @@ public sealed class GetBankTransactionsQueryHandlerTests
             .GetAllAsync(Arg.Do<ISpecification<BankNotification>>(_specifications.Add), Arg.Any<CancellationToken>())
             .Returns(new List<BankNotification>());
 
-        _handler = new GetBankTransactionsQueryHandler(user, _repositoryMock, _connectionsMock);
+        _handler = new GetBankTransactionsQueryHandler(user, _repositoryMock, _connectionsMock, _suggesterMock);
+    }
+
+    [Fact]
+    public async Task Handle_PendingTransaction_CarriesTheSuggestedCategory()
+    {
+        // Arrange
+        var pending = new BankNotification
+        {
+            ExternalId = "p",
+            Kind = BankNotificationKind.Transaction,
+            Direction = BankTransactionDirection.Outgoing,
+            ImportStatus = BankImportStatus.Pending,
+            OccurredAt = Now,
+            CreatedBy = "owner"
+        };
+        _repositoryMock
+            .GetAllAsync(Arg.Any<ISpecification<BankNotification>>(), Arg.Any<CancellationToken>())
+            .Returns(new List<BankNotification> { pending });
+        _suggesterMock
+            .SuggestAsync(pending, Arg.Any<CancellationToken>())
+            .Returns(new BankCategorySuggestion(4, "Car"));
+
+        // Act
+        var result = await _handler.Handle(new GetBankTransactionsQuery(), CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Items.Single().SuggestedCategoryId.Should().Be(4);
+        result.Value.Items.Single().SuggestedCategoryName.Should().Be("Car");
     }
 
     [Fact]

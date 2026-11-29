@@ -65,6 +65,7 @@
       [reorderable]="reorderable()"
       [autoExpand]="search.active()"
       [readonly]="isAnonymous()"
+      [lockedCapitalIds]="store.managedCapitalIds()"
       (reordered)="reorder($event)"
       (edit)="editExpense($event)"
       (removed)="deleteExpense($event)"

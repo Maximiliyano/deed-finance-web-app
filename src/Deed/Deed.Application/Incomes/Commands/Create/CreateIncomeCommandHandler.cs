@@ -39,6 +39,11 @@ internal sealed class CreateIncomeCommandHandler(
             return Result.Failure<int>(DomainErrors.General.NotFound(nameof(capital)));
         }
 
+        if (capital.IsManaged)
+        {
+            return Result.Failure<int>(DomainErrors.Capital.Managed);
+        }
+
         var income = command.ToEntity();
 
         var tagNames = TagLinkSynchronizer.Normalize(command.TagNames ?? []);

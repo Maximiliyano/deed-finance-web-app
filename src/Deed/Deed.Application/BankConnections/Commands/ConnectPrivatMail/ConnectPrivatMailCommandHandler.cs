@@ -2,6 +2,7 @@ using Deed.Application.Abstractions.Messaging;
 using Deed.Application.Abstractions.Settings;
 using Deed.Application.Auth;
 using Deed.Application.BankConnections.Responses;
+using Deed.Application.BankConnections.Service;
 using Deed.Application.BankConnections.Specifications;
 using Deed.Application.BankConnections.Statements;
 using Deed.Domain.Entities;
@@ -20,7 +21,9 @@ internal sealed class ConnectPrivatMailCommandHandler(
     IBankConnectionRepository repository,
     IOptions<StatementMailSettings> options,
     IDateTimeProvider dateTimeProvider,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    IStatementMailSyncTrigger syncTrigger,
+    IBankConnectionCapitalGenerator capitalGenerator)
     : ICommandHandler<ConnectPrivatMailCommand, PrivatMailConnectionResponse>
 {
     private const string LabelPrefix = "Privat24";
@@ -61,7 +64,19 @@ internal sealed class ConnectPrivatMailCommandHandler(
 
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
+        if (command.GenerateCapital)
+        {
+            var generated = await capitalGenerator.GenerateAsync(connection, null, cancellationToken).ConfigureAwait(false);
+
+            if (!generated.IsSuccess)
+            {
+                Log.Warning("Capital was not generated for statement mail connection {Id}: {Reason}", connection.Id, generated.Errors.FirstOrDefault()?.Code);
+            }
+        }
+
         Log.Information("Statement mail connection {Id} created for {User}", connection.Id, user.Id);
+
+        await syncTrigger.TriggerAsync([key], CancellationToken.None).ConfigureAwait(false);
 
         return Result.Success(new PrivatMailConnectionResponse(connection.Id, key));
     }

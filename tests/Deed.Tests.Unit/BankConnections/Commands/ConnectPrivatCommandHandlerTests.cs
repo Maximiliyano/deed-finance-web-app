@@ -27,6 +27,7 @@ public sealed class ConnectPrivatCommandHandlerTests
     private readonly IDateTimeProvider _clockMock = Substitute.For<IDateTimeProvider>();
     private readonly IUnitOfWork _unitOfWorkMock = Substitute.For<IUnitOfWork>();
     private readonly IBankBackfillTrigger _triggerMock = Substitute.For<IBankBackfillTrigger>();
+    private readonly IBankConnectionCapitalGenerator _generatorMock = Substitute.For<IBankConnectionCapitalGenerator>();
 
     private readonly ConnectPrivatCommandHandler _handler;
 
@@ -37,7 +38,59 @@ public sealed class ConnectPrivatCommandHandlerTests
         _protectorMock.Protect(Arg.Any<string>()).Returns(call => $"enc:{call.Arg<string>()}");
 
         _handler = new ConnectPrivatCommandHandler(
-            _userMock, _repositoryMock, _bankMock, _syncMock, _protectorMock, _clockMock, _unitOfWorkMock, _triggerMock);
+            _userMock, _repositoryMock, _bankMock, _syncMock, _protectorMock, _clockMock, _unitOfWorkMock, _triggerMock, _generatorMock);
+    }
+
+    [Fact]
+    public async Task Handle_GenerateCapital_GeneratesForCreatedConnection()
+    {
+        // Arrange
+        ReturnBankSuccess();
+        _repositoryMock.GetAsync(Arg.Any<BankConnectionByAccountSpecification>(), Arg.Any<CancellationToken>())
+            .Returns((BankConnection?)null);
+        _generatorMock
+            .GenerateAsync(Arg.Any<BankConnection>(), Arg.Any<decimal?>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success(3));
+
+        // Act
+        var result = await _handler.Handle(new ConnectPrivatCommand("secret", Iban, null, "UAH", true), CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        await _generatorMock.Received(1).GenerateAsync(Arg.Is<BankConnection>(c => c.AccountIban == Iban), null, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_GenerateCapitalFails_ReturnsError()
+    {
+        // Arrange
+        ReturnBankSuccess();
+        _repositoryMock.GetAsync(Arg.Any<BankConnectionByAccountSpecification>(), Arg.Any<CancellationToken>())
+            .Returns((BankConnection?)null);
+        _generatorMock
+            .GenerateAsync(Arg.Any<BankConnection>(), Arg.Any<decimal?>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Failure<int>(DomainErrors.Bank.CapitalCurrencyUnknown));
+
+        // Act
+        var result = await _handler.Handle(new ConnectPrivatCommand("secret", Iban, null, null, true), CancellationToken.None);
+
+        // Assert
+        result.Errors.Should().Contain(DomainErrors.Bank.CapitalCurrencyUnknown);
+    }
+
+    [Fact]
+    public async Task Handle_NoGenerateFlag_DoesNotGenerateCapital()
+    {
+        // Arrange
+        ReturnBankSuccess();
+        _repositoryMock.GetAsync(Arg.Any<BankConnectionByAccountSpecification>(), Arg.Any<CancellationToken>())
+            .Returns((BankConnection?)null);
+
+        // Act
+        await _handler.Handle(new ConnectPrivatCommand("secret", Iban), CancellationToken.None);
+
+        // Assert
+        await _generatorMock.DidNotReceive().GenerateAsync(Arg.Any<BankConnection>(), Arg.Any<decimal?>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -95,7 +148,7 @@ public sealed class ConnectPrivatCommandHandlerTests
 
         // Assert
         _repositoryMock.Received(1).Create(Arg.Is<BankConnection>(c =>
-            c.BackfillFrom == Now.AddDays(-3650) && c.BackfillCursor == Now.AddDays(-30)));
+            c.BackfillFrom == Now.AddDays(-3650) && c.BackfillCursor == Now.AddDays(-30) && c.BackfillStartedAt == Now.AddDays(-30)));
     }
 
     [Fact]

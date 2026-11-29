@@ -85,6 +85,52 @@ public sealed class PrivatAutoclientServiceTests
         result.Value.Select(t => t.ExternalId).Should().Equal("own", "own-lower", "unknown");
     }
 
+    [Theory]
+    [InlineData("26007233566001", true)]
+    [InlineData("000026007233566001", true)]
+    [InlineData("26007233566002", false)]
+    [InlineData("UA213223130000026007233566001", true)]
+    [InlineData("UA213223130000026007233566002", false)]
+    public async Task GetTransactionsAsync_LegacyAccountNumber_IsMatchedAgainstTheIbanTail(string own, bool kept)
+    {
+        // Arrange
+        var service = CreateService((_, _) => Task.FromResult(Json($$"""
+            {
+              "exist_next_page": false,
+              "transactions": [
+                { "ID": "row", "SUM": "1", "CCY": "UAH", "TRANTYPE": "D", "AUT_MY_ACC": "{{own}}" }
+              ]
+            }
+            """)));
+
+        // Act
+        var result = await service.GetTransactionsAsync("t", Iban, From, To, CancellationToken.None);
+
+        // Assert
+        result.Value.Should().HaveCount(kept ? 1 : 0);
+    }
+
+    [Fact]
+    public async Task GetTransactionsAsync_RowWithAccount_CarriesTheVerifiedAccount()
+    {
+        // Arrange
+        var service = CreateService((_, _) => Task.FromResult(Json("""
+            {
+              "exist_next_page": false,
+              "transactions": [
+                { "ID": "a", "SUM": "1", "CCY": "UAH", "TRANTYPE": "D", "AUT_MY_ACC": "UA213223130000026007233566001" },
+                { "ID": "b", "SUM": "2", "CCY": "UAH", "TRANTYPE": "D" }
+              ]
+            }
+            """)));
+
+        // Act
+        var result = await service.GetTransactionsAsync("t", Iban, From, To, CancellationToken.None);
+
+        // Assert
+        result.Value.Select(t => t.Account).Should().Equal(Iban, null);
+    }
+
     [Fact]
     public async Task GetTransactionsAsync_NoIban_KeepsRowsOfEveryAccount()
     {
@@ -260,6 +306,27 @@ public sealed class PrivatAutoclientServiceTests
         result.Value[1].Name.Should().BeNull();
         captured!.RequestUri!.AbsolutePath.Should().EndWith("statements/balance/interim");
         captured.Headers.GetValues("token").Should().ContainSingle("secret-token");
+    }
+
+    [Fact]
+    public async Task GetAccountsAsync_IbanInSeveralCurrencies_LeavesCurrencyUnknown()
+    {
+        // Arrange
+        var service = CreateService((_, _) => Task.FromResult(Json("""
+            {
+              "balances": [
+                { "acc": "UA213223130000026007233566001", "currency": "USD", "balanceOut": "10.00" },
+                { "acc": "UA213223130000026007233566001", "currency": "UAH", "balanceOut": "500.00" }
+              ]
+            }
+            """)));
+
+        // Act
+        var result = await service.GetAccountsAsync("t", CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().ContainSingle().Which.Currency.Should().BeEmpty();
     }
 
     [Fact]

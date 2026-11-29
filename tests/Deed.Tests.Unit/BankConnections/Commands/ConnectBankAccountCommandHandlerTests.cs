@@ -7,6 +7,7 @@ using Deed.Domain.Enums;
 using Deed.Domain.Errors;
 using Deed.Domain.Providers;
 using Deed.Domain.Repositories;
+using Deed.Domain.Results;
 using FluentAssertions;
 using NSubstitute;
 
@@ -23,6 +24,7 @@ public sealed class ConnectBankAccountCommandHandlerTests
     private readonly IDateTimeProvider _clockMock = Substitute.For<IDateTimeProvider>();
     private readonly IUnitOfWork _unitOfWorkMock = Substitute.For<IUnitOfWork>();
     private readonly IBankBackfillTrigger _triggerMock = Substitute.For<IBankBackfillTrigger>();
+    private readonly IBankConnectionCapitalGenerator _generatorMock = Substitute.For<IBankConnectionCapitalGenerator>();
 
     private readonly ConnectBankAccountCommandHandler _handler;
 
@@ -31,7 +33,7 @@ public sealed class ConnectBankAccountCommandHandlerTests
         _userMock.Id.Returns("owner");
         _clockMock.UtcNow.Returns(Now);
 
-        _handler = new ConnectBankAccountCommandHandler(_userMock, _accountsMock, _connectionsMock, _clockMock, _unitOfWorkMock, _triggerMock);
+        _handler = new ConnectBankAccountCommandHandler(_userMock, _accountsMock, _connectionsMock, _clockMock, _unitOfWorkMock, _triggerMock, _generatorMock);
     }
 
     [Fact]
@@ -55,6 +57,43 @@ public sealed class ConnectBankAccountCommandHandlerTests
             c.Provider == BankProvider.PrivatAutoclient &&
             c.LastSyncAt == Now));
         await _unitOfWorkMock.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_GenerateCapital_GeneratesForCreatedConnection()
+    {
+        // Arrange
+        ReturnAccount(new BankAccount(5) { Iban = Iban, Provider = BankProvider.PrivatAutoclient, SourceConnectionId = 1 });
+        ReturnExisting(null);
+        ReturnSource(new BankConnection(1) { EncryptedToken = "enc", AccountIban = "UA1", Label = "Business", Status = BankConnectionStatus.Active });
+        _generatorMock
+            .GenerateAsync(Arg.Any<BankConnection>(), Arg.Any<decimal?>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success(9));
+
+        // Act
+        var result = await _handler.Handle(new ConnectBankAccountCommand(5, null, true), CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        await _generatorMock.Received(1).GenerateAsync(Arg.Is<BankConnection>(c => c.AccountIban == Iban), null, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_GenerateCapitalFails_ReturnsError()
+    {
+        // Arrange
+        ReturnAccount(new BankAccount(5) { Iban = Iban, Provider = BankProvider.PrivatAutoclient, SourceConnectionId = 1 });
+        ReturnExisting(null);
+        ReturnSource(new BankConnection(1) { EncryptedToken = "enc", AccountIban = "UA1", Label = "Business", Status = BankConnectionStatus.Active });
+        _generatorMock
+            .GenerateAsync(Arg.Any<BankConnection>(), Arg.Any<decimal?>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Failure<int>(DomainErrors.Bank.CapitalCurrencyUnknown));
+
+        // Act
+        var result = await _handler.Handle(new ConnectBankAccountCommand(5, null, true), CancellationToken.None);
+
+        // Assert
+        result.Errors.Should().Contain(DomainErrors.Bank.CapitalCurrencyUnknown);
     }
 
     [Fact]
@@ -85,7 +124,7 @@ public sealed class ConnectBankAccountCommandHandlerTests
 
         // Assert
         _connectionsMock.Received(1).Create(Arg.Is<BankConnection>(c =>
-            c.BackfillFrom == Now.AddDays(-3650) && c.BackfillCursor == Now));
+            c.BackfillFrom == Now.AddDays(-3650) && c.BackfillCursor == Now && c.BackfillStartedAt == Now));
     }
 
     [Fact]

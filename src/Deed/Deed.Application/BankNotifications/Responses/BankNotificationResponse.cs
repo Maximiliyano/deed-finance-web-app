@@ -13,4 +13,8 @@ public sealed record BankNotificationResponse(
     DateTimeOffset OccurredAt,
     bool IsRead,
     string ImportStatus,
-    int? BankConnectionId);
+    int? BankConnectionId,
+    int? Mcc = null,
+    decimal? BalanceAfter = null,
+    int? SuggestedCategoryId = null,
+    string? SuggestedCategoryName = null);

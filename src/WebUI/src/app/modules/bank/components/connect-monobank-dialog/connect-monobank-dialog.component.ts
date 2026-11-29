@@ -30,7 +30,8 @@ export class ConnectMonobankDialogComponent {
   protected readonly form = this.fb.nonNullable.group({
     label: [this.data?.label ?? DEFAULT_LABEL, [Validators.maxLength(64)]],
     token: ['', [Validators.required, Validators.maxLength(256)]],
-    accountId: ['']
+    accountId: [''],
+    generateCapital: [true]
   });
 
   protected readonly accounts = signal<MonobankAccount[] | null>(null);
@@ -99,7 +100,7 @@ export class ConnectMonobankDialogComponent {
       return;
     }
 
-    const { label, token, accountId } = this.form.getRawValue();
+    const { label, token, accountId, generateCapital } = this.form.getRawValue();
     const account = this.accounts()?.find(a => a.id === accountId);
 
     if (!account || this.form.invalid || this.submitting()) return;
@@ -113,7 +114,9 @@ export class ConnectMonobankDialogComponent {
         token: token.trim(),
         accountId: account.id,
         iban: account.iban,
-        currency: account.currency
+        currency: account.currency,
+        generateCapital,
+        balance: account.balance
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({

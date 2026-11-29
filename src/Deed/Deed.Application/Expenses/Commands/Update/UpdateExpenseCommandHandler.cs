@@ -27,6 +27,11 @@ internal sealed class UpdateExpenseCommandHandler(
             return Result.Failure(DomainErrors.General.NotFound(nameof(expense)));
         }
 
+        if (expense.Capital.IsManaged)
+        {
+            return Result.Failure(DomainErrors.Capital.Managed);
+        }
+
         if (expense.Capital.OnlyForSavings)
         {
             return Result.Failure(DomainErrors.Capital.ForSavingsOnly);
@@ -49,6 +54,11 @@ internal sealed class UpdateExpenseCommandHandler(
             if (target is null)
             {
                 return Result.Failure(DomainErrors.General.NotFound("capital"));
+            }
+
+            if (target.IsManaged)
+            {
+                return Result.Failure(DomainErrors.Capital.Managed);
             }
 
             if (target.OnlyForSavings)

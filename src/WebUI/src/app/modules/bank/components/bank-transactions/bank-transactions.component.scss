@@ -222,6 +222,19 @@
   color: var(--text-light);
 }
 
+.tx-category {
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.tx-balance {
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--text-light);
+}
+
 .tx-side {
   display: flex;
   flex-direction: column;

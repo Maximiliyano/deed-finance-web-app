@@ -200,6 +200,12 @@ export class CapitalsPanelComponent implements OnInit {
     }
   }
 
+  transferLocked(t: TransferResponse): boolean {
+    const managed = this.store.managedCapitalIds();
+
+    return managed.has(t.sourceCapitalId) || managed.has(t.destinationCapitalId);
+  }
+
   transferRate(t: TransferResponse): string | null {
     if (!t.sourceCurrency || t.sourceCurrency === t.destinationCurrency) return null;
 

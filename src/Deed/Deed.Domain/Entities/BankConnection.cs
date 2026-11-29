@@ -38,6 +38,8 @@ public sealed class BankConnection : Entity, IAuditableEntity, ISoftDeletableEnt
 
     public DateTimeOffset? BackfillCursor { get; set; }
 
+    public DateTimeOffset? BackfillStartedAt { get; set; }
+
     public int BackfillFailures { get; set; }
 
     public DateTimeOffset CreatedAt { get; init; }

@@ -59,6 +59,11 @@ internal sealed class UpdateDebtCommandHandler(
                 return Result.Failure(DomainErrors.General.NotFound("capital"));
             }
 
+            if (capital.IsManaged)
+            {
+                return Result.Failure(DomainErrors.Capital.Managed);
+            }
+
             var amount = await exchangeRateProvider
                 .ConvertAsync(debt.Amount, debt.Currency, capital.Currency, cancellationToken)
                 .ConfigureAwait(false);

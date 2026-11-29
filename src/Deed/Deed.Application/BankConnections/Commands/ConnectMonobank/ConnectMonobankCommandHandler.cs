@@ -21,7 +21,8 @@ internal sealed class ConnectMonobankCommandHandler(
     ITokenProtector tokenProtector,
     IDateTimeProvider dateTimeProvider,
     IUnitOfWork unitOfWork,
-    IBankBackfillTrigger backfillTrigger)
+    IBankBackfillTrigger backfillTrigger,
+    IBankConnectionCapitalGenerator capitalGenerator)
     : ICommandHandler<ConnectMonobankCommand>
 {
     private const string DefaultLabel = "Monobank";
@@ -96,10 +97,27 @@ internal sealed class ConnectMonobankCommandHandler(
             .StageHistoryAsync(user.Id, label, connection.Id, connection.Currency, history, cancellationToken)
             .ConfigureAwait(false);
 
+        var historyStart = check.IsSuccess ? now.AddDays(-HistoryDays) : now;
+
+        if (connection.BackfillCursor is null)
+        {
+            connection.BackfillStartedAt = historyStart;
+        }
+
         connection.BackfillFrom ??= now.AddDays(-FullHistoryDays);
-        connection.BackfillCursor ??= check.IsSuccess ? now.AddDays(-HistoryDays) : now;
+        connection.BackfillCursor ??= historyStart;
 
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        if (command.GenerateCapital)
+        {
+            var generated = await capitalGenerator.GenerateAsync(connection, command.Balance, cancellationToken).ConfigureAwait(false);
+
+            if (!generated.IsSuccess && !generated.Errors.Contains(DomainErrors.Bank.CapitalAlreadyGenerated))
+            {
+                return Result.Failure(generated.Errors);
+            }
+        }
 
         await backfillTrigger.TriggerAsync(cancellationToken).ConfigureAwait(false);
 

@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
 import { DIALOG_DATA } from '../../../../shared/components/dialogs/models/dialog-consts';
@@ -36,7 +36,12 @@ export class BankConnectionSettingsDialogComponent implements OnInit {
   protected readonly capitals = signal<CapitalResponse[]>([]);
   protected readonly loading = signal(true);
   protected readonly submitting = signal(false);
+  protected readonly generating = signal(false);
   protected readonly error = signal<string | null>(null);
+
+  protected readonly managedCapital = computed(
+    () => this.capitals().find(capital => capital.isManaged && capital.id === this.connection.capitalId) ?? null
+  );
 
   ngOnInit(): void {
     this.capitalService
@@ -45,10 +50,43 @@ export class BankConnectionSettingsDialogComponent implements OnInit {
       .subscribe({
         next: capitals => {
           this.capitals.set(capitals);
+          this.syncCapitalControl();
           this.loading.set(false);
         },
         error: () => this.loading.set(false)
       });
+  }
+
+  protected selectable(capital: CapitalResponse): boolean {
+    return !capital.isManaged || capital.id === this.connection.capitalId;
+  }
+
+  protected generateCapital(): void {
+    if (this.generating() || this.submitting()) return;
+
+    this.generating.set(true);
+    this.error.set(null);
+
+    this.bankConnection
+      .generateCapital(this.connection.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.capitalService.refresh();
+          this.popup.success('Capital created and linked');
+          this.dialogRef.close(true);
+        },
+        error: (response: HttpErrorResponse) => {
+          this.generating.set(false);
+          this.error.set(response.error?.errors?.[0]?.message ?? 'Could not create the capital.');
+        }
+      });
+  }
+
+  private syncCapitalControl(): void {
+    if (this.managedCapital()) {
+      this.form.controls.capitalId.disable({ emitEvent: false });
+    }
   }
 
   protected get linked(): boolean {

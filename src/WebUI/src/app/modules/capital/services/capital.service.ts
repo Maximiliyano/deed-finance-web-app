@@ -41,6 +41,7 @@ export class CapitalService {
       balance: request.balance,
       currency: request.currency,
       onlyForSavings: request.onlyForSavings,
+      isManaged: false,
       includeInTotal: request.includeInTotal,
       totalIncome: 0,
       totalExpense: 0,

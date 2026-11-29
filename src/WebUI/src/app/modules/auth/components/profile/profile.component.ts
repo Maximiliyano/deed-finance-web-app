@@ -14,13 +14,14 @@ import { catchError, of, switchMap } from 'rxjs';
 import { AuthService } from '../../services/auth-service';
 
 import { SharedModule } from '../../../../shared/shared.module';
+import { ScheduleFieldComponent } from '../../../../shared/components/schedule-field/schedule-field.component';
 import { DialogService } from '../../../../shared/components/dialogs/services/dialog.service';
 import { DialogRef } from '../../../../shared/components/dialogs/models/dialog-ref';
 import { ConfirmDialogComponent } from '../../../../shared/components/dialogs/confirm-dialog/confirm-dialog.component';
 import { PopupMessageService } from '../../../../shared/services/popup-message.service';
 import { User } from '../../models/user';
 import { UserSettingsService } from '../../../home/services/user-settings.service';
-import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { CURRENCIES, CURRENCY_DEFAULT } from '../../../../core/types/currency-type';
 import { UserSettings } from '../../../home/models/user-settings.model';
 import { BankAccount, BankConnection, BankProvider } from '../../../bank/models/bank.model';
@@ -39,7 +40,6 @@ const BANK_PROVIDERS: { value: BankProvider; label: string }[] = [
 ];
 
 const DEFAULT_REMINDER_CRON = '0 0 9 * * ?';
-const CUSTOM_CRON = 'custom';
 const FALLBACK_TIME_ZONE = 'UTC';
 
 const browserTimeZone = (): string => {
@@ -50,42 +50,15 @@ const browserTimeZone = (): string => {
   }
 };
 
-const listTimeZones = (extra: string[]): string[] => {
-  let zones: string[] = [];
-
-  try {
-    zones = Intl.supportedValuesOf('timeZone');
-  } catch {
-    zones = [];
-  }
-
-  return [...new Set([FALLBACK_TIME_ZONE, ...extra, ...zones])].sort((a, b) => a.localeCompare(b));
-};
-const MIN_CRON_FIELDS = 6;
-const MAX_CRON_FIELDS = 7;
-const MAX_CRON_LENGTH = 128;
-
-const UTILITY_CRON_PRESETS = [
-  { label: 'Daily at 9:00 AM', value: DEFAULT_REMINDER_CRON },
-  { label: 'Daily at 9:00 AM and 6:00 PM', value: '0 0 9,18 * * ?' },
-  { label: 'Every Monday at 9:00 AM', value: '0 0 9 ? * MON' },
-  { label: '1st and 15th of the month at 9:00 AM', value: '0 0 9 1,15 * ?' },
-  { label: 'Custom schedule', value: CUSTOM_CRON }
-];
-
-const cronShape: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
-  const fields = String(control.value ?? '')
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean).length;
-
-  return fields >= MIN_CRON_FIELDS && fields <= MAX_CRON_FIELDS ? null : { cronShape: true };
-};
-
 const REMINDERS = [
   { key: 'balance', label: 'Balance', hint: 'Total balance and every capital' },
   { key: 'expense', label: 'Expenses & incomes', hint: 'Totals for the period and top expense categories' },
-  { key: 'debt', label: 'Debts', hint: 'Unpaid, overdue and soon-due debts' }
+  { key: 'debt', label: 'Debts', hint: 'Unpaid, overdue and soon-due debts' },
+  {
+    key: 'utilityBill',
+    label: 'Utility bills',
+    hint: 'Unpaid bills that are overdue or due within 5 days. Left out when there is nothing to pay'
+  }
 ] as const;
 
 @Component({
@@ -93,7 +66,7 @@ const REMINDERS = [
   templateUrl: './profile.component.html',
   standalone: true,
   styleUrl: './profile.component.scss',
-  imports: [SharedModule],
+  imports: [SharedModule, ScheduleFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ProfileComponent implements OnInit {
@@ -121,7 +94,11 @@ export class ProfileComponent implements OnInit {
         this.bankAccounts().some(account => account.provider === option.value)
     )
   );
+  readonly hasMailConnection = computed(() =>
+    this.bankConnections().some(connection => connection.provider === 'PrivatMail' && !connection.isExcluded)
+  );
   readonly syncing = signal(false);
+  readonly syncingMail = signal(false);
   readonly refreshing = signal(false);
   readonly connectingId = signal<number | null>(null);
   user: User | null;
@@ -129,18 +106,8 @@ export class ProfileComponent implements OnInit {
   savingSettings = false;
   currencies = CURRENCIES;
   notificationForm!: FormGroup;
-  utilityForm!: FormGroup;
-  readonly utilityPresets = UTILITY_CRON_PRESETS;
-  readonly timeZones = listTimeZones([browserTimeZone()]);
-  readonly customCron = CUSTOM_CRON;
+  readonly timeZoneName = browserTimeZone();
   reminders = REMINDERS;
-  cronPresets = [
-    { label: 'Daily at 9:00 AM', value: DEFAULT_REMINDER_CRON },
-    { label: 'Daily at 8:00 PM', value: '0 0 20 * * ?' },
-    { label: 'Every Monday at 9:00 AM', value: '0 0 9 ? * MON' },
-    { label: 'Every Friday at 6:00 PM', value: '0 0 18 ? * FRI' },
-    { label: '1st of every month at 9:00 AM', value: '0 0 9 1 * ?' }
-  ];
 
   ngOnInit(): void {
     this.settingsForm = this.fb.group({
@@ -150,16 +117,8 @@ export class ProfileComponent implements OnInit {
     this.notificationForm = this.fb.group({
       ...Object.fromEntries(REMINDERS.map(({ key }) => [`${key}ReminderEnabled`, [false]])),
       summaryCron: [DEFAULT_REMINDER_CRON],
-      timeZone: [browserTimeZone()],
       emailNotificationsEnabled: [false],
       bankAlertsEmailEnabled: [false]
-    });
-
-    this.utilityForm = this.fb.group({
-      utilityBillReminderEnabled: [false],
-      preset: [DEFAULT_REMINDER_CRON],
-      customCron: ['', [Validators.maxLength(MAX_CRON_LENGTH)]],
-      timeZone: [browserTimeZone()]
     });
 
     this.authService.user$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(user => {
@@ -186,8 +145,7 @@ export class ProfileComponent implements OnInit {
               emailNotificationsEnabled: settings.emailNotificationsEnabled ?? false,
               bankAlertsEmailEnabled: settings.bankAlertsEmailEnabled ?? false
             });
-            this.patchUtilityForm(settings);
-            this.syncTimeZone(settings);
+            this.alignTimeZone(settings);
             this.cdr.markForCheck();
           }
         }
@@ -370,70 +328,50 @@ export class ProfileComponent implements OnInit {
       });
   }
 
+  syncMail(): void {
+    if (this.syncingMail()) return;
+
+    this.syncingMail.set(true);
+    this.popupMessageService.info('Mailbox sync started');
+
+    this.bankConnectionService
+      .syncMail()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: created => {
+          this.syncingMail.set(false);
+          this.popupMessageService.info(
+            created > 0 ? `${created} new transaction${created === 1 ? '' : 's'} found` : 'No new transactions'
+          );
+        },
+        error: () => this.syncingMail.set(false)
+      });
+  }
+
   saveCurrency(): void {
     if (this.settingsForm.invalid) return;
     this.save({ currency: this.settingsForm.value.currency });
   }
 
   saveNotifications(): void {
-    const { summaryCron, timeZone, ...rest } = this.notificationForm.value;
+    const { summaryCron, ...rest } = this.notificationForm.value;
 
     this.save({
       ...rest,
-      timeZoneId: timeZone,
+      timeZoneId: this.timeZoneName,
       ...Object.fromEntries(REMINDERS.map(({ key }) => [`${key}ReminderCron`, summaryCron]))
     });
   }
 
-  get utilityCustom(): boolean {
-    return this.utilityForm.value.preset === CUSTOM_CRON;
-  }
+  private alignTimeZone(settings: UserSettings): void {
+    const anyReminder = REMINDERS.some(({ key }) => settings[`${key}ReminderEnabled`]);
 
-  get utilityInvalid(): boolean {
-    if (this.utilityForm.invalid) return true;
+    if (!anyReminder || settings.timeZoneId === this.timeZoneName) return;
 
-    return this.utilityForm.value.utilityBillReminderEnabled && this.utilityCustom && !!this.customCronError;
-  }
-
-  get customCronError(): string | null {
-    const control = this.utilityForm.controls['customCron'];
-    const value = String(control.value ?? '').trim();
-
-    if (!value) return 'Enter a cron expression.';
-
-    return cronShape(control) ? 'A cron expression has 6 or 7 fields, for example 0 0 9 * * ?' : null;
-  }
-
-  saveUtilityBills(): void {
-    if (this.utilityInvalid) return;
-
-    const { utilityBillReminderEnabled, preset, customCron, timeZone } = this.utilityForm.value;
-
-    this.save({
-      utilityBillReminderEnabled,
-      timeZoneId: timeZone,
-      utilityBillReminderCron: preset === CUSTOM_CRON ? String(customCron).trim() : preset
-    });
-  }
-
-  private syncTimeZone(settings: UserSettings): void {
-    const anyReminder =
-      REMINDERS.some(({ key }) => settings[`${key}ReminderEnabled`]) || settings.utilityBillReminderEnabled;
-    const zone = settings.timeZoneId || (anyReminder ? FALLBACK_TIME_ZONE : browserTimeZone());
-
-    this.notificationForm.patchValue({ timeZone: zone }, { emitEvent: false });
-    this.utilityForm.patchValue({ timeZone: zone }, { emitEvent: false });
-  }
-
-  private patchUtilityForm(settings: UserSettings): void {
-    const cron = settings.utilityBillReminderCron?.trim() || DEFAULT_REMINDER_CRON;
-    const known = UTILITY_CRON_PRESETS.some(item => item.value === cron && item.value !== CUSTOM_CRON);
-
-    this.utilityForm.patchValue({
-      utilityBillReminderEnabled: settings.utilityBillReminderEnabled ?? false,
-      preset: known ? cron : CUSTOM_CRON,
-      customCron: known ? '' : cron
-    });
+    this.userSettingsService
+      .patch({ timeZoneId: this.timeZoneName })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ error: () => undefined });
   }
 
   private resolveSummaryCron(settings: UserSettings): string {
@@ -450,9 +388,6 @@ export class ProfileComponent implements OnInit {
       .subscribe({
         next: () => {
           this.savingSettings = false;
-
-          const current = this.userSettingsService.current;
-          if (current) this.syncTimeZone(current);
 
           this.cdr.markForCheck();
           this.popupMessageService.success('Settings saved');

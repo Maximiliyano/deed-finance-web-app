@@ -11,7 +11,7 @@ internal sealed class ConnectBankAccount : IEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapPost("api/bank-accounts/{id:int}/connect", async (int id, ConnectBankAccountRequest? request, ISender sender, CancellationToken ct) =>
-            (await sender.Send(new ConnectBankAccountCommand(id, request?.Label), ct))
+            (await sender.Send(new ConnectBankAccountCommand(id, request?.Label, request?.GenerateCapital ?? false), ct))
                 .Process(ResultType.NoContent))
             .RequireAuthorization()
             .RequireRateLimiting(RateLimitPolicies.Bank)

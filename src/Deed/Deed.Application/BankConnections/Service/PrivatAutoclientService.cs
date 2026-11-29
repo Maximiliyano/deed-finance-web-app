@@ -21,6 +21,7 @@ public sealed class PrivatAutoclientService(
     private const string UserAgent = "DeedFinance/1.0";
     private const int IbanLength = 29;
     private const int AccountTailLength = 4;
+    private const string OwnAccountField = "AUT_MY_ACC";
 
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
 
@@ -91,7 +92,15 @@ public sealed class PrivatAutoclientService(
                             account.Length > AccountTailLength ? account[^AccountTailLength..] : account);
                     }
 
-                    transactions.AddRange(own.Select(Map).OfType<BankTransaction>());
+                    if (rows.Count > 0 && rows.All(row => ReadString(row, OwnAccountField) is null))
+                    {
+                        Log.Warning(
+                            "Autoclient transactions carry no {Field}, so they cannot be tied to an account. Row fields: [{Fields}]",
+                            OwnAccountField,
+                            string.Join(',', rows[0].ValueKind == JsonValueKind.Object ? rows[0].EnumerateObject().Select(p => p.Name) : []));
+                    }
+
+                    transactions.AddRange(own.Select(row => Map(row) is { } mapped ? mapped with { Account = VerifiedAccount(row, account) } : null).OfType<BankTransaction>());
                 }
 
                 followId = root.TryGetProperty("exist_next_page", out var more) && more.ValueKind == JsonValueKind.True
@@ -117,6 +126,7 @@ public sealed class PrivatAutoclientService(
     {
         var settings = options.Value;
         var accounts = new Dictionary<string, PrivatAccount>(StringComparer.OrdinalIgnoreCase);
+        var multiCurrency = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         string? followId = null;
         var lastBody = string.Empty;
 
@@ -160,11 +170,7 @@ public sealed class PrivatAutoclientService(
                     {
                         if (!accounts.TryAdd(account.Iban, account) && accounts[account.Iban].Currency != account.Currency)
                         {
-                            Log.Warning(
-                                "Autoclient returned account {Account} in several currencies, keeping {Kept} and ignoring {Ignored}",
-                                account.Iban[^4..],
-                                accounts[account.Iban].Currency,
-                                account.Currency);
+                            multiCurrency.Add(account.Iban);
                         }
                     }
                 }
@@ -182,6 +188,13 @@ public sealed class PrivatAutoclientService(
             if (accounts.Count == 0)
             {
                 Log.Warning("Autoclient balance response contained no recognizable accounts, shape: {Shape}", Shape(lastBody));
+            }
+
+            foreach (var iban in multiCurrency)
+            {
+                Log.Warning("Autoclient returned account {Account} in several currencies, so its currency is left to each transaction", iban[^AccountTailLength..]);
+
+                accounts[iban] = accounts[iban] with { Currency = string.Empty };
             }
 
             return Result.Success<IReadOnlyList<PrivatAccount>>([.. accounts.Values]);
@@ -298,14 +311,36 @@ public sealed class PrivatAutoclientService(
 
     private static bool BelongsTo(JsonElement item, string account)
     {
-        var own = ReadString(item, "AUT_MY_ACC");
+        var own = ReadString(item, OwnAccountField);
 
-        if (string.IsNullOrEmpty(account) || own is null || !LooksLikeIban(own) || !LooksLikeIban(account))
+        return string.IsNullOrEmpty(account) || own is null || SameAccount(own, account);
+    }
+
+    private static string? VerifiedAccount(JsonElement item, string account)
+        => !string.IsNullOrEmpty(account) && ReadString(item, OwnAccountField) is not null ? account : null;
+
+    private static bool SameAccount(string own, string iban)
+    {
+        var left = own.Replace(" ", string.Empty, StringComparison.Ordinal);
+
+        if (!LooksLikeIban(iban))
         {
             return true;
         }
 
-        return string.Equals(own, account, StringComparison.OrdinalIgnoreCase);
+        if (LooksLikeIban(left))
+        {
+            return string.Equals(left, iban, StringComparison.OrdinalIgnoreCase);
+        }
+
+        if (!left.All(char.IsAsciiDigit))
+        {
+            return true;
+        }
+
+        var digits = left.TrimStart('0');
+
+        return digits.Length > 0 && iban.EndsWith(digits, StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool LooksLikeIban(string value)

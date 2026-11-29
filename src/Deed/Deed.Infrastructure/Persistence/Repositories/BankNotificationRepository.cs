@@ -48,6 +48,16 @@ internal sealed class BankNotificationRepository(IDeedDbContext context)
             .Where(n => n.CreatedBy == createdBy && n.BankConnectionId == connectionId && n.Currency != currency)
             .ExecuteUpdateAsync(p => p.SetProperty(n => n.Currency, currency), cancellationToken);
 
+    public async Task<int> ReassignAsync(string createdBy, IReadOnlyCollection<string> externalIds, int connectionId, string? accountLabel, CancellationToken cancellationToken = default) =>
+        await DbSet
+            .Where(n => n.CreatedBy == createdBy
+                && externalIds.Contains(n.ExternalId)
+                && n.BankConnectionId != connectionId
+                && n.ImportStatus != BankImportStatus.Imported)
+            .ExecuteUpdateAsync(
+                p => p.SetProperty(n => n.BankConnectionId, connectionId).SetProperty(n => n.AccountLabel, accountLabel),
+                cancellationToken);
+
     public async Task<int> MarkReadAsync(string createdBy, IReadOnlyCollection<int>? ids, CancellationToken cancellationToken = default)
     {
         var selected = ids?.ToList();

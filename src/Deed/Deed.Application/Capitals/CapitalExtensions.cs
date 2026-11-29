@@ -16,6 +16,7 @@ internal static class CapitalExtensions
             summary.Capital.Currency.ToString(),
             summary.Capital.IncludeInTotal,
             summary.Capital.OnlyForSavings,
+            summary.Capital.IsManaged,
             summary.TotalIncome,
             summary.TotalExpense,
             summary.TotalTransferIn,

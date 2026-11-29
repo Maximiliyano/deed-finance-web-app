@@ -106,7 +106,8 @@ internal sealed class StatementMailImportService(
                 currency,
                 row.Counterparty ?? row.Description,
                 row.Counterparty is null ? null : row.Description,
-                row.OccurredAt));
+                row.OccurredAt,
+                BalanceAfter: row.Balance));
         }
 
         return transactions;

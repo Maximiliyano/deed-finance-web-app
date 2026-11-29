@@ -1,17 +1,29 @@
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { EMPTY, catchError, finalize, map } from 'rxjs';
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { EMPTY, catchError, filter, finalize, interval, map, switchMap } from 'rxjs';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PopupMessageService } from '../../../../shared/services/popup-message.service';
 import { SharedModule } from '../../../../shared/shared.module';
 import { Goal } from '../../../home/models/goal.model';
 import { GoalService } from '../../../home/services/goal.service';
-import { BANK_TYPE_LABELS, BankNotification, BankTransactionType } from '../../models/bank.model';
+import { BANK_TYPE_LABELS, BankConnection, BankNotification, BankTransactionType } from '../../models/bank.model';
 import { BankConnectionService } from '../../services/bank-connection.service';
 import { BankNotificationService } from '../../services/bank-notification.service';
-import { BANK_TYPE_ICONS, formatMoney } from '../../utils/bank-format';
+import { backfillPercent, backfillRatio, isBackfilling } from '../../utils/backfill-progress';
+import { BANK_TYPE_ICONS, balanceText, formatMoney, suggestedCategoryText } from '../../utils/bank-format';
 
 const DISMISSED_GOALS_KEY = 'deed-dismissed-goals';
+const IMPORT_POLL_MS = 4_000;
 
 type BellFilter = 'all' | Exclude<BankTransactionType, 'None'>;
 
@@ -56,12 +68,40 @@ export class NotificationBellComponent implements OnInit {
     )
   );
   protected readonly goalItems = computed(() => (this.filter() === 'all' ? this.reachedGoals() : []));
-  protected readonly unread = computed(() => this.service.unreadCount() + this.reachedGoals().length);
+  private readonly allConnections = toSignal(this.connectionService.connections$, {
+    initialValue: [] as BankConnection[]
+  });
+  protected readonly backfilling = computed(() => this.allConnections().filter(isBackfilling));
+  protected readonly importing = computed(() => this.backfilling().length > 0);
+  protected readonly importPercent = computed(() => backfillPercent(this.backfilling()));
+  protected readonly importCursor = computed(() =>
+    this.extreme(
+      this.backfilling().map(c => c.backfillCursor),
+      1
+    )
+  );
+  protected readonly importFrom = computed(() =>
+    this.extreme(
+      this.backfilling().map(c => c.backfillFrom),
+      -1
+    )
+  );
+  protected readonly importRows = computed(() =>
+    this.backfilling().map(c => ({ id: c.id, label: c.label, percent: Math.round(backfillRatio(c) * 100) }))
+  );
+  protected readonly cancelling = signal(false);
+  protected readonly filter = signal<BellFilter>('all');
+  protected readonly showImport = computed(() => this.filter() === 'all' && this.importing());
+  protected readonly unread = computed(
+    () => this.service.unreadCount() + this.reachedGoals().length + (this.importing() ? 1 : 0)
+  );
   protected readonly connected = toSignal(this.connectionService.connections$.pipe(map(c => c.length > 0)), {
     initialValue: false
   });
   protected readonly open = signal(false);
-  protected readonly filter = signal<BellFilter>('all');
+
+  private wasImporting = false;
+  private cancelled = false;
 
   protected readonly items = computed(() => {
     const filter = this.filter();
@@ -70,8 +110,48 @@ export class NotificationBellComponent implements OnInit {
     return filter === 'all' ? items : items.filter(item => item.type === filter);
   });
 
+  constructor() {
+    effect(() => {
+      const importing = this.importing();
+
+      untracked(() => {
+        if (importing) {
+          this.wasImporting = true;
+          return;
+        }
+
+        if (!this.wasImporting) return;
+
+        this.wasImporting = false;
+
+        if (this.cancelled) {
+          this.cancelled = false;
+          return;
+        }
+
+        if (this.allConnections().some(c => c.status === 'TokenInvalid')) return;
+
+        this.popup.success('Bank history import finished');
+        this.service
+          .load()
+          .pipe(
+            catchError(() => EMPTY),
+            takeUntilDestroyed(this.destroyRef)
+          )
+          .subscribe();
+      });
+    });
+  }
+
   ngOnInit(): void {
     this.connectionService.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+    interval(IMPORT_POLL_MS)
+      .pipe(
+        filter(() => this.importing()),
+        switchMap(() => this.connectionService.load().pipe(catchError(() => EMPTY))),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe();
     this.goalService
       .load()
       .pipe(
@@ -86,6 +166,42 @@ export class NotificationBellComponent implements OnInit {
   protected toggle(event: MouseEvent): void {
     event.stopPropagation();
     this.open.update(value => !value);
+
+    if (this.open()) {
+      this.connectionService
+        .load()
+        .pipe(
+          catchError(() => EMPTY),
+          takeUntilDestroyed(this.destroyRef)
+        )
+        .subscribe();
+    }
+  }
+
+  protected cancelImport(): void {
+    if (this.cancelling()) return;
+
+    this.cancelling.set(true);
+    this.cancelled = true;
+
+    this.connectionService
+      .cancelHistory()
+      .pipe(
+        finalize(() => this.cancelling.set(false)),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+        next: () => this.popup.info('Import cancelled'),
+        error: () => (this.cancelled = false)
+      });
+  }
+
+  private extreme(dates: (string | null)[], direction: 1 | -1): string | null {
+    const valid = dates.filter((date): date is string => date !== null);
+
+    if (valid.length === 0) return null;
+
+    return valid.reduce((best, date) => (Date.parse(date) * direction > Date.parse(best) * direction ? date : best));
   }
 
   protected close(): void {
@@ -176,6 +292,14 @@ export class NotificationBellComponent implements OnInit {
 
   protected amount(item: BankNotification): string {
     return `${item.direction === 'Incoming' ? '+' : '-'}${formatMoney(item.amount, item.currency ?? '')}`;
+  }
+
+  protected balance(item: BankNotification): string | null {
+    return balanceText(item);
+  }
+
+  protected category(item: BankNotification): string | null {
+    return suggestedCategoryText(item);
   }
 
   protected subtitle(item: BankNotification): string {

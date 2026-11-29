@@ -18,7 +18,8 @@ internal sealed class ConnectBankAccountCommandHandler(
     IBankConnectionRepository connectionRepository,
     IDateTimeProvider dateTimeProvider,
     IUnitOfWork unitOfWork,
-    IBankBackfillTrigger backfillTrigger)
+    IBankBackfillTrigger backfillTrigger,
+    IBankConnectionCapitalGenerator capitalGenerator)
     : ICommandHandler<ConnectBankAccountCommand>
 {
     private const int MaxLabelLength = 64;
@@ -57,7 +58,7 @@ internal sealed class ConnectBankAccountCommandHandler(
 
         var now = dateTimeProvider.UtcNow;
 
-        connectionRepository.Create(new BankConnection
+        var connection = new BankConnection
         {
             Provider = account.Provider,
             EncryptedToken = source.EncryptedToken,
@@ -67,10 +68,23 @@ internal sealed class ConnectBankAccountCommandHandler(
             Status = BankConnectionStatus.Active,
             LastSyncAt = now,
             BackfillFrom = now.AddDays(-FullHistoryDays),
-            BackfillCursor = now
-        });
+            BackfillCursor = now,
+            BackfillStartedAt = now
+        };
+
+        connectionRepository.Create(connection);
 
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        if (command.GenerateCapital)
+        {
+            var generated = await capitalGenerator.GenerateAsync(connection, null, cancellationToken).ConfigureAwait(false);
+
+            if (!generated.IsSuccess && !generated.Errors.Contains(DomainErrors.Bank.CapitalAlreadyGenerated))
+            {
+                return Result.Failure(generated.Errors);
+            }
+        }
 
         await backfillTrigger.TriggerAsync(cancellationToken).ConfigureAwait(false);
 

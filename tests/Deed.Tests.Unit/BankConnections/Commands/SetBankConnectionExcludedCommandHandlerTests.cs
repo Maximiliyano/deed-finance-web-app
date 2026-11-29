@@ -30,7 +30,7 @@ public sealed class SetBankConnectionExcludedCommandHandlerTests
     public async Task Handle_Exclude_FlagsConnectionAndStopsItsImport()
     {
         // Arrange
-        var connection = new BankConnection(1) { EncryptedToken = "x", AccountIban = "UA1", BackfillFrom = Now.AddYears(-1), BackfillCursor = Now.AddDays(-30), BackfillFailures = 3 };
+        var connection = new BankConnection(1) { EncryptedToken = "x", AccountIban = "UA1", BackfillFrom = Now.AddYears(-1), BackfillCursor = Now.AddDays(-30), BackfillStartedAt = Now, BackfillFailures = 3 };
         _repositoryMock.GetAsync(Arg.Any<BankConnectionByIdSpecification>(), Arg.Any<CancellationToken>()).Returns(connection);
 
         // Act
@@ -40,6 +40,7 @@ public sealed class SetBankConnectionExcludedCommandHandlerTests
         result.IsSuccess.Should().BeTrue();
         connection.IsExcluded.Should().BeTrue();
         connection.BackfillCursor.Should().BeNull();
+        connection.BackfillStartedAt.Should().BeNull();
         connection.BackfillFailures.Should().Be(0);
         await _unitOfWorkMock.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }

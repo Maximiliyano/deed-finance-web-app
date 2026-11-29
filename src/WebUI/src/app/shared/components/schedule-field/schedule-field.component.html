@@ -1,0 +1,73 @@
+<div class="schedule">
+  <div class="segmented" role="group" aria-label="Frequency">
+    @for (item of frequencies; track item.value) {
+      <button
+        type="button"
+        class="segmented-btn"
+        [class.active]="schedule().frequency === item.value"
+        [attr.aria-pressed]="schedule().frequency === item.value"
+        [disabled]="disabled()"
+        (click)="setFrequency(item.value)"
+      >
+        {{ item.label }}
+      </button>
+    }
+  </div>
+
+  @if (schedule().frequency === 'weekly') {
+    <div class="segmented" role="group" aria-label="Days of the week">
+      @for (day of weekdays; track day.value) {
+        <button
+          type="button"
+          class="segmented-btn"
+          [class.active]="schedule().weekdays.includes(day.value)"
+          [attr.aria-pressed]="schedule().weekdays.includes(day.value)"
+          [attr.aria-label]="day.name"
+          [disabled]="disabled()"
+          (click)="toggleWeekday(day.value)"
+        >
+          {{ day.label }}
+        </button>
+      }
+    </div>
+  }
+
+  <div class="schedule-row">
+    @if (schedule().frequency === 'monthly') {
+      <div class="schedule-cell">
+        <label class="form-label" for="scheduleDay">Day of the month</label>
+        <select
+          id="scheduleDay"
+          class="input"
+          [disabled]="disabled()"
+          [value]="schedule().dayOfMonth"
+          (change)="setDayOfMonth($any($event.target).value)"
+          (blur)="touched()"
+        >
+          @for (day of monthDays; track day.value) {
+            <option [value]="day.value" [selected]="day.value === schedule().dayOfMonth">{{ day.label }}</option>
+          }
+        </select>
+      </div>
+    }
+
+    <div class="schedule-cell">
+      <label class="form-label" for="scheduleTime">Time</label>
+      <input
+        id="scheduleTime"
+        class="input"
+        type="time"
+        step="60"
+        [disabled]="disabled()"
+        [value]="schedule().time"
+        (change)="setTime($any($event.target).value)"
+        (blur)="touched()"
+      />
+    </div>
+  </div>
+
+  @if (unrecognized()) {
+    <span class="toggle-hint">Your previous schedule can not be shown here. Saving will replace it with this one.</span>
+  }
+  <span class="toggle-hint schedule-summary">{{ summary() }}</span>
+</div>
