@@ -1,7 +1,9 @@
 import { DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { EMPTY, Observable, catchError } from 'rxjs';
+import { EMPTY, Observable, catchError, finalize } from 'rxjs';
+import { BankConnection } from '../../../bank/models/bank.model';
+import { BankConnectionService } from '../../../bank/services/bank-connection.service';
 import { CURRENCIES } from '../../../../core/types/currency-type';
 import { ConfirmDialogComponent } from '../../../../shared/components/dialogs/confirm-dialog/confirm-dialog.component';
 import { DialogService } from '../../../../shared/components/dialogs/services/dialog.service';
@@ -70,6 +72,14 @@ export class CapitalsPanelComponent implements OnInit {
   private readonly capitalCurrency = inject(CapitalCurrencyService);
   private readonly sectionLoading = inject(SectionLoadingService);
   private readonly destroyRef = inject(DestroyRef);
+
+  private readonly bankConnections = inject(BankConnectionService);
+  private readonly connections = toSignal(this.bankConnections.connections$, { initialValue: [] as BankConnection[] });
+
+  protected readonly matching = signal(false);
+  protected readonly canFindTransfers = computed(
+    () => this.connections().filter(connection => connection.capitalId !== null && !connection.isExcluded).length > 1
+  );
 
   readonly isAnonymous = this.store.isAnonymous;
   readonly userCurrency = this.store.userCurrency;
@@ -174,6 +184,16 @@ export class CapitalsPanelComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe();
+
+    if (!this.isAnonymous()) {
+      this.bankConnections
+        .load()
+        .pipe(
+          catchError(() => EMPTY),
+          takeUntilDestroyed(this.destroyRef)
+        )
+        .subscribe();
+    }
   }
 
   toggleReorder(): void {
@@ -364,6 +384,68 @@ export class CapitalsPanelComponent implements OnInit {
 
   openTransferDialog(sourceCapitalId?: number): void {
     void this.quickAdd.transfer(sourceCapitalId);
+  }
+
+  connectionFor(capitalId: number): BankConnection | null {
+    return this.connections().find(connection => connection.capitalId === capitalId) ?? null;
+  }
+
+  unlinkBank(cap: CapitalResponse, connection: BankConnection): void {
+    const ref = this.dialogService.open(ConfirmDialogComponent, {
+      data: {
+        title: 'Unlink from the bank',
+        message: `"${cap.name}" stops following ${connection.label}. The capital, its balance and all its expenses, incomes and transfers stay, and you can edit it by hand again. Linking the same account later reuses this capital.`,
+        submitText: 'Unlink',
+        icon: 'warning'
+      }
+    });
+
+    ref.afterClosed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((confirmed: boolean) => {
+      if (!confirmed) return;
+
+      this.bankConnections
+        .disconnect(connection.id)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: () => {
+            this.capitalService.refresh();
+            this.popup.success(`${cap.name} is unlinked from the bank`);
+          },
+          error: () => this.popup.error('The capital could not be unlinked')
+        });
+    });
+  }
+
+  findTransfers(): void {
+    if (this.matching()) return;
+
+    this.matching.set(true);
+
+    this.bankConnections
+      .rematchTransfers()
+      .pipe(
+        finalize(() => this.matching.set(false)),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+        next: found => {
+          if (found > 0) {
+            this.capitalService.refresh();
+            this.transferService.refresh();
+            this.expenseService.refresh();
+            this.incomeService.refresh();
+          }
+
+          this.popup.info(
+            found > 0 ? `${found} transfer(s) found between your cards` : 'No new transfers between your cards'
+          );
+        },
+        error: () => this.popup.error('Transfers could not be matched')
+      });
+  }
+
+  sendToPerson(): void {
+    void this.quickAdd.sendToPerson();
   }
 
   editTransfer(transfer: TransferResponse): void {

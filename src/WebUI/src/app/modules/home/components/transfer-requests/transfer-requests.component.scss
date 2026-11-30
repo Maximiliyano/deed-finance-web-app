@@ -1,0 +1,60 @@
+@use '../../../../../assets/scss/mixins.scss' as *;
+
+:host {
+  display: block;
+}
+
+.tr-card {
+  margin-bottom: var(--space-4);
+}
+
+.tr-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 14rem) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+
+  & + & {
+    border-top: 1px solid var(--border);
+  }
+
+  @include respond-below('sm') {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.tr-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.tr-title {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.tr-meta {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.tr-select {
+  min-width: 0;
+}
+
+.tr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+
+  @include respond-below('sm') {
+    .btn {
+      flex: 1;
+      min-height: var(--touch);
+    }
+  }
+}

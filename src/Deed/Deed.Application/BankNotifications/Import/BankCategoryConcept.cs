@@ -19,5 +19,6 @@ internal enum BankCategoryConcept
     Donate,
     Salary,
     Cashback,
-    Sales
+    Sales,
+    Other
 }

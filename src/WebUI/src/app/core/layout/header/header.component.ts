@@ -9,16 +9,19 @@ import { Router } from '@angular/router';
 import { DialogService } from '../../../shared/components/dialogs/services/dialog.service';
 import { AuthService } from '../../../modules/auth/services/auth-service';
 import { User } from '../../../modules/auth/models/user';
+import { isAdmin } from '../../../modules/auth/utils/roles';
 import { ThemeService } from '../../services/theme.service';
 import { ScrollLockService } from '../../services/scroll-lock.service';
 
 export interface NavItem {
   label: string;
+  shortLabel?: string;
   icon: string;
   link?: string;
   fragment?: string;
   children?: NavItem[];
   authOnly?: boolean;
+  adminOnly?: boolean;
 }
 
 @Component({
@@ -75,11 +78,18 @@ export class HeaderComponent implements OnInit {
       ]
     },
     { label: 'Bank', icon: 'fa-building-columns', link: '/bank', authOnly: true },
-    { label: 'Recently deleted', icon: 'fa-trash-can-arrow-up', link: '/deleted', authOnly: true }
+    {
+      label: 'Recently deleted',
+      shortLabel: 'Deleted',
+      icon: 'fa-trash-can-arrow-up',
+      link: '/deleted',
+      authOnly: true
+    },
+    { label: 'Admin', icon: 'fa-user-shield', link: '/admin', adminOnly: true }
   ];
 
   get visibleNavItems(): NavItem[] {
-    return this.navItems.filter(item => !item.authOnly || this.user);
+    return this.navItems.filter(item => (!item.authOnly || this.user) && (!item.adminOnly || isAdmin(this.user)));
   }
   user: User | null;
 

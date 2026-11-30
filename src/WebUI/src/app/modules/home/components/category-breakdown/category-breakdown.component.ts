@@ -25,6 +25,7 @@ export class CategoryBreakdownComponent {
   reorderActive = input(false);
   readonly = input(false);
   lockedCapitalIds = input<ReadonlySet<number>>(new Set<number>());
+  capitalNames = input<ReadonlyMap<number, string>>(new Map<number, string>());
   percentFormat = input('1.0-2');
   autoExpand = input(false);
 
@@ -94,6 +95,10 @@ export class CategoryBreakdownComponent {
     if (!this.readonly() && !this.isLocked(item)) {
       this.edit.emit(item);
     }
+  }
+
+  protected capitalName(item: BreakdownItem): string | null {
+    return this.capitalNames().get(item.capitalId) ?? null;
   }
 
   protected isLocked(item: BreakdownItem): boolean {

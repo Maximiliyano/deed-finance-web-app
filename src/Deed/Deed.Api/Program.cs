@@ -54,6 +54,7 @@ if (!app.Environment.IsDevelopment())
 
 app.UseAuthentication();
 app.UseSessionRejection();
+app.UseActingAs();
 app.UseRateLimiter();
 app.UseAuthorization();
 

@@ -34,4 +34,7 @@ public sealed record Error
 
     public static Error TooManyRequests(string code, string message)
         => new(code, message, ErrorType.TooManyRequests);
+
+    public static Error Forbidden(string code, string message)
+        => new(code, message, ErrorType.Forbidden);
 }

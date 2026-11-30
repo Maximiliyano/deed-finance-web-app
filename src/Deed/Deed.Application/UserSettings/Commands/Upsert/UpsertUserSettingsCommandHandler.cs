@@ -21,7 +21,7 @@ internal sealed class UpsertUserSettingsCommandHandler(
         if (existing is null)
         {
             var entity = command.ToEntity();
-            entity.Email = user.Email;
+            entity.Email = user.IsImpersonating ? null : user.Email;
             repository.Create(entity);
         }
         else
@@ -44,8 +44,12 @@ internal sealed class UpsertUserSettingsCommandHandler(
             existing.TimeZoneId = UserSettingsExtensions.NormalizeTimeZone(command.TimeZoneId);
             existing.EmailNotificationsEnabled = command.EmailNotificationsEnabled;
             existing.BankAlertsEmailEnabled = command.BankAlertsEmailEnabled;
-            existing.Email = user.Email;
-            
+
+            if (!user.IsImpersonating)
+            {
+                existing.Email = user.Email;
+            }
+
             repository.Update(existing);
         }
 
@@ -70,5 +74,5 @@ internal sealed class UpsertUserSettingsCommandHandler(
         existing.TimeZoneId == UserSettingsExtensions.NormalizeTimeZone(command.TimeZoneId) &&
         existing.EmailNotificationsEnabled == command.EmailNotificationsEnabled &&
         existing.BankAlertsEmailEnabled == command.BankAlertsEmailEnabled &&
-        existing.Email == user.Email;
+        (user.IsImpersonating || existing.Email == user.Email);
 }

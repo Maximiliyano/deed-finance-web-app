@@ -47,7 +47,6 @@ internal sealed class DisconnectBankProviderCommandHandler(
         foreach (var capital in managed)
         {
             capital.IsManaged = false;
-            capital.BankConnectionId = null;
         }
 
         foreach (var connection in connections)

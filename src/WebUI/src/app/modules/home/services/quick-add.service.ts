@@ -3,7 +3,12 @@ import { catchError, firstValueFrom, of } from 'rxjs';
 import { CategoryType } from '../../../core/types/category-type';
 import { DialogService } from '../../../shared/components/dialogs/services/dialog.service';
 import { PopupMessageService } from '../../../shared/services/popup-message.service';
+import { TransferRequestService } from '../../../shared/services/transfer-request.service';
 import { TransferResponse, TransferService } from '../../../shared/services/transfer.service';
+import {
+  SendToPersonDialogComponent,
+  SendToPersonDialogData
+} from '../components/send-to-person-dialog/send-to-person-dialog.component';
 import { AddCapitalDialogComponent } from '../../capital/components/capital-dialog/add-capital-dialog.component';
 import { AddCapitalRequest } from '../../capital/models/add-capital-request';
 import { DebtDialogComponent, DebtDialogData } from '../components/debt-dialog/debt-dialog.component';
@@ -43,6 +48,7 @@ export class QuickAddService {
   private readonly expenseService = inject(ExpenseService);
   private readonly incomeService = inject(IncomeService);
   private readonly transferService = inject(TransferService);
+  private readonly transferRequestService = inject(TransferRequestService);
   private readonly debtService = inject(DebtService);
   private readonly goalService = inject(GoalService);
   private readonly dialogService = inject(DialogService);
@@ -93,6 +99,22 @@ export class QuickAddService {
       this.transferService.create(result).subscribe({
         next: () => this.popup.success('Transfer completed'),
         error: () => this.popup.error('Failed to create transfer')
+      });
+    });
+  }
+
+  async sendToPerson(sourceCapitalId?: number): Promise<void> {
+    const capitals = (await this.loadCapitals()).filter(capital => !capital.isManaged);
+
+    const data: SendToPersonDialogData = { capitals, sourceCapitalId: sourceCapitalId ?? null };
+    const ref = this.dialogService.open(SendToPersonDialogComponent, { data });
+
+    ref.afterClosed$.subscribe(result => {
+      if (!result) return;
+
+      this.transferRequestService.create(result).subscribe({
+        next: () => this.popup.success('Sent. The amount is held until the person accepts it.'),
+        error: () => this.popup.error('Failed to send the transfer')
       });
     });
   }

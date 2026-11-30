@@ -125,7 +125,8 @@ internal static class BankCategoryRules
         [BankCategoryConcept.Donate] = [["donat", "charit", "благодійн", "пожертв", "волонтер"]],
         [BankCategoryConcept.Salary] = [["salary", "зарплат", "заробітн", "payroll", "wage"]],
         [BankCategoryConcept.Cashback] = [["cashback", "кешбек", "cash back"]],
-        [BankCategoryConcept.Sales] = [["sale", "sales", "продаж"]]
+        [BankCategoryConcept.Sales] = [["sale", "sales", "продаж"]],
+        [BankCategoryConcept.Other] = [["other", "others", "misc", "miscellaneous", "інше", "інші", "різне", "прочее", "другое"]]
     };
 }
 

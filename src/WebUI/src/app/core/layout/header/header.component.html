@@ -30,9 +30,15 @@
             }
           </div>
         } @else {
-          <a class="nav-item" [routerLink]="item.link" routerLinkActive="nav-active">
+          <a
+            class="nav-item"
+            [routerLink]="item.link"
+            routerLinkActive="nav-active"
+            [attr.title]="item.label"
+            [attr.aria-label]="item.label"
+          >
             <i class="fas {{ item.icon }}"></i>
-            {{ item.label }}
+            <span class="nav-label">{{ item.shortLabel ?? item.label }}</span>
           </a>
         }
       }

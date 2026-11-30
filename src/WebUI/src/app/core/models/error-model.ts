@@ -1,3 +1,4 @@
 export interface Error {
-    message: string;
+  code?: string;
+  message: string;
 }

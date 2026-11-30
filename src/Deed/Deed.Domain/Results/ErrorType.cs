@@ -8,4 +8,5 @@ public enum ErrorType
     NotFound,
     Conflict,
     TooManyRequests,
+    Forbidden,
 }

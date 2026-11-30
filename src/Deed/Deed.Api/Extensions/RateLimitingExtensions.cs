@@ -37,6 +37,11 @@ internal static class RateLimitingExtensions
                         $"auth:{ResolveKey(context)}",
                         _ => PerMinute(limits.AuthPermitsPerMinute)));
 
+                options.AddPolicy(RateLimitPolicies.Search, context =>
+                    RateLimitPartition.GetFixedWindowLimiter(
+                        $"search:{ResolveKey(context)}",
+                        _ => PerMinute(limits.SearchPermitsPerMinute)));
+
                 options.OnRejected = async (context, _) =>
                 {
                     if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out TimeSpan retryAfter))

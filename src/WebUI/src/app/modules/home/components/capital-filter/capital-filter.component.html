@@ -1,0 +1,12 @@
+<label class="toolbar-ctrl">
+  <i class="fas fa-wallet toolbar-ctrl-icon" aria-hidden="true"></i>
+  <select class="toolbar-select" aria-label="Show only one capital" (change)="choose($event)">
+    <option [value]="all" [selected]="value() === all">All capitals</option>
+    @if (value() === many) {
+      <option [value]="many" selected disabled>{{ store.selectedCapitalIds().size }} capitals selected</option>
+    }
+    @for (cap of store.capitals(); track cap.id) {
+      <option [value]="cap.id" [selected]="value() === '' + cap.id">{{ cap.name }} ({{ cap.currency }})</option>
+    }
+  </select>
+</label>

@@ -9,6 +9,8 @@ import { Debt } from '../../models/debt.model';
 import { CapitalResponse } from '../../../capital/models/capital-response';
 import { toDateInput } from '../../../../shared/utils/date.util';
 import { DebtForm } from '../../models/debt-form';
+import { UserPickerComponent } from '../../../../shared/components/user-picker/user-picker.component';
+import { UserSearchResult } from '../../../../shared/services/user-search.service';
 import { CURRENCIES, CURRENCY_DEFAULT } from '../../../../core/types/currency-type';
 
 export interface DebtDialogData {
@@ -34,7 +36,7 @@ const daysFromToday = (days: number): string => {
   templateUrl: './debt-dialog.component.html',
   styleUrl: './debt-dialog.component.scss',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, NumericInputDirective],
+  imports: [CommonModule, ReactiveFormsModule, NumericInputDirective, UserPickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DebtDialogComponent implements OnInit {
@@ -57,6 +59,7 @@ export class DebtDialogComponent implements OnInit {
   ];
 
   protected readonly samePerson = signal(false);
+  protected readonly pickerFor = signal<Party | null>(null);
 
   ngOnInit(): void {
     this.isEdit = !!this.data.debt;
@@ -100,6 +103,18 @@ export class DebtDialogComponent implements OnInit {
   setMe(party: Party): void {
     this.form.get(party)?.setValue(this.me);
     this.form.get(party)?.markAsDirty();
+  }
+
+  togglePicker(party: Party): void {
+    this.pickerFor.update(current => (current === party ? null : party));
+  }
+
+  pickUser(party: Party, user: UserSearchResult | null): void {
+    if (!user) return;
+
+    this.form.get(party)?.setValue(user.label);
+    this.form.get(party)?.markAsDirty();
+    this.pickerFor.set(null);
   }
 
   swapParties(): void {

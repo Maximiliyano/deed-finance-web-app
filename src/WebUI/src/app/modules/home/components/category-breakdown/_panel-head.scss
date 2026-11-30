@@ -48,10 +48,4 @@
       }
     }
   }
-
-  .toolbar-search--grow {
-    @include respond-below('sm') {
-      max-width: none;
-    }
-  }
 }

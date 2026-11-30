@@ -12,16 +12,33 @@ internal sealed class TestAuthHandler(
     UrlEncoder encoder)
     : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
+    internal const string UserHeader = "X-Test-User";
+    internal const string EmailHeader = "X-Test-Email";
+    internal const string RoleHeader = "X-Test-Role";
+
+    private const string DefaultEmail = "test@deed.finance";
+
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
-        Claim[] claims = new[]
+        string user = Request.Headers[UserHeader].FirstOrDefault() ?? DeedApiFactory.TestUser;
+        string email = Request.Headers[EmailHeader].FirstOrDefault() ?? DefaultEmail;
+
+        List<Claim> claims =
+        [
+            new("name", user),
+            new("sub", user),
+            new(ClaimTypes.NameIdentifier, user),
+            new("email", email),
+            new(ClaimTypes.Email, email),
+            new("email_verified", "true")
+        ];
+
+        string? role = Request.Headers[RoleHeader].FirstOrDefault();
+
+        if (!string.IsNullOrEmpty(role))
         {
-            new Claim("name", DeedApiFactory.TestUser),
-            new Claim("sub", DeedApiFactory.TestUser),
-            new Claim(ClaimTypes.NameIdentifier, DeedApiFactory.TestUser),
-            new Claim(ClaimTypes.Email, "test@deed.finance"),
-            new Claim("email_verified", "true")
-        };
+            claims.Add(new Claim(ClaimTypes.Role, role));
+        }
 
         ClaimsIdentity identity = new(claims, "Test");
         ClaimsPrincipal principal = new(identity);

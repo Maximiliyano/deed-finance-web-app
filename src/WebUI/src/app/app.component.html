@@ -13,6 +13,16 @@
   <app-footer></app-footer>
 </div>
 
+@if (acting(); as target) {
+  <div class="acting-banner" role="status">
+    <i class="fas fa-user-secret" aria-hidden="true"></i>
+    <span class="acting-text"
+      >Managing data of <strong>{{ target.label }}</strong></span
+    >
+    <button type="button" class="btn btn-secondary btn-sm" (click)="exitActing()">Exit</button>
+  </div>
+}
+
 <button
   class="scroll-top-btn"
   [class.scroll-top-visible]="showScrollTop()"

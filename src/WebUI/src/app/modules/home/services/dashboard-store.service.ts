@@ -144,6 +144,10 @@ export class DashboardStore {
     this.selectedCapitalIds.set(next);
   }
 
+  selectCapital(id: number): void {
+    this.selectedCapitalIds.set(new Set<number>([id]));
+  }
+
   clearCapitals(): void {
     this.selectedCapitalIds.set(new Set<number>());
   }

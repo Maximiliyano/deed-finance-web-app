@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from './modules/auth/services/auth-service';
+import { ActingAsService } from './core/services/acting-as.service';
 
 @Component({
   selector: 'app-root',
@@ -22,7 +23,9 @@ export class AppComponent implements OnInit, OnDestroy {
   private readonly authService = inject(AuthService);
   private readonly zone = inject(NgZone);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly actingAs = inject(ActingAsService);
 
+  readonly acting = this.actingAs.target;
   showScrollTop = signal(false);
 
   private phaseTimer: number | undefined;
@@ -55,6 +58,10 @@ export class AppComponent implements OnInit, OnDestroy {
       this.zone.run(() => this.showScrollTop.set(show));
     }
   };
+
+  exitActing(): void {
+    this.actingAs.stop();
+  }
 
   scrollToTop(): void {
     window.scrollTo({ top: 0, behavior: 'smooth' });

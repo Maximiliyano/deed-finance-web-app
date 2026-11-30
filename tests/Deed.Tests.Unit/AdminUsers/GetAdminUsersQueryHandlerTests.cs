@@ -1,0 +1,71 @@
+using Deed.Application.AdminUsers.Queries.GetAll;
+using Deed.Domain.Repositories;
+using FluentAssertions;
+using NSubstitute;
+
+namespace Deed.Tests.Unit.AdminUsers;
+
+public sealed class GetAdminUsersQueryHandlerTests
+{
+    private readonly IUserDirectoryRepository _repositoryMock = Substitute.For<IUserDirectoryRepository>();
+
+    private readonly GetAdminUsersQueryHandler _handler;
+
+    public GetAdminUsersQueryHandlerTests()
+    {
+        _handler = new GetAdminUsersQueryHandler(_repositoryMock);
+    }
+
+    [Fact]
+    public async Task Handle_SecondPage_SkipsEarlierPagesAndMapsCounts()
+    {
+        // Arrange
+        _repositoryMock
+            .GetPageAsync("ann", 20, 20, Arg.Any<CancellationToken>())
+            .Returns(new UserDirectoryPage(45, [new("auth0|1", "ann@deed.finance"), new("auth0|2", null)]));
+
+        IReadOnlyDictionary<string, UserDataCounts> counts = new Dictionary<string, UserDataCounts>
+        {
+            ["auth0|1"] = new(2, 5, 3, 0, 1, 4, 0, 0, 1)
+        };
+        _repositoryMock
+            .GetDataCountsAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
+            .Returns(counts);
+
+        // Act
+        var result = await _handler.Handle(new GetAdminUsersQuery(2, 20, "ann"), CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Total.Should().Be(45);
+        result.Value.Page.Should().Be(2);
+        result.Value.PageSize.Should().Be(20);
+        result.Value.Items.Should().HaveCount(2);
+        result.Value.Items[0].Email.Should().Be("ann@deed.finance");
+        result.Value.Items[0].Counts.Expenses.Should().Be(5);
+        result.Value.Items[0].Counts.Debts.Should().Be(4);
+        await _repositoryMock.Received(1).GetPageAsync("ann", 20, 20, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_UserWithoutCounts_ReturnsZeroCounts()
+    {
+        // Arrange
+        _repositoryMock
+            .GetPageAsync(null, 0, 20, Arg.Any<CancellationToken>())
+            .Returns(new UserDirectoryPage(1, [new("auth0|2", null)]));
+
+        IReadOnlyDictionary<string, UserDataCounts> counts = new Dictionary<string, UserDataCounts>();
+        _repositoryMock
+            .GetDataCountsAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
+            .Returns(counts);
+
+        // Act
+        var result = await _handler.Handle(new GetAdminUsersQuery(), CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Items.Single().Counts.Capitals.Should().Be(0);
+        result.Value.Items.Single().Counts.Expenses.Should().Be(0);
+    }
+}

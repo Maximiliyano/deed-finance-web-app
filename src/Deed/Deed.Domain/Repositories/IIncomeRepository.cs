@@ -16,5 +16,7 @@ public interface IIncomeRepository
 
     Task<int> CountAsync(ISpecification<Income> specification, CancellationToken cancellationToken = default);
 
+    Task<IReadOnlySet<string>> GetBankExternalIdsAsync(int capitalId, CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<CategoryAmount>> GetTotalsByCategoryAsync(string createdBy, IReadOnlyCollection<int>? capitalIds, DateTimeOffset? periodStart, DateTimeOffset? periodEnd, CancellationToken cancellationToken = default);
 }

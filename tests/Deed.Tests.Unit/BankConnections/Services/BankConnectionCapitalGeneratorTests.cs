@@ -22,6 +22,7 @@ public sealed class BankConnectionCapitalGeneratorTests
 
     private readonly IUser _user = Substitute.For<IUser>();
     private readonly ICapitalRepository _capitals = Substitute.For<ICapitalRepository>();
+    private readonly IBankConnectionRepository _connections = Substitute.For<IBankConnectionRepository>();
     private readonly IBankAccountRepository _accounts = Substitute.For<IBankAccountRepository>();
     private readonly IBankAccountRefreshService _refresh = Substitute.For<IBankAccountRefreshService>();
     private readonly IMonobankService _monobank = Substitute.For<IMonobankService>();
@@ -40,7 +41,9 @@ public sealed class BankConnectionCapitalGeneratorTests
         _capitals.When(c => c.Create(Arg.Any<Capital>())).Do(call => call.Arg<Capital>().Id = 42);
         _historyImporter.ImportAsync(Arg.Any<BankConnection>(), Arg.Any<DateTimeOffset?>(), Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(BankHistoryImportResult.Empty);
 
-        _sut = new BankConnectionCapitalGenerator(_user, _capitals, _accounts, _refresh, _monobank, _protector, _clock, _unitOfWork, _historyImporter);
+        _historyImporter.RematchAsync(Arg.Any<BankConnection>(), Arg.Any<CancellationToken>()).Returns(BankHistoryImportResult.Empty);
+
+        _sut = new BankConnectionCapitalGenerator(_user, _capitals, _connections, _accounts, _refresh, _monobank, _protector, _clock, _unitOfWork, _historyImporter);
     }
 
     [Fact]
@@ -238,6 +241,47 @@ public sealed class BankConnectionCapitalGeneratorTests
 
         // Assert
         await _historyImporter.DidNotReceive().ImportAsync(Arg.Any<BankConnection>(), Arg.Any<DateTimeOffset?>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task GenerateAsync_AccountWasLinkedBefore_ReusesTheFormerCapitalInsteadOfCreatingADuplicate()
+    {
+        // Arrange
+        var connection = PrivatConnection();
+        var former = new Capital(5) { Name = "Business", Balance = 900m, Currency = CurrencyType.UAH, IsManaged = false, BankConnectionId = 3 };
+        ReturnAccounts(new BankAccount(1) { Iban = Iban, Currency = "UAH", Balance = 1234.5m, LastRefreshedAt = Now.AddMinutes(-10) });
+        _connections.GetAllAsync(Arg.Any<ISpecification<BankConnection>>(), Arg.Any<CancellationToken>()).Returns(new List<BankConnection> { new(3) { EncryptedToken = "old", AccountIban = Iban } });
+        _capitals.GetAllAsync(Arg.Any<ISpecification<Capital>>(), Arg.Any<CancellationToken>()).Returns(new List<Capital> { former });
+
+        // Act
+        var result = await _sut.GenerateAsync(connection, null, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Value.CapitalId.Should().Be(5);
+        _capitals.DidNotReceive().Create(Arg.Any<Capital>());
+        former.IsManaged.Should().BeTrue();
+        former.BankConnectionId.Should().Be(7);
+        former.Balance.Should().Be(1234.5m);
+        connection.CapitalId.Should().Be(5);
+        connection.AutoImport.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task GenerateAsync_FormerConnectionsHaveNoCapital_CreatesANewOne()
+    {
+        // Arrange
+        var connection = PrivatConnection();
+        ReturnAccounts(new BankAccount(1) { Iban = Iban, Currency = "UAH", Balance = 10m, LastRefreshedAt = Now.AddMinutes(-10) });
+        _connections.GetAllAsync(Arg.Any<ISpecification<BankConnection>>(), Arg.Any<CancellationToken>()).Returns(new List<BankConnection> { new(3) { EncryptedToken = "old", AccountIban = Iban } });
+        _capitals.GetAllAsync(Arg.Any<ISpecification<Capital>>(), Arg.Any<CancellationToken>()).Returns(new List<Capital>());
+
+        // Act
+        var result = await _sut.GenerateAsync(connection, null, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        _capitals.Received(1).Create(Arg.Is<Capital>(c => c.IsManaged && c.BankConnectionId == 7));
     }
 
     private static BankConnection PrivatConnection()

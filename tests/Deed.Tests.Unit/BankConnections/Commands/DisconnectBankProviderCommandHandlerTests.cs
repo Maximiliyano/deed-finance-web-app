@@ -70,7 +70,7 @@ public sealed class DisconnectBankProviderCommandHandlerTests
         // Assert
         result.IsSuccess.Should().BeTrue();
         managed.IsManaged.Should().BeFalse();
-        managed.BankConnectionId.Should().BeNull();
+        managed.BankConnectionId.Should().Be(3, "the former link lets a reconnect reuse this capital");
         managed.Balance.Should().Be(5m);
     }
 

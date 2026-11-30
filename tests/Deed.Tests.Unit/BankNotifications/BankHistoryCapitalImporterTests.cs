@@ -86,6 +86,32 @@ public sealed class BankHistoryCapitalImporterTests
     }
 
     [Fact]
+    public async Task ImportAsync_RowAlreadyRecordedOnTheCapital_IsNotImportedAgain()
+    {
+        // Arrange
+        var recorded = Row(1, BankTransactionDirection.Outgoing, 120m, Moment);
+        var deletedIncome = Row(2, BankTransactionDirection.Incoming, 300m, Moment.AddHours(1));
+        var fresh = Row(3, BankTransactionDirection.Outgoing, 40m, Moment.AddHours(2));
+        _own = [recorded, deletedIncome, fresh];
+        IReadOnlySet<string> expenseIds = new HashSet<string> { "ext-1" };
+        IReadOnlySet<string> incomeIds = new HashSet<string> { "ext-2" };
+        _expenses.GetBankExternalIdsAsync(1, Arg.Any<CancellationToken>()).Returns(expenseIds);
+        _incomes.GetBankExternalIdsAsync(1, Arg.Any<CancellationToken>()).Returns(incomeIds);
+
+        // Act
+        var result = await _sut.ImportAsync(_connection, null, true, CancellationToken.None);
+
+        // Assert
+        result.Imported.Should().Be(1);
+        _expenses.Received(1).Create(Arg.Is<Expense>(e => e.BankExternalId == "ext-3"));
+        _expenses.DidNotReceive().Create(Arg.Is<Expense>(e => e.BankExternalId == "ext-1"));
+        _incomes.DidNotReceive().Create(Arg.Any<Income>());
+        recorded.ImportStatus.Should().Be(BankImportStatus.Imported);
+        deletedIncome.ImportStatus.Should().Be(BankImportStatus.Imported);
+        fresh.ImportStatus.Should().Be(BankImportStatus.Imported);
+    }
+
+    [Fact]
     public async Task ImportAsync_NoCategoryResolves_SkipsTheRowAndKeepsItsStatus()
     {
         // Arrange
@@ -371,6 +397,205 @@ public sealed class BankHistoryCapitalImporterTests
         withPending(imported).Should().BeFalse();
         recent(staged).Should().BeFalse();
     }
+
+    [Fact]
+    public async Task ImportAsync_NothingResolvesButTheOtherCategoryExists_UsesIt()
+    {
+        // Arrange
+        _connection.ExpenseCategoryId = null;
+        _connection.IncomeCategoryId = null;
+        var earned = Row(2, BankTransactionDirection.Incoming, 300m, Moment);
+        _own = [earned];
+        _suggester.FallbackAsync(earned, Arg.Any<CancellationToken>()).Returns(new BankCategorySuggestion(17, "Other income"));
+
+        // Act
+        var result = await _sut.ImportAsync(_connection, null, true, CancellationToken.None);
+
+        // Assert
+        result.Imported.Should().Be(1);
+        _incomes.Received(1).Create(Arg.Is<Income>(i => i.CategoryId == 17 && i.BankExternalId == "ext-2"));
+        earned.ImportStatus.Should().Be(BankImportStatus.Imported);
+    }
+
+    [Fact]
+    public async Task ImportAsync_ConnectionDefaultCategory_WinsOverTheOtherCategory()
+    {
+        // Arrange
+        var earned = Row(2, BankTransactionDirection.Incoming, 300m, Moment);
+        _own = [earned];
+        _suggester.FallbackAsync(earned, Arg.Any<CancellationToken>()).Returns(new BankCategorySuggestion(17, "Other income"));
+
+        // Act
+        await _sut.ImportAsync(_connection, null, true, CancellationToken.None);
+
+        // Assert
+        _incomes.Received(1).Create(Arg.Is<Income>(i => i.CategoryId == 6));
+    }
+
+    [Fact]
+    public async Task ImportAsync_OtherCategoryDoesNotExist_KeepsTheRowStagedInsteadOfFailing()
+    {
+        // Arrange
+        _connection.ExpenseCategoryId = null;
+        _connection.IncomeCategoryId = null;
+        var earned = Row(2, BankTransactionDirection.Incoming, 300m, Moment);
+        _own = [earned];
+        _suggester.FallbackAsync(earned, Arg.Any<CancellationToken>()).Returns((BankCategorySuggestion?)null);
+
+        // Act
+        var result = await _sut.ImportAsync(_connection, null, true, CancellationToken.None);
+
+        // Assert
+        result.Should().Be(new BankHistoryImportResult(0, 0, 1));
+        _incomes.DidNotReceive().Create(Arg.Any<Income>());
+        earned.ImportStatus.Should().Be(BankImportStatus.None);
+    }
+
+    [Fact]
+    public async Task RematchAsync_IdenticalTransactionOfAnotherUser_LabelsOnlyTheOwnRecord()
+    {
+        // Arrange
+        var outgoing = Row(1, BankTransactionDirection.Outgoing, 1000m, Moment, BankImportStatus.Imported);
+        var expense = new Expense { Amount = 1000m, PaymentDate = outgoing.OccurredAt, CategoryId = 5, CapitalId = 1, BankExternalId = "ext-1", Purpose = "To Ivan" };
+        var theirs = Row(70, BankTransactionDirection.Incoming, 1000m, Moment.AddMinutes(2), BankImportStatus.Imported, connectionId: 99);
+        _notifications.GetAllAsync(Arg.Any<ImportedBankNotificationsSpecification>(), Arg.Any<CancellationToken>()).Returns(new List<BankNotification> { outgoing });
+        _expenses.GetAllAsync(Arg.Any<ISpecification<Expense>>(), Arg.Any<CancellationToken>()).Returns(new List<Expense> { expense });
+        ReturnOtherUsers(new CrossUserCandidate(theirs, "bob@example.com"));
+
+        // Act
+        var result = await _sut.RematchAsync(_connection, CancellationToken.None);
+
+        // Assert
+        result.Should().Be(new BankHistoryImportResult(0, 0, 0, 1));
+        expense.Purpose.Should().Be("To Ivan · Deed user bo***@example.com");
+        _transfers.DidNotReceive().Create(Arg.Any<Transfer>());
+        _expenses.DidNotReceive().Delete(Arg.Any<Expense>());
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task RematchAsync_RecordAlreadyLabelled_IsNotLabelledAgain()
+    {
+        // Arrange
+        var outgoing = Row(1, BankTransactionDirection.Outgoing, 1000m, Moment, BankImportStatus.Imported);
+        var expense = new Expense { Amount = 1000m, PaymentDate = outgoing.OccurredAt, CategoryId = 5, CapitalId = 1, BankExternalId = "ext-1", Purpose = "Deed user bo***@example.com" };
+        _notifications.GetAllAsync(Arg.Any<ImportedBankNotificationsSpecification>(), Arg.Any<CancellationToken>()).Returns(new List<BankNotification> { outgoing });
+        _expenses.GetAllAsync(Arg.Any<ISpecification<Expense>>(), Arg.Any<CancellationToken>()).Returns(new List<Expense> { expense });
+        ReturnOtherUsers(new CrossUserCandidate(Row(70, BankTransactionDirection.Incoming, 1000m, Moment, BankImportStatus.Imported, connectionId: 99), "bob@example.com"));
+
+        // Act
+        var result = await _sut.RematchAsync(_connection, CancellationToken.None);
+
+        // Assert
+        result.Should().Be(BankHistoryImportResult.Empty);
+        expense.Purpose.Should().Be("Deed user bo***@example.com");
+        await _notifications.DidNotReceive().GetCrossUserCandidatesAsync(Arg.Any<string>(), Arg.Any<IReadOnlyCollection<decimal>>(), Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task RematchAsync_OtherUserTransactionInAnotherCurrencyOrSameDirection_IsNotLinked()
+    {
+        // Arrange
+        var outgoing = Row(1, BankTransactionDirection.Outgoing, 1000m, Moment, BankImportStatus.Imported);
+        var expense = new Expense { Amount = 1000m, PaymentDate = outgoing.OccurredAt, CategoryId = 5, CapitalId = 1, BankExternalId = "ext-1" };
+        _notifications.GetAllAsync(Arg.Any<ImportedBankNotificationsSpecification>(), Arg.Any<CancellationToken>()).Returns(new List<BankNotification> { outgoing });
+        _expenses.GetAllAsync(Arg.Any<ISpecification<Expense>>(), Arg.Any<CancellationToken>()).Returns(new List<Expense> { expense });
+        ReturnOtherUsers(
+            new CrossUserCandidate(Row(70, BankTransactionDirection.Incoming, 1000m, Moment, BankImportStatus.Imported, connectionId: 99, currency: "USD"), "usd@example.com"),
+            new CrossUserCandidate(Row(71, BankTransactionDirection.Outgoing, 1000m, Moment, BankImportStatus.Imported, connectionId: 99), "same@example.com"));
+
+        // Act
+        var result = await _sut.RematchAsync(_connection, CancellationToken.None);
+
+        // Assert
+        result.Should().Be(BankHistoryImportResult.Empty);
+        expense.Purpose.Should().BeNull();
+        await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task RematchAsync_ExpenseAndIncomeOnDifferentCards_BecomeOneTransfer()
+    {
+        // Arrange
+        var outgoing = Row(1, BankTransactionDirection.Outgoing, 1000m, Moment, BankImportStatus.Imported);
+        var incoming = Row(60, BankTransactionDirection.Incoming, 1000m, Moment.AddMinutes(1), BankImportStatus.Imported, connectionId: 8);
+        var expense = new Expense { Amount = 1000m, PaymentDate = outgoing.OccurredAt, CategoryId = 5, CapitalId = 1, BankExternalId = "ext-1" };
+        var income = new Income { Amount = 1000m, PaymentDate = incoming.OccurredAt, CategoryId = 6, CapitalId = 2, BankExternalId = "ext-60" };
+        _notifications.GetAllAsync(Arg.Any<ImportedBankNotificationsSpecification>(), Arg.Any<CancellationToken>()).Returns(new List<BankNotification> { outgoing });
+        _candidates = [incoming];
+        ReturnOtherCapital();
+        _expenses.GetAllAsync(Arg.Any<ISpecification<Expense>>(), Arg.Any<CancellationToken>()).Returns(new List<Expense> { expense });
+        _incomes.GetAllAsync(Arg.Any<ISpecification<Income>>(), Arg.Any<CancellationToken>()).Returns(new List<Income> { income });
+
+        // Act
+        var result = await _sut.RematchAsync(_connection, CancellationToken.None);
+
+        // Assert
+        result.Should().Be(new BankHistoryImportResult(0, 1, 0));
+        _transfers.Received(1).Create(Arg.Is<Transfer>(t =>
+            t.SourceCapitalId == 1 && t.DestinationCapitalId == 2 && t.Amount == 1000m && t.DestinationAmount == 1000m && t.CreatedBy == "owner"));
+        _expenses.Received(1).Delete(expense);
+        _incomes.Received(1).Delete(income);
+        _capital.Balance.Should().Be(500m);
+        _other.Balance.Should().Be(700m);
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task RematchAsync_NoOppositeRowOnAnotherCard_ChangesNothing()
+    {
+        // Arrange
+        var outgoing = Row(1, BankTransactionDirection.Outgoing, 1000m, Moment, BankImportStatus.Imported);
+        var expense = new Expense { Amount = 1000m, PaymentDate = outgoing.OccurredAt, CategoryId = 5, CapitalId = 1, BankExternalId = "ext-1" };
+        _notifications.GetAllAsync(Arg.Any<ImportedBankNotificationsSpecification>(), Arg.Any<CancellationToken>()).Returns(new List<BankNotification> { outgoing });
+        _candidates = [];
+        ReturnOtherCapital();
+        _expenses.GetAllAsync(Arg.Any<ISpecification<Expense>>(), Arg.Any<CancellationToken>()).Returns(new List<Expense> { expense });
+
+        // Act
+        var result = await _sut.RematchAsync(_connection, CancellationToken.None);
+
+        // Assert
+        result.Should().Be(BankHistoryImportResult.Empty);
+        _transfers.DidNotReceive().Create(Arg.Any<Transfer>());
+        _expenses.DidNotReceive().Delete(Arg.Any<Expense>());
+        await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task RematchAsync_RowWhoseRecordIsGone_IsIgnoredWithoutLookingForCounterparts()
+    {
+        // Arrange
+        var outgoing = Row(1, BankTransactionDirection.Outgoing, 1000m, Moment, BankImportStatus.Imported);
+        _notifications.GetAllAsync(Arg.Any<ImportedBankNotificationsSpecification>(), Arg.Any<CancellationToken>()).Returns(new List<BankNotification> { outgoing });
+
+        // Act
+        var result = await _sut.RematchAsync(_connection, CancellationToken.None);
+
+        // Assert
+        result.Should().Be(BankHistoryImportResult.Empty);
+        await _notifications.DidNotReceive().GetAllAsync(Arg.Any<HistoryTransferCandidatesSpecification>(), Arg.Any<CancellationToken>());
+        _transfers.DidNotReceive().Create(Arg.Any<Transfer>());
+    }
+
+    [Fact]
+    public async Task RematchAsync_CapitalIsNotManaged_ReturnsEmptyWithoutReadingNotifications()
+    {
+        // Arrange
+        _capital.IsManaged = false;
+
+        // Act
+        var result = await _sut.RematchAsync(_connection, CancellationToken.None);
+
+        // Assert
+        result.Should().Be(BankHistoryImportResult.Empty);
+        await _notifications.DidNotReceive().GetAllAsync(Arg.Any<ImportedBankNotificationsSpecification>(), Arg.Any<CancellationToken>());
+    }
+
+    private void ReturnOtherUsers(params CrossUserCandidate[] candidates)
+        => _notifications
+            .GetCrossUserCandidatesAsync(Arg.Any<string>(), Arg.Any<IReadOnlyCollection<decimal>>(), Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .Returns(candidates);
 
     private void ReturnOtherCapital()
     {

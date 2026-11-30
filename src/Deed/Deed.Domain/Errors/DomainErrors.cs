@@ -142,6 +142,33 @@ public static class DomainErrors
             => Error.BadRequest("UserDevice.CurrentDevice", "The device you are using now cannot be removed.");
     }
 
+    public static class TransferRequest
+    {
+        public static Error NotFound
+            => Error.NotFound("TransferRequest.NotFound", "This transfer request was not found or is no longer pending.");
+
+        public static Error RecipientNotFound
+            => Error.NotFound("TransferRequest.RecipientNotFound", "The recipient was not found.");
+
+        public static Error SelfRecipient
+            => Error.BadRequest("TransferRequest.SelfRecipient", "Choose another person. To move money between your own capitals use a regular transfer.");
+
+        public static Error CurrencyMismatch
+            => Error.BadRequest("TransferRequest.CurrencyMismatch", "Choose a capital in the same currency as the transfer.");
+    }
+
+    public static class Acting
+    {
+        public static Error NotFound
+            => Error.NotFound("Acting.NotFound", "This user was not found.");
+
+        public static Error Forbidden
+            => Error.Forbidden("Acting.Forbidden", "Only administrators can act on behalf of another user.");
+
+        public static Error Invalid
+            => Error.BadRequest("Acting.Invalid", "The user to act on behalf of is invalid.");
+    }
+
     public static class DeletedItem
     {
         public static Error NotFound

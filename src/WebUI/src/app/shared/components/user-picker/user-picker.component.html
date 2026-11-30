@@ -1,0 +1,36 @@
+@if (selected(); as user) {
+  <div class="picker-selected">
+    <i class="fas fa-user" aria-hidden="true"></i>
+    <span class="picker-name">{{ user.label }}</span>
+    <button type="button" class="btn btn-secondary btn-sm" (click)="clear()">Change</button>
+  </div>
+} @else {
+  <input
+    type="search"
+    class="input"
+    autocomplete="off"
+    maxlength="100"
+    aria-label="Search users by e-mail"
+    [placeholder]="placeholder()"
+    (input)="onInput($event)"
+  />
+
+  @if (term().length > 0 && term().length < minLength) {
+    <span class="form-hint">Type at least {{ minLength }} characters of the e-mail.</span>
+  } @else if (searching()) {
+    <span class="form-hint">Searching...</span>
+  } @else if (term().length >= minLength && results().length === 0) {
+    <span class="form-hint">No users found.</span>
+  } @else if (results().length > 0) {
+    <ul class="picker-list">
+      @for (user of results(); track user.userId) {
+        <li>
+          <button type="button" class="picker-option" (click)="select(user)">
+            <i class="fas fa-user" aria-hidden="true"></i>
+            <span>{{ user.label }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+}

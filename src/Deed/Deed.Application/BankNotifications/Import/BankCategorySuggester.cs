@@ -20,6 +20,22 @@ internal sealed class BankCategorySuggester(
 
     public async Task<BankCategorySuggestion?> SuggestAsync(BankNotification notification, CancellationToken cancellationToken)
     {
+        var categories = await CategoriesForAsync(notification, cancellationToken).ConfigureAwait(false);
+
+        return categories is null
+            ? null
+            : BankCategoryResolver.Resolve(notification.Direction, notification.Mcc, notification.Counterparty, notification.Purpose, categories);
+    }
+
+    public async Task<BankCategorySuggestion?> FallbackAsync(BankNotification notification, CancellationToken cancellationToken)
+    {
+        var categories = await CategoriesForAsync(notification, cancellationToken).ConfigureAwait(false);
+
+        return categories is null ? null : BankCategoryResolver.ResolveFallback(notification.Direction, categories);
+    }
+
+    private async Task<IReadOnlyList<CategoryResponse>?> CategoriesForAsync(BankNotification notification, CancellationToken cancellationToken)
+    {
         if (notification.Kind != BankNotificationKind.Transaction || notification.Direction == BankTransactionDirection.None)
         {
             return null;
@@ -33,7 +49,7 @@ internal sealed class BankCategorySuggester(
             _loaded[type] = categories;
         }
 
-        return BankCategoryResolver.Resolve(notification.Direction, notification.Mcc, notification.Counterparty, notification.Purpose, categories);
+        return categories;
     }
 
     private async Task<IReadOnlyList<CategoryResponse>> LoadAsync(CategoryType type, CancellationToken cancellationToken)

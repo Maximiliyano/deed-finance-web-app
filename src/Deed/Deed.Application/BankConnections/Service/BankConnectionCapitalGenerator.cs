@@ -18,6 +18,7 @@ namespace Deed.Application.BankConnections.Service;
 internal sealed class BankConnectionCapitalGenerator(
     IUser user,
     ICapitalRepository capitalRepository,
+    IBankConnectionRepository connectionRepository,
     IBankAccountRepository accountRepository,
     IBankAccountRefreshService refreshService,
     IMonobankService monobank,
@@ -63,17 +64,28 @@ internal sealed class BankConnectionCapitalGenerator(
             return Result.Failure<BankCapitalGenerationResponse>(DomainErrors.Bank.CapitalCurrencyUnknown);
         }
 
-        var capital = new Capital
-        {
-            Name = CapitalName(connection),
-            Balance = balance ?? 0m,
-            Currency = currency,
-            IncludeInTotal = true,
-            IsManaged = true,
-            BankConnectionId = connection.Id
-        };
+        var capital = await FindFormerCapitalAsync(connection, currency, cancellationToken).ConfigureAwait(false);
 
-        capitalRepository.Create(capital);
+        if (capital is null)
+        {
+            capital = new Capital
+            {
+                Name = CapitalName(connection),
+                Balance = balance ?? 0m,
+                Currency = currency,
+                IncludeInTotal = true,
+                IsManaged = true,
+                BankConnectionId = connection.Id
+            };
+
+            capitalRepository.Create(capital);
+        }
+        else
+        {
+            capital.IsManaged = true;
+            capital.BankConnectionId = connection.Id;
+            capital.Balance = balance ?? capital.Balance;
+        }
 
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
@@ -87,11 +99,45 @@ internal sealed class BankConnectionCapitalGenerator(
 
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-        Log.Information("Managed capital {Capital} generated for bank connection {Connection} of {User}", capital.Id, connection.Id, user.Id);
+        Log.Information("Managed capital {Capital} linked to bank connection {Connection} of {User}", capital.Id, connection.Id, user.Id);
 
         var history = await ImportHistoryAsync(connection, cancellationToken).ConfigureAwait(false);
+        var rematched = await RematchAsync(connection, cancellationToken).ConfigureAwait(false);
 
-        return Result.Success(new BankCapitalGenerationResponse(capital.Id, history.Imported, history.Transfers));
+        return Result.Success(new BankCapitalGenerationResponse(capital.Id, history.Imported, history.Transfers + rematched.Transfers));
+    }
+
+    private async Task<BankHistoryImportResult> RematchAsync(BankConnection connection, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await historyImporter.RematchAsync(connection, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Log.Warning(ex, "Could not match the records of connection {Connection} with other cards", connection.Id);
+
+            return BankHistoryImportResult.Empty;
+        }
+    }
+
+    private async Task<Capital?> FindFormerCapitalAsync(BankConnection connection, CurrencyType currency, CancellationToken cancellationToken)
+    {
+        var former = (await connectionRepository
+            .GetAllAsync(new FormerBankConnectionsSpecification(user.Id, connection.Provider, connection.AccountIban, connection.Id), cancellationToken)
+            .ConfigureAwait(false))
+            .Select(c => c.Id)
+            .ToList();
+
+        if (former.Count == 0)
+        {
+            return null;
+        }
+
+        return (await capitalRepository
+            .GetAllAsync(new FormerManagedCapitalsSpecification(user.Id, former, currency, tracking: true), cancellationToken)
+            .ConfigureAwait(false))
+            .FirstOrDefault();
     }
 
     private async Task<BankHistoryImportResult> ImportHistoryAsync(BankConnection connection, CancellationToken cancellationToken)

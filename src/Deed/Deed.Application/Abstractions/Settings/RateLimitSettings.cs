@@ -7,4 +7,6 @@ public sealed class RateLimitSettings
     public int BankPermitsPerMinute { get; init; } = 10;
 
     public int AuthPermitsPerMinute { get; init; } = 10;
+
+    public int SearchPermitsPerMinute { get; init; } = 30;
 }

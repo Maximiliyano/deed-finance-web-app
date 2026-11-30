@@ -28,6 +28,7 @@ import { CURRENCIES, CURRENCY_DEFAULT } from '../../../../core/types/currency-ty
 import { UserSettings } from '../../../home/models/user-settings.model';
 import { BankAccount, BankConnection, BankProvider } from '../../../bank/models/bank.model';
 import { BankAccountService } from '../../../bank/services/bank-account.service';
+import { CapitalService } from '../../../capital/services/capital.service';
 import { formatMoney } from '../../../bank/utils/bank-format';
 import { applyMotionMode, readMotionMode } from '../../../../shared/utils/motion';
 import { BankConnectionService } from '../../../bank/services/bank-connection.service';
@@ -81,6 +82,7 @@ export class ProfileComponent implements OnInit {
   private readonly userSettingsService = inject(UserSettingsService);
   private readonly bankConnectionService = inject(BankConnectionService);
   private readonly bankAccountService = inject(BankAccountService);
+  private readonly capitalService = inject(CapitalService);
   private readonly fb = inject(FormBuilder);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly dialogRef = inject<DialogRef<void> | null>(DialogRef, { optional: true });
@@ -289,6 +291,33 @@ export class ProfileComponent implements OnInit {
             : `${connection.label} is hidden from the bank page`
         )
       );
+  }
+
+  disconnectConnection(connection: BankConnection): void {
+    const dialogRef = this.dialogService.open(ConfirmDialogComponent, {
+      data: {
+        title: `Unlink ${connection.label}`,
+        message: `${connection.label} stops syncing and its stored transactions are removed from the bank page. The linked capital, its balance, expenses, incomes and transfers stay and become editable again. Linking the same account later reuses that capital. Your account at the bank is not affected.`,
+        submitText: 'Unlink',
+        cancelText: 'Cancel',
+        icon: 'warning'
+      }
+    });
+
+    dialogRef.afterClosed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((submit: boolean) => {
+      if (!submit) return;
+
+      this.bankConnectionService
+        .disconnect(connection.id)
+        .pipe(
+          switchMap(() => this.bankAccountService.load()),
+          takeUntilDestroyed(this.destroyRef)
+        )
+        .subscribe(() => {
+          this.capitalService.refresh();
+          this.popupMessageService.success(`${connection.label} unlinked`);
+        });
+    });
   }
 
   disconnectProvider(option: { value: BankProvider; label: string }): void {

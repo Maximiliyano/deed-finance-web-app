@@ -25,7 +25,11 @@ internal sealed class StatementMailImportService(
 
         if (!StatementMailPolicy.IsTrusted(mail.From, mail.AuthenticationResults, settings))
         {
-            Log.Warning("Statement mail from {From} was rejected: sender or authentication results are not trusted", mail.From);
+            Log.Warning(
+                "Statement mail from {From} was rejected: sender or authentication results are not trusted (allowed senders {Allowed}, Authentication-Results: {Auth})",
+                mail.From,
+                settings.AllowedSenders,
+                string.IsNullOrWhiteSpace(mail.AuthenticationResults) ? "missing" : mail.AuthenticationResults);
 
             return new StatementMailImportResult(StatementMailOutcome.Rejected, 0);
         }

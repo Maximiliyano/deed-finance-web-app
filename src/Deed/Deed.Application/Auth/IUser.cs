@@ -3,7 +3,13 @@
 public interface IUser
 {
     string Id { get; }
-    
+
+    string ActorId { get; }
+
+    bool IsImpersonating { get; }
+
+    bool IsAdmin { get; }
+
     string? Email { get; }
     
     bool? IsEmailVerified { get; }

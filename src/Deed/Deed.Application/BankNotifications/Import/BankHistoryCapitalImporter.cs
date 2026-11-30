@@ -4,6 +4,8 @@ using Deed.Application.BankNotifications.Specifications;
 using Deed.Application.Capitals.Specifications;
 using Deed.Application.Expenses.Specifications;
 using Deed.Application.Incomes.Specifications;
+using Deed.Application.TransferRequests;
+using Deed.Domain.Constants;
 using Deed.Domain.Entities;
 using Deed.Domain.Enums;
 using Deed.Domain.Repositories;
@@ -25,6 +27,9 @@ internal sealed class BankHistoryCapitalImporter(
     : IBankHistoryCapitalImporter
 {
     private const int BatchSize = 200;
+    private const int MaxAmountsPerQuery = 500;
+    private const string UserLabelPrefix = "Deed user ";
+    private const string UserLabelSeparator = " · ";
 
     public async Task<BankHistoryImportResult> ImportAsync(
         BankConnection connection,
@@ -58,12 +63,25 @@ internal sealed class BankHistoryCapitalImporter(
         var window = TimeSpan.FromMinutes(Math.Max(options.Value.HistoryWindowMinutes, 0));
         var pool = await LoadPoolAsync(connection, capital, notifications, window, cancellationToken).ConfigureAwait(false);
 
+        var recorded = new HashSet<string>(
+            await expenseRepository.GetBankExternalIdsAsync(capital.Id, cancellationToken).ConfigureAwait(false),
+            StringComparer.Ordinal);
+        recorded.UnionWith(await incomeRepository.GetBankExternalIdsAsync(capital.Id, cancellationToken).ConfigureAwait(false));
+
         var counts = new int[3];
 
         foreach (var batch in notifications.Chunk(BatchSize))
         {
             foreach (var notification in batch)
             {
+                if (recorded.Contains(notification.ExternalId))
+                {
+                    notification.ImportStatus = BankImportStatus.Imported;
+                    counts[(int)Outcome.Skipped]++;
+
+                    continue;
+                }
+
                 var outcome = await ProcessAsync(connection, capital, notification, pool, window, cancellationToken).ConfigureAwait(false);
 
                 counts[(int)outcome]++;
@@ -84,6 +102,193 @@ internal sealed class BankHistoryCapitalImporter(
             result.Skipped);
 
         return result;
+    }
+
+    public async Task<BankHistoryImportResult> RematchAsync(BankConnection connection, CancellationToken cancellationToken)
+    {
+        if (connection.CapitalId is not { } capitalId)
+        {
+            return BankHistoryImportResult.Empty;
+        }
+
+        var capital = await capitalRepository
+            .GetAsync(new CapitalByIdSpecification(capitalId, connection.CreatedBy), cancellationToken)
+            .ConfigureAwait(false);
+
+        if (capital is not { IsManaged: true })
+        {
+            return BankHistoryImportResult.Empty;
+        }
+
+        var imported = (await notificationRepository
+            .GetAllAsync(new ImportedBankNotificationsSpecification(connection.CreatedBy, connection.Id), cancellationToken)
+            .ConfigureAwait(false)).ToList();
+
+        if (imported.Count == 0)
+        {
+            return BankHistoryImportResult.Empty;
+        }
+
+        var window = TimeSpan.FromMinutes(Math.Max(options.Value.HistoryWindowMinutes, 0));
+        var from = imported.Min(n => n.OccurredAt) - window;
+        var to = imported.Max(n => n.OccurredAt) + window;
+        var ownExpenses = await LoadExpensesAsync(connection.CreatedBy, [capital.Id], from, to, cancellationToken).ConfigureAwait(false);
+        var ownIncomes = await LoadIncomesAsync(connection.CreatedBy, [capital.Id], from, to, cancellationToken).ConfigureAwait(false);
+
+        var counted = imported
+            .Where(n => n.Direction == BankTransactionDirection.Outgoing
+                ? ownExpenses.ContainsKey(n.ExternalId)
+                : ownIncomes.ContainsKey(n.ExternalId))
+            .ToList();
+
+        if (counted.Count == 0)
+        {
+            return BankHistoryImportResult.Empty;
+        }
+
+        var pool = await LoadPoolAsync(connection, capital, counted, window, cancellationToken).ConfigureAwait(false);
+        var transfers = 0;
+        var unmatched = new List<BankNotification>();
+
+        foreach (var notification in counted)
+        {
+            var counterpart = FindCounterpart(notification, capital, pool, window);
+
+            if (counterpart is null)
+            {
+                unmatched.Add(notification);
+
+                continue;
+            }
+
+            Pair(notification, capital, counterpart, pool);
+
+            if (notification.Direction == BankTransactionDirection.Outgoing)
+            {
+                expenseRepository.Delete(ownExpenses[notification.ExternalId]);
+            }
+            else
+            {
+                incomeRepository.Delete(ownIncomes[notification.ExternalId]);
+            }
+
+            transfers++;
+        }
+
+        var linked = await LinkToOtherUsersAsync(connection.CreatedBy, unmatched, ownExpenses, ownIncomes, window, cancellationToken).ConfigureAwait(false);
+
+        if (transfers == 0 && linked == 0)
+        {
+            return BankHistoryImportResult.Empty;
+        }
+
+        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        Log.Information(
+            "Bank records of {User} ({Label}) matched: {Transfers} own transfer(s) replaced an expense and an income, {Linked} record(s) linked to another Deed user",
+            connection.CreatedBy,
+            connection.Label,
+            transfers,
+            linked);
+
+        return new BankHistoryImportResult(0, transfers, 0, linked);
+    }
+
+    private async Task<int> LinkToOtherUsersAsync(
+        string userId,
+        List<BankNotification> unmatched,
+        Dictionary<string, Expense> ownExpenses,
+        Dictionary<string, Income> ownIncomes,
+        TimeSpan window,
+        CancellationToken cancellationToken)
+    {
+        var open = unmatched
+            .Where(n => !IsLinked(RecordPurpose(n, ownExpenses, ownIncomes)))
+            .ToList();
+
+        if (open.Count == 0)
+        {
+            return 0;
+        }
+
+        var from = open.Min(n => n.OccurredAt) - window;
+        var to = open.Max(n => n.OccurredAt) + window;
+        var found = new List<CrossUserCandidate>();
+
+        foreach (var amounts in open.Select(n => n.Amount).Distinct().Chunk(MaxAmountsPerQuery))
+        {
+            found.AddRange(await notificationRepository
+                .GetCrossUserCandidatesAsync(userId, amounts, from, to, cancellationToken)
+                .ConfigureAwait(false));
+        }
+
+        var linked = 0;
+
+        foreach (var notification in open)
+        {
+            var match = found
+                .Where(c => string.Equals(c.Notification.Currency, notification.Currency, StringComparison.OrdinalIgnoreCase)
+                    && c.Notification.Amount == notification.Amount
+                    && OwnTransferRule.IsHistoryMatch(notification, c.Notification, window))
+                .OrderBy(c => (c.Notification.OccurredAt - notification.OccurredAt).Duration())
+                .FirstOrDefault();
+
+            if (match is null)
+            {
+                continue;
+            }
+
+            var label = EmailMasker.Mask(match.Email) ?? "another user";
+
+            if (notification.Direction == BankTransactionDirection.Outgoing)
+            {
+                var expense = ownExpenses[notification.ExternalId];
+                expense.Purpose = WithUserLabel(expense.Purpose, label);
+            }
+            else
+            {
+                var income = ownIncomes[notification.ExternalId];
+                income.Purpose = WithUserLabel(income.Purpose, label);
+            }
+
+            linked++;
+        }
+
+        return linked;
+    }
+
+    private static string? RecordPurpose(BankNotification notification, Dictionary<string, Expense> expenses, Dictionary<string, Income> incomes)
+        => notification.Direction == BankTransactionDirection.Outgoing
+            ? expenses[notification.ExternalId].Purpose
+            : incomes[notification.ExternalId].Purpose;
+
+    private static bool IsLinked(string? purpose)
+        => purpose?.Contains(UserLabelPrefix, StringComparison.Ordinal) == true;
+
+    internal static string WithUserLabel(string? purpose, string label)
+    {
+        var suffix = $"{UserLabelPrefix}{label}";
+
+        if (string.IsNullOrWhiteSpace(purpose))
+        {
+            return suffix;
+        }
+
+        if (IsLinked(purpose))
+        {
+            return purpose;
+        }
+
+        var room = ValidationConstants.MaxLengthPurpose - suffix.Length - UserLabelSeparator.Length;
+
+        if (room <= 0)
+        {
+            return suffix;
+        }
+
+        var text = purpose.Length <= room ? purpose : purpose[..room];
+
+        return $"{text}{UserLabelSeparator}{suffix}";
     }
 
     private async Task<Outcome> ProcessAsync(
@@ -116,7 +321,8 @@ internal sealed class BankHistoryCapitalImporter(
         }
 
         var categoryId = (await suggester.SuggestAsync(notification, cancellationToken).ConfigureAwait(false))?.Id
-            ?? (outgoing ? connection.ExpenseCategoryId : connection.IncomeCategoryId);
+            ?? (outgoing ? connection.ExpenseCategoryId : connection.IncomeCategoryId)
+            ?? (await suggester.FallbackAsync(notification, cancellationToken).ConfigureAwait(false))?.Id;
 
         if (categoryId is null)
         {

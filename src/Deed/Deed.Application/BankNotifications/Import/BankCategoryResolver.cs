@@ -40,6 +40,21 @@ internal static class BankCategoryResolver
         return null;
     }
 
+    internal static BankCategorySuggestion? ResolveFallback(BankTransactionDirection direction, IReadOnlyList<CategoryResponse> categories)
+    {
+        if (direction == BankTransactionDirection.None)
+        {
+            return null;
+        }
+
+        var type = direction == BankTransactionDirection.Outgoing ? CategoryType.Expenses : CategoryType.Incomes;
+        var candidates = categories.Where(c => c.Type == type && !c.IsDeleted).ToList();
+
+        return Find(candidates, BankCategoryConcept.Other) is { } category
+            ? new BankCategorySuggestion(category.Id, category.Name)
+            : null;
+    }
+
     internal static string Normalize(string? text)
     {
         if (string.IsNullOrWhiteSpace(text))

@@ -12,6 +12,20 @@
           <button type="button" class="btn btn-secondary btn-sm" (click)="openTransferDialog()">
             <i class="fas fa-exchange-alt"></i> Transfer
           </button>
+          <button type="button" class="btn btn-secondary btn-sm" (click)="sendToPerson()">
+            <i class="fas fa-user-group"></i> To person
+          </button>
+          @if (canFindTransfers()) {
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm"
+              title="Match expenses and incomes between your bank cards into transfers"
+              [disabled]="matching()"
+              (click)="findTransfers()"
+            >
+              <i class="fas fa-wand-magic-sparkles"></i> {{ matching() ? 'Matching...' : 'Find transfers' }}
+            </button>
+          }
         }
       }
       @if (canReorder()) {
@@ -186,6 +200,19 @@
               >
                 <i class="fas fa-clock-rotate-left"></i>
               </button>
+              @if (!isAnonymous() && cap.isManaged) {
+                @if (connectionFor(cap.id); as connection) {
+                  <button
+                    type="button"
+                    class="icon-btn cap-send"
+                    title="Unlink this capital from the bank"
+                    aria-label="Unlink this capital from the bank"
+                    (click)="unlinkBank(cap, connection)"
+                  >
+                    <i class="fas fa-link-slash"></i><span class="cap-send-text">Unlink</span>
+                  </button>
+                }
+              }
               @if (!isAnonymous() && !cap.isManaged) {
                 <button
                   type="button"

@@ -1,5 +1,6 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
+import { adminGuard } from './core/guards/admin.guard';
 
 const routes: Routes = [
   {
@@ -19,6 +20,12 @@ const routes: Routes = [
       import('./modules/deleted/components/recently-deleted/recently-deleted.component').then(
         x => x.RecentlyDeletedComponent
       )
+  },
+  {
+    path: 'admin',
+    canActivate: [adminGuard],
+    loadComponent: () =>
+      import('./modules/admin/components/admin-users/admin-users.component').then(x => x.AdminUsersComponent)
   },
   {
     path: 'error',

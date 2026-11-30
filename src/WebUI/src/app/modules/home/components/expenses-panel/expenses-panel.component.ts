@@ -21,6 +21,7 @@ import { ExpenseService } from '../../../expense/services/expense.service';
 import { PeriodFilter, PeriodState } from '../../models/period-state';
 import { DashboardStore } from '../../services/dashboard-store.service';
 import { PeriodBarComponent } from '../period-bar/period-bar.component';
+import { CapitalFilterComponent } from '../capital-filter/capital-filter.component';
 import { CategoryBreakdownComponent } from '../category-breakdown/category-breakdown.component';
 import { BreakdownGroup, BreakdownItem, ReorderEvent } from '../category-breakdown/category-breakdown.model';
 import { BreakdownSearch, searchGroups, sortGroups } from '../category-breakdown/breakdown-search';
@@ -35,7 +36,14 @@ const LIMIT_MONTHS: Partial<Record<PeriodFilter, number>> = { month: 1, year: 12
   templateUrl: './expenses-panel.component.html',
   styleUrl: './expenses-panel.component.scss',
   standalone: true,
-  imports: [SharedModule, CategoryBreakdownComponent, SortToolbarComponent, PanelStateComponent, PeriodBarComponent],
+  imports: [
+    SharedModule,
+    CategoryBreakdownComponent,
+    SortToolbarComponent,
+    PanelStateComponent,
+    PeriodBarComponent,
+    CapitalFilterComponent
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ExpensesPanelComponent implements OnInit {
@@ -51,6 +59,9 @@ export class ExpensesPanelComponent implements OnInit {
 
   protected readonly sortOptions = AMOUNT_SORT_OPTIONS;
   protected readonly userCurrency = this.store.userCurrency;
+  protected readonly capitalNames = computed<ReadonlyMap<number, string>>(
+    () => new Map(this.store.capitals().map(capital => [capital.id, capital.name]))
+  );
   protected readonly isAnonymous = this.store.isAnonymous;
 
   protected readonly period = new PeriodState();

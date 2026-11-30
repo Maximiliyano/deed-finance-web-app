@@ -166,6 +166,10 @@ public static class DependencyInjection
 
         services.AddScoped<IDeletedItemRepository, DeletedItemRepository>();
 
+        services.AddScoped<IUserDirectoryRepository, UserDirectoryRepository>();
+
+        services.AddScoped<ITransferRequestRepository, TransferRequestRepository>();
+
         return services;
     }
 

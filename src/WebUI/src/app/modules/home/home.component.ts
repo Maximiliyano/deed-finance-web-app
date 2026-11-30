@@ -5,6 +5,7 @@ import { NavItem } from '../../core/layout/header/header.component';
 import { SharedModule } from '../../shared/shared.module';
 import { BudgetPlannerComponent } from './components/budget-planner/budget-planner.component';
 import { CapitalsPanelComponent } from './components/capitals-panel/capitals-panel.component';
+import { TransferRequestsComponent } from './components/transfer-requests/transfer-requests.component';
 import { DebtsPanelComponent } from './components/debts-panel/debts-panel.component';
 import { ExpensesPanelComponent } from './components/expenses-panel/expenses-panel.component';
 import { FinanceDashboardComponent } from './components/finance-dashboard/finance-dashboard.component';
@@ -26,6 +27,7 @@ import { DashboardStore } from './services/dashboard-store.service';
     FinanceDashboardComponent,
     BudgetPlannerComponent,
     CapitalsPanelComponent,
+    TransferRequestsComponent,
     ExpensesPanelComponent,
     IncomesPanelComponent,
     UtilityBillsPanelComponent,

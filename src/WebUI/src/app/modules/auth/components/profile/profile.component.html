@@ -179,6 +179,15 @@
               </button>
               <button
                 type="button"
+                class="icon-btn icon-btn-danger"
+                title="Unlink this account"
+                [attr.aria-label]="'Unlink ' + connection.label"
+                (click)="disconnectConnection(connection)"
+              >
+                <i class="fas fa-link-slash"></i>
+              </button>
+              <button
+                type="button"
                 class="icon-btn"
                 [attr.aria-label]="(connection.isExcluded ? 'Count ' : 'Stop counting ') + connection.label"
                 [attr.title]="connection.isExcluded ? 'Count on the bank page' : 'Hide from the bank page'"
@@ -230,9 +239,10 @@
 
         @if (connectedProviders().length > 0) {
           <div class="bank-add">
-            <span class="bank-add-title">Disconnect a bank</span>
+            <span class="bank-add-title">Disconnect a whole bank</span>
             <p class="toggle-hint">
-              Removes all its accounts, the token and imported transactions. To hide one account, use the eye button.
+              Removes every account of the bank, its token and the imported transactions. To unlink a single account use
+              the unlink button on its row, to just hide it use the eye button. Your capitals always stay.
             </p>
             <div class="bank-add-options">
               @for (option of connectedProviders(); track option.value) {

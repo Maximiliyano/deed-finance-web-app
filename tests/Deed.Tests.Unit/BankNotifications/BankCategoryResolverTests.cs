@@ -363,6 +363,74 @@ public sealed class BankCategoryResolverTests
         result.Should().Be(expected);
     }
 
+    [Theory]
+    [InlineData(BankTransactionDirection.Outgoing, 16, "Other")]
+    [InlineData(BankTransactionDirection.Incoming, 17, "Other income")]
+    public void ResolveFallback_PicksTheOtherCategoryOfTheMatchingType(BankTransactionDirection direction, int expectedId, string expectedName)
+    {
+        // Arrange
+        IReadOnlyList<CategoryResponse> categories = [.. Seed, Expense(16, "Other"), Income(17, "Other income")];
+
+        // Act
+        var result = BankCategoryResolver.ResolveFallback(direction, categories);
+
+        // Assert
+        result.Should().Be(new BankCategorySuggestion(expectedId, expectedName));
+    }
+
+    [Fact]
+    public void ResolveFallback_NoOtherCategoryExists_ReturnsNull()
+    {
+        // Arrange
+
+        // Act
+        var outgoing = BankCategoryResolver.ResolveFallback(BankTransactionDirection.Outgoing, Seed);
+        var incoming = BankCategoryResolver.ResolveFallback(BankTransactionDirection.Incoming, Seed);
+
+        // Assert
+        outgoing.Should().BeNull();
+        incoming.Should().BeNull();
+    }
+
+    [Fact]
+    public void ResolveFallback_DeletedOtherCategory_IsIgnored()
+    {
+        // Arrange
+        IReadOnlyList<CategoryResponse> categories = [.. Seed, new CategoryResponse(16, "Other", CategoryType.Expenses, 0m, true, null, null)];
+
+        // Act
+        var result = BankCategoryResolver.ResolveFallback(BankTransactionDirection.Outgoing, categories);
+
+        // Assert
+        result.Should().BeNull();
+    }
+
+    [Fact]
+    public void ResolveFallback_NoDirection_ReturnsNull()
+    {
+        // Arrange
+        IReadOnlyList<CategoryResponse> categories = [Expense(16, "Other"), Income(17, "Other income")];
+
+        // Act
+        var result = BankCategoryResolver.ResolveFallback(BankTransactionDirection.None, categories);
+
+        // Assert
+        result.Should().BeNull();
+    }
+
+    [Fact]
+    public void Resolve_NothingMatches_DoesNotUseTheOtherCategory()
+    {
+        // Arrange
+        IReadOnlyList<CategoryResponse> categories = [.. Seed, Expense(16, "Other"), Income(17, "Other income")];
+
+        // Act
+        var result = BankCategoryResolver.Resolve(BankTransactionDirection.Incoming, null, "Ivan P.", "thanks", categories);
+
+        // Assert
+        result.Should().BeNull("the fallback is a separate, lower-priority step so a connection default can win");
+    }
+
     private static CategoryResponse Expense(int id, string name)
         => new(id, name, CategoryType.Expenses, 0m, false, null, null);
 

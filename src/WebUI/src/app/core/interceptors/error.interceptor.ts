@@ -4,6 +4,7 @@ import { catchError, tap, throwError } from 'rxjs';
 import { Result } from '../models/result-model';
 import { PopupMessageService } from '../../shared/services/popup-message.service';
 import { AuthService } from '../../modules/auth/services/auth-service';
+import { ActingAsService } from '../services/acting-as.service';
 
 export const SKIP_ERROR_TOAST = new HttpContextToken<boolean>(() => false);
 
@@ -12,6 +13,7 @@ const SESSION_EXPIRED_HEADER = 'X-Session-Expired';
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const popupMessageService = inject(PopupMessageService);
   const authService = inject(AuthService);
+  const actingAsService = inject(ActingAsService);
 
   return next(req).pipe(
     tap(event => {
@@ -21,8 +23,11 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
     }),
     catchError((response: HttpErrorResponse) => {
       const errors = (response.error as Result | null)?.errors?.map(e => e.message) ?? [];
+      const actingRejected = (response.error as Result | null)?.errors?.some(e => e.code?.startsWith('Acting.'));
 
-      if (response.status === 401) {
+      if (actingRejected) {
+        actingAsService.stop();
+      } else if (response.status === 401) {
         authService.sessionLost(response.headers.has(SESSION_EXPIRED_HEADER));
       } else if (req.context.get(SKIP_ERROR_TOAST)) {
         return throwError(() => response);

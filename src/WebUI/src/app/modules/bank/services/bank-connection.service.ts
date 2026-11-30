@@ -86,6 +86,14 @@ export class BankConnectionService {
     return this.http.put<void>(`${this.baseUrl}/${id}/excluded`, { excluded }).pipe(switchMap(() => this.load()));
   }
 
+  disconnect(id: number): Observable<BankConnection[]> {
+    return this.http.delete<void>(`${this.baseUrl}/${id}`).pipe(switchMap(() => this.load()));
+  }
+
+  rematchTransfers(): Observable<number> {
+    return this.http.post<number>(`${this.baseUrl}/transfers/rematch`, null);
+  }
+
   disconnectProvider(provider: BankProvider): Observable<BankConnection[]> {
     return this.http.delete<void>(`${this.baseUrl}/provider/${provider}`).pipe(switchMap(() => this.load()));
   }

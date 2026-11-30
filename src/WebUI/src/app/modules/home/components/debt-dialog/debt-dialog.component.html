@@ -35,16 +35,30 @@
       <div class="form-group">
         <div class="label-row">
           <label for="source" class="form-label">From (lender)</label>
-          <button
-            type="button"
-            class="quick-chip"
-            [class.active]="isMe('source')"
-            [attr.aria-pressed]="isMe('source')"
-            (click)="setMe('source')"
+          <span class="label-chips"
+            ><button
+              type="button"
+              class="quick-chip"
+              [class.active]="isMe('source')"
+              [attr.aria-pressed]="isMe('source')"
+              (click)="setMe('source')"
+            >
+              <i class="fas fa-user"></i> Me
+            </button>
+            <button
+              type="button"
+              class="quick-chip"
+              [class.active]="pickerFor() === 'source'"
+              [attr.aria-pressed]="pickerFor() === 'source'"
+              (click)="togglePicker('source')"
+            >
+              <i class="fas fa-user-group"></i> Person
+            </button></span
           >
-            <i class="fas fa-user"></i> Me
-          </button>
         </div>
+        @if (pickerFor() === 'source') {
+          <app-user-picker (picked)="pickUser('source', $event)" />
+        }
         <input
           id="source"
           type="text"
@@ -69,16 +83,30 @@
       <div class="form-group">
         <div class="label-row">
           <label for="recipient" class="form-label">To (borrower)</label>
-          <button
-            type="button"
-            class="quick-chip"
-            [class.active]="isMe('recipient')"
-            [attr.aria-pressed]="isMe('recipient')"
-            (click)="setMe('recipient')"
+          <span class="label-chips"
+            ><button
+              type="button"
+              class="quick-chip"
+              [class.active]="isMe('recipient')"
+              [attr.aria-pressed]="isMe('recipient')"
+              (click)="setMe('recipient')"
+            >
+              <i class="fas fa-user"></i> Me
+            </button>
+            <button
+              type="button"
+              class="quick-chip"
+              [class.active]="pickerFor() === 'recipient'"
+              [attr.aria-pressed]="pickerFor() === 'recipient'"
+              (click)="togglePicker('recipient')"
+            >
+              <i class="fas fa-user-group"></i> Person
+            </button></span
           >
-            <i class="fas fa-user"></i> Me
-          </button>
         </div>
+        @if (pickerFor() === 'recipient') {
+          <app-user-picker (picked)="pickUser('recipient', $event)" />
+        }
         <input
           id="recipient"
           type="text"

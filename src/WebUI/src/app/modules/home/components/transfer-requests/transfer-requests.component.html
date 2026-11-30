@@ -1,0 +1,63 @@
+@if (visible()) {
+  <div class="card tr-card">
+    <div class="card-header">
+      <h2>
+        <span class="icon-chip chip-primary"><i class="fas fa-hand-holding-dollar"></i></span> Transfers from people
+      </h2>
+    </div>
+
+    @for (item of incoming(); track item.id) {
+      <div class="tr-row">
+        <div class="tr-main">
+          <span class="tr-title">{{ item.counterparty ?? 'Someone' }} sent you {{ money(item) }}</span>
+          @if (item.note) {
+            <span class="tr-meta">{{ item.note }}</span>
+          }
+        </div>
+
+        @if (capitalsFor(item).length > 0) {
+          <select
+            class="input tr-select"
+            [attr.aria-label]="'Capital for ' + money(item)"
+            [value]="chosenCapital(item)"
+            (change)="choose(item, $event)"
+          >
+            @for (cap of capitalsFor(item); track cap.id) {
+              <option [value]="cap.id">{{ cap.name }}</option>
+            }
+          </select>
+        } @else {
+          <span class="tr-meta">Create a {{ item.currency }} capital to accept this.</span>
+        }
+
+        <div class="tr-actions">
+          <button
+            type="button"
+            class="btn btn-primary btn-sm"
+            [disabled]="busyId() !== null || capitalsFor(item).length === 0"
+            (click)="accept(item)"
+          >
+            Accept
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" [disabled]="busyId() !== null" (click)="decline(item)">
+            Decline
+          </button>
+        </div>
+      </div>
+    }
+
+    @for (item of outgoing(); track item.id) {
+      <div class="tr-row">
+        <div class="tr-main">
+          <span class="tr-title">You sent {{ money(item) }} to {{ item.counterparty ?? 'someone' }}</span>
+          <span class="tr-meta">Waiting for them to accept. The amount is held until then.</span>
+        </div>
+        <div class="tr-actions">
+          <button type="button" class="btn btn-secondary btn-sm" [disabled]="busyId() !== null" (click)="cancel(item)">
+            Cancel and refund
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+}

@@ -1,0 +1,102 @@
+<div class="page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Admin</h1>
+      <p class="page-sub">Open any user's data to view and manage their capitals, expenses, incomes and more.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <input
+        type="search"
+        class="toolbar-search toolbar-search--grow"
+        placeholder="Search by e-mail or user id"
+        aria-label="Search users"
+        autocomplete="off"
+        maxlength="100"
+        [value]="search()"
+        (input)="onSearch($event)"
+      />
+    </div>
+
+    @if (loading() && !data()) {
+      <div class="section-spinner"><span class="circle-spinner"></span></div>
+    } @else if (failed()) {
+      <div class="empty-state">
+        <i class="fas fa-circle-exclamation empty-icon"></i>
+        <p class="empty-title">Users did not load</p>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="load()">Try again</button>
+      </div>
+    } @else if (users().length === 0) {
+      <div class="empty-state">
+        <i class="fas fa-users empty-icon"></i>
+        <p class="empty-title">No users found</p>
+        <p class="empty-hint">Users appear here after they create their first capital or save their settings.</p>
+      </div>
+    } @else {
+      <div class="table-wrap" [class.is-loading]="loading()">
+        <table class="table table-stack">
+          <thead>
+            <tr>
+              <th>User</th>
+              <th>Capitals</th>
+              <th>Expenses</th>
+              <th>Incomes</th>
+              <th>Debts</th>
+              <th>Goals</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (user of users(); track user.userId) {
+              <tr>
+                <td class="admin-user">
+                  <span class="admin-user-name">{{ user.email ?? user.userId }}</span>
+                  @if (user.email) {
+                    <span class="admin-user-id">{{ user.userId }}</span>
+                  }
+                </td>
+                <td data-label="Capitals">{{ user.counts.capitals }}</td>
+                <td data-label="Expenses">{{ user.counts.expenses }}</td>
+                <td data-label="Incomes">{{ user.counts.incomes }}</td>
+                <td data-label="Debts">{{ user.counts.debts }}</td>
+                <td data-label="Goals">{{ user.counts.goals }}</td>
+                <td class="cell-actions">
+                  <button
+                    type="button"
+                    class="btn btn-primary btn-sm"
+                    [attr.aria-label]="'Open data of ' + (user.email ?? user.userId)"
+                    (click)="open(user)"
+                  >
+                    <i class="fas fa-user-secret" aria-hidden="true"></i>
+                    Open data
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (pages() > 1) {
+        <div class="admin-pager">
+          <button type="button" class="btn btn-secondary btn-sm" [disabled]="page() <= 1" (click)="goTo(page() - 1)">
+            <i class="fas fa-chevron-left" aria-hidden="true"></i>
+            Previous
+          </button>
+          <span class="admin-pager-text">Page {{ page() }} of {{ pages() }}</span>
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            [disabled]="page() >= pages()"
+            (click)="goTo(page() + 1)"
+          >
+            Next
+            <i class="fas fa-chevron-right" aria-hidden="true"></i>
+          </button>
+        </div>
+      }
+    }
+  </div>
+</div>

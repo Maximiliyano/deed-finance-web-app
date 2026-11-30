@@ -51,6 +51,8 @@ public sealed class DeedDbContext(DbContextOptions<DeedDbContext> options)
 
     public DbSet<UserDevice> UserDevices { get; set; }
 
+    public DbSet<TransferRequest> TransferRequests { get; set; }
+
     public new DbSet<TEntity> Set<TEntity>()
         where TEntity : Entity
             => base.Set<TEntity>();

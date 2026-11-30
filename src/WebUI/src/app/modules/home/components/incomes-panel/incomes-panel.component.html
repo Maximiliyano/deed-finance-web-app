@@ -43,7 +43,7 @@
       <button type="button" class="btn btn-ghost btn-sm" (click)="store.clearCapitals()">Show all</button>
     </div>
   }
-  @if (allGroups().length > 0) {
+  @if (allGroups().length > 0 || store.hasCapitalFilter()) {
     <div class="toolbar">
       <input
         class="toolbar-search toolbar-search--grow"
@@ -56,6 +56,7 @@
         [value]="search.input()"
         (input)="search.set($event)"
       />
+      <app-capital-filter />
     </div>
   }
   @if (search.active()) {
@@ -91,6 +92,7 @@
       [autoExpand]="search.active()"
       [readonly]="isAnonymous()"
       [lockedCapitalIds]="store.managedCapitalIds()"
+      [capitalNames]="capitalNames()"
       (reordered)="reorder($event)"
       (edit)="editIncome($event)"
       (removed)="deleteIncome($event)"

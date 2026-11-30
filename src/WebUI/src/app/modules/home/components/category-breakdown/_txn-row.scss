@@ -38,6 +38,24 @@
     color: var(--text-muted);
   }
 
+  .txn-capital {
+    flex-shrink: 1;
+    min-width: 0;
+    max-width: 8rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-full);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+
+    @include respond-below('sm') {
+      max-width: 5.5rem;
+    }
+  }
+
   .txn-rate {
     flex-shrink: 0;
     font-variant-numeric: tabular-nums;

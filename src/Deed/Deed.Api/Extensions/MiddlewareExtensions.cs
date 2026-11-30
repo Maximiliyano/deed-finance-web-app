@@ -22,6 +22,12 @@ internal static class MiddlewareExtensions
         return app;
     }
 
+    internal static IApplicationBuilder UseActingAs(this IApplicationBuilder app)
+    {
+        app.UseMiddleware<ActingAsMiddleware>();
+        return app;
+    }
+
     internal static IApplicationBuilder UseRequestContextLogging(this IApplicationBuilder app)
     {
         app.UseMiddleware<RequestContextLoggingMiddleware>();

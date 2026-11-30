@@ -10,6 +10,10 @@ public static class AuthConstants
 
     public const string AdminOnlyPolicy = "AdminOnly";
 
+    public const string ActingAsHeader = "X-Act-As";
+
+    public const string ActingAsItemKey = "deed.acting-as";
+
     public const string DefaultUserName = "System";
 
     public const int SessionHours = 8;

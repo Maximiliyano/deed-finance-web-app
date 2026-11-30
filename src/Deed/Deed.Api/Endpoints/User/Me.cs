@@ -22,13 +22,16 @@ internal sealed class Me : IEndpoint
                 return Results.InternalServerError(DomainErrors.Anonymous.NameInvalid);
             }
 
-            await RecordDeviceAsync(context, sender);
+            if (!user.IsImpersonating)
+            {
+                await RecordDeviceAsync(context, sender);
+            }
 
             var userSettingRetrievalResult = await sender.Send(new GetUserSettingsQuery(user.Id));
             UserSettingsResponse? userSettings = userSettingRetrievalResult.Value;
-            
+
             return Results.Ok(new UserResponse(
-                user.Id,
+                user.ActorId,
                 user.Email,
                 user.IsEmailVerified,
                 user.Name,

@@ -738,9 +738,8 @@ textarea {
   flex: 1;
 }
 .toolbar-search--grow {
-  @include respond-below('sm') {
-    max-width: none;
-  }
+  flex: 1 1 100%;
+  max-width: none;
 }
 .toolbar-search {
   flex: 1;

@@ -79,7 +79,8 @@ internal sealed class BankTransactionImporter(
 
         var resolvedCategoryId = categoryId
             ?? (await suggester.SuggestAsync(notification, cancellationToken).ConfigureAwait(false))?.Id
-            ?? (outgoing ? connection.ExpenseCategoryId : connection.IncomeCategoryId);
+            ?? (outgoing ? connection.ExpenseCategoryId : connection.IncomeCategoryId)
+            ?? (await suggester.FallbackAsync(notification, cancellationToken).ConfigureAwait(false))?.Id;
 
         if (resolvedCategoryId is null)
         {

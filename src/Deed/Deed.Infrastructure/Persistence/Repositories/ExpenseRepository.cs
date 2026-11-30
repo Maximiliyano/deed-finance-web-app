@@ -8,6 +8,14 @@ namespace Deed.Infrastructure.Persistence.Repositories;
 internal sealed class ExpenseRepository(IDeedDbContext context)
     : GeneralRepository<Expense>(context), IExpenseRepository
 {
+    public async Task<IReadOnlySet<string>> GetBankExternalIdsAsync(int capitalId, CancellationToken cancellationToken = default) =>
+        (await DbSet
+            .IgnoreQueryFilters()
+            .Where(e => e.CapitalId == capitalId && e.BankExternalId != null)
+            .Select(e => e.BankExternalId!)
+            .ToListAsync(cancellationToken))
+        .ToHashSet(StringComparer.Ordinal);
+
     public async Task<IReadOnlyDictionary<int, decimal>> GetLatestMeterReadingsAsync(IReadOnlyCollection<int> utilityBillIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken = default)
     {
         var rows = await DbSet

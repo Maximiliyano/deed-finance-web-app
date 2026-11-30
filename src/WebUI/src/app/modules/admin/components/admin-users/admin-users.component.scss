@@ -1,0 +1,48 @@
+@use '../../../../../assets/scss/mixins.scss' as *;
+
+:host {
+  display: block;
+}
+
+.table-wrap.is-loading {
+  opacity: 0.6;
+  transition: opacity var(--t);
+}
+
+.admin-user {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+
+  @include respond-below('sm') {
+    padding-bottom: var(--space-1);
+    border-bottom: 1px solid var(--border);
+  }
+}
+
+.admin-user-name {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.admin-user-id {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.admin-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.admin-pager-text {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}

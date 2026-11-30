@@ -90,6 +90,11 @@
               >{{ item.amount | currencySymbol: currency() }}</span
             >
             <span class="txn-purpose">{{ item.purpose ?? '—' }}</span>
+            @if (capitalName(item); as capitalLabel) {
+              <span class="txn-capital" [title]="'Capital: ' + capitalLabel"
+                ><i class="fas fa-wallet" aria-hidden="true"></i> {{ capitalLabel }}</span
+              >
+            }
             <span class="txn-date">{{ item.paymentDate | date: 'dd MMM' }}</span>
             @if (isLocked(item)) {
               <i class="fas fa-lock txn-lock" title="Managed by bank sync" aria-label="Managed by bank sync"></i>
