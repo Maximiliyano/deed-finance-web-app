@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Deed.Application.Abstractions.Caching;
 using Deed.Application.BankConnections.Responses;
 using Deed.Application.Transfers.Responses;
 using Deed.Domain.Entities;
@@ -257,6 +258,45 @@ public sealed class BankLinkingEndpointTests(DeedApiFactory factory)
     }
 
     [Fact]
+    public async Task Generate_OtherCategoriesMissing_AreCreatedOnceInsteadOfLeavingTheTransactionsStaged()
+    {
+        // Arrange
+        string userId = NewUserId("owner");
+        HttpClient user = ClientFor(userId);
+        int connectionId = await SeedConnectionAsync(userId, $"UA{Guid.NewGuid():N}"[..29]);
+        string suffix = Guid.NewGuid().ToString("N")[..8];
+        DateTimeOffset moment = DateTimeOffset.UtcNow.AddDays(-2);
+        await SeedStagedAsync(userId, connectionId, $"top-up-{suffix}", BankTransactionDirection.Incoming, UniqueAmount(), moment, "Ivan P.", BankTransactionType.Transfer);
+        await SeedStagedAsync(userId, connectionId, $"spend-{suffix}", BankTransactionDirection.Outgoing, UniqueAmount(), moment.AddMinutes(30), "Переказ на карту", BankTransactionType.Transfer);
+        List<int> originals = await SetOtherCategoriesDeletedAsync(deleted: true, []);
+
+        try
+        {
+            // Act
+            HttpResponseMessage generate = await user.PostAsync($"/api/bank-connections/{connectionId}/capital", null);
+
+            // Assert
+            generate.StatusCode.Should().Be(HttpStatusCode.OK);
+            (await generate.Content.ReadFromJsonAsync<BankCapitalGenerationResponse>())!.Imported.Should().Be(2);
+            using IServiceScope scope = CreateDbScope();
+            DeedDbContext db = scope.ServiceProvider.GetRequiredService<DeedDbContext>();
+            Income income = await db.Incomes.Include(i => i.Category).SingleAsync(i => i.BankExternalId == $"top-up-{suffix}");
+            income.Category!.Name.Should().Be("Other income");
+            originals.Should().NotContain(income.CategoryId);
+            Expense expense = await db.Expenses.Include(e => e.Category).SingleAsync(e => e.BankExternalId == $"spend-{suffix}");
+            expense.Category.Name.Should().Be("Other");
+            originals.Should().NotContain(expense.CategoryId);
+            (await db.BankNotifications.Where(n => n.CreatedBy == userId).AllAsync(n => n.ImportStatus == BankImportStatus.Imported)).Should().BeTrue();
+            (await db.Categories.CountAsync(c => c.Name == "Other" && c.Type == CategoryType.Expenses)).Should().Be(1);
+            (await db.Categories.CountAsync(c => c.Name == "Other income" && c.Type == CategoryType.Incomes)).Should().Be(1);
+        }
+        finally
+        {
+            await SetOtherCategoriesDeletedAsync(deleted: false, originals);
+        }
+    }
+
+    [Fact]
     public async Task Generate_ConnectionDefaultCategory_WinsOverTheOtherFallback()
     {
         // Arrange
@@ -288,6 +328,39 @@ public sealed class BankLinkingEndpointTests(DeedApiFactory factory)
 
     private static decimal UniqueAmount()
         => 1000m + Random.Shared.Next(1, 800_000) / 100m;
+
+    private async Task<List<int>> SetOtherCategoriesDeletedAsync(bool deleted, List<int> originals)
+    {
+        using IServiceScope scope = CreateDbScope();
+        DeedDbContext db = scope.ServiceProvider.GetRequiredService<DeedDbContext>();
+
+        if (deleted)
+        {
+            List<Category> live = await db.Categories
+                .Where(c => c.Name == "Other" && c.Type == CategoryType.Expenses || c.Name == "Other income" && c.Type == CategoryType.Incomes)
+                .ToListAsync();
+
+            live.ForEach(c => c.IsDeleted = true);
+            originals = live.Select(c => c.Id).ToList();
+        }
+        else
+        {
+            List<Category> created = await db.Categories
+                .Where(c => !originals.Contains(c.Id) && (c.Name == "Other" && c.Type == CategoryType.Expenses || c.Name == "Other income" && c.Type == CategoryType.Incomes))
+                .ToListAsync();
+
+            created.ForEach(c => c.IsDeleted = true);
+
+            List<Category> restored = await db.Categories.IgnoreQueryFilters().Where(c => originals.Contains(c.Id)).ToListAsync();
+
+            restored.ForEach(c => c.IsDeleted = false);
+        }
+
+        await db.SaveChangesAsync();
+        await scope.ServiceProvider.GetRequiredService<ICacheService>().RemoveCategoriesAsync();
+
+        return originals;
+    }
 
     private async Task<int> SeedConnectionAsync(string userId, string iban)
     {

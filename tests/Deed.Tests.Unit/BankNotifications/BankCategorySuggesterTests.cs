@@ -15,6 +15,7 @@ public sealed class BankCategorySuggesterTests
 {
     private readonly ICategoryRepository _repository = Substitute.For<ICategoryRepository>();
     private readonly ICacheService _cache = Substitute.For<ICacheService>();
+    private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly BankCategorySuggester _sut;
 
     public BankCategorySuggesterTests()
@@ -23,7 +24,101 @@ public sealed class BankCategorySuggesterTests
             .GetAllAsync(Arg.Any<ISpecification<Category>>(), Arg.Any<CancellationToken>())
             .Returns(new List<Category> { new(1) { Name = "Groceries", Type = CategoryType.Expenses } });
 
-        _sut = new BankCategorySuggester(_repository, _cache, Options.Create(new MemoryCacheSettings()));
+        _sut = new BankCategorySuggester(_repository, _unitOfWork, _cache, Options.Create(new MemoryCacheSettings()));
+    }
+
+    [Fact]
+    public async Task FallbackAsync_OtherCategoryIsCached_ReturnsItWithoutWriting()
+    {
+        // Arrange
+        _cache
+            .GetAsync<List<CategoryResponse>>(CacheKeys.Category(CategoryType.Expenses, false), Arg.Any<CancellationToken>())
+            .Returns(new List<CategoryResponse> { new(16, "Other", CategoryType.Expenses, 0m, false, null, null) });
+
+        // Act
+        var result = await _sut.FallbackAsync(Outgoing(null), CancellationToken.None);
+
+        // Assert
+        result.Should().Be(new BankCategorySuggestion(16, "Other"));
+        _repository.DidNotReceive().Create(Arg.Any<Category>());
+        await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task FallbackAsync_OtherCategoryMissingFromTheCacheOnly_UsesTheStoredOneAndRefreshesTheCache()
+    {
+        // Arrange
+        _cache
+            .GetAsync<List<CategoryResponse>>(CacheKeys.Category(CategoryType.Expenses, false), Arg.Any<CancellationToken>())
+            .Returns(new List<CategoryResponse> { new(9, "Groceries", CategoryType.Expenses, 0m, false, null, null) });
+        _repository
+            .GetAllAsync(Arg.Any<ISpecification<Category>>(), Arg.Any<CancellationToken>())
+            .Returns(new List<Category>
+            {
+                new(9) { Name = "Groceries", Type = CategoryType.Expenses },
+                new(16) { Name = "Other", Type = CategoryType.Expenses }
+            });
+
+        // Act
+        var result = await _sut.FallbackAsync(Outgoing(null), CancellationToken.None);
+
+        // Assert
+        result.Should().Be(new BankCategorySuggestion(16, "Other"));
+        _repository.DidNotReceive().Create(Arg.Any<Category>());
+        await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+        await _cache.Received().RemoveAsync(CacheKeys.Category(CategoryType.Expenses, false), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task FallbackAsync_OtherCategoryDoesNotExist_CreatesItAndEvictsTheCache()
+    {
+        // Arrange
+        // Act
+        var result = await _sut.FallbackAsync(Outgoing(null), CancellationToken.None);
+
+        // Assert
+        result.Should().NotBeNull();
+        result!.Name.Should().Be("Other");
+        _repository.Received(1).Create(Arg.Is<Category>(c => c.Name == "Other" && c.Type == CategoryType.Expenses && c.CreatedBy == "System"));
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+        await _cache.Received().RemoveAsync(CacheKeys.Category(CategoryType.Expenses, false), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task FallbackAsync_OtherIncomeCategoryDoesNotExist_CreatesAnIncomeCategory()
+    {
+        // Arrange
+        _repository
+            .GetAllAsync(Arg.Any<ISpecification<Category>>(), Arg.Any<CancellationToken>())
+            .Returns(new List<Category> { new(12) { Name = "Salary", Type = CategoryType.Incomes } });
+        var notification = new BankNotification
+        {
+            ExternalId = "in",
+            Kind = BankNotificationKind.Transaction,
+            Direction = BankTransactionDirection.Incoming
+        };
+
+        // Act
+        var result = await _sut.FallbackAsync(notification, CancellationToken.None);
+
+        // Assert
+        result!.Name.Should().Be("Other income");
+        _repository.Received(1).Create(Arg.Is<Category>(c => c.Name == "Other income" && c.Type == CategoryType.Incomes));
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task FallbackAsync_ConnectionIssue_ReturnsNullWithoutWriting()
+    {
+        // Arrange
+        var notification = new BankNotification { ExternalId = "x", Kind = BankNotificationKind.ConnectionIssue };
+
+        // Act
+        var result = await _sut.FallbackAsync(notification, CancellationToken.None);
+
+        // Assert
+        result.Should().BeNull();
+        _repository.DidNotReceive().Create(Arg.Any<Category>());
     }
 
     [Fact]
@@ -113,7 +208,7 @@ public sealed class BankCategorySuggesterTests
         await _cache.Received(1).GetAsync<List<CategoryResponse>>(CacheKeys.Category(CategoryType.Incomes, false), Arg.Any<CancellationToken>());
     }
 
-    private static BankNotification Outgoing(int mcc)
+    private static BankNotification Outgoing(int? mcc)
         => new()
         {
             ExternalId = $"tx-{mcc}",

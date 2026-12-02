@@ -32,7 +32,7 @@ public sealed class BankTransactionSyncService(
     IBankHistoryCapitalImporter historyImporter)
     : IBankTransactionSyncService
 {
-    private static readonly TimeSpan HeldLookback = TimeSpan.FromDays(1);
+    private static readonly TimeSpan HeldLookback = TimeSpan.FromDays(30);
     private static readonly TimeSpan Lookback = TimeSpan.FromDays(2);
     private static readonly TimeSpan ChunkWindow = TimeSpan.FromDays(30);
     private static readonly TimeSpan BaselineTolerance = TimeSpan.FromMinutes(10);
@@ -155,7 +155,7 @@ public sealed class BankTransactionSyncService(
 
             if (!imported.IsSuccess && !imported.Errors.Contains(DomainErrors.Bank.AwaitingCounterpart))
             {
-                Log.Debug(
+                Log.Information(
                     "Pending bank transaction {ExternalId} of {User} is still not imported: {Reason}",
                     notification.ExternalId,
                     connection.CreatedBy,

@@ -1,5 +1,6 @@
 using Deed.Application.Abstractions.Caching;
 using Deed.Application.Abstractions.Settings;
+using Deed.Application.Auth;
 using Deed.Application.Categories;
 using Deed.Application.Categories.Response;
 using Deed.Application.Categories.Specifications;
@@ -7,15 +8,20 @@ using Deed.Domain.Entities;
 using Deed.Domain.Enums;
 using Deed.Domain.Repositories;
 using Microsoft.Extensions.Options;
+using Serilog;
 
 namespace Deed.Application.BankNotifications.Import;
 
 internal sealed class BankCategorySuggester(
     ICategoryRepository repository,
+    IUnitOfWork unitOfWork,
     ICacheService cache,
     IOptions<MemoryCacheSettings> settings)
     : IBankCategorySuggester
 {
+    private const string OtherExpenseName = "Other";
+    private const string OtherIncomeName = "Other income";
+
     private readonly Dictionary<CategoryType, IReadOnlyList<CategoryResponse>> _loaded = [];
 
     public async Task<BankCategorySuggestion?> SuggestAsync(BankNotification notification, CancellationToken cancellationToken)
@@ -31,7 +37,49 @@ internal sealed class BankCategorySuggester(
     {
         var categories = await CategoriesForAsync(notification, cancellationToken).ConfigureAwait(false);
 
-        return categories is null ? null : BankCategoryResolver.ResolveFallback(notification.Direction, categories);
+        if (categories is null)
+        {
+            return null;
+        }
+
+        return BankCategoryResolver.ResolveFallback(notification.Direction, categories)
+            ?? await EnsureFallbackAsync(notification.Direction, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<BankCategorySuggestion> EnsureFallbackAsync(BankTransactionDirection direction, CancellationToken cancellationToken)
+    {
+        var type = direction == BankTransactionDirection.Outgoing ? CategoryType.Expenses : CategoryType.Incomes;
+
+        var stored = (await repository
+            .GetAllAsync(new CategoriesByQuerySpecification([], type: type, includeDeleted: false), cancellationToken)
+            .ConfigureAwait(false))
+            .ToResponses()
+            .ToList();
+
+        var fallback = BankCategoryResolver.ResolveFallback(direction, stored);
+
+        if (fallback is null)
+        {
+            var category = new Category
+            {
+                Name = type == CategoryType.Expenses ? OtherExpenseName : OtherIncomeName,
+                Type = type,
+                CreatedBy = AuthConstants.DefaultUserName
+            };
+
+            repository.Create(category);
+
+            await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+            Log.Information("Fallback bank category {Name} - {Id} was missing and has been created", category.Name, category.Id);
+
+            fallback = new BankCategorySuggestion(category.Id, category.Name);
+        }
+
+        await cache.RemoveCategoriesAsync(cancellationToken).ConfigureAwait(false);
+        _loaded.Remove(type);
+
+        return fallback;
     }
 
     private async Task<IReadOnlyList<CategoryResponse>?> CategoriesForAsync(BankNotification notification, CancellationToken cancellationToken)
