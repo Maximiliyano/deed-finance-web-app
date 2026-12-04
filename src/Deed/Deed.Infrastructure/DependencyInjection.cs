@@ -4,6 +4,7 @@ using Deed.Application.Abstractions.Services;
 using Deed.Application.Abstractions.Settings;
 using Deed.Application.BankConnections.Service;
 using Deed.Application.DeletedItems;
+using Deed.Application.Statements;
 using Deed.Domain.Repositories;
 using Deed.Infrastructure.BackgroundJobs.BankBackfill;
 using Deed.Infrastructure.BackgroundJobs.BankTransactionSync;
@@ -17,6 +18,7 @@ using Deed.Infrastructure.Persistence.Constants;
 using Deed.Infrastructure.Persistence.Interceptors;
 using Deed.Infrastructure.Persistence.Repositories;
 using Deed.Infrastructure.Services;
+using Deed.Infrastructure.Statements;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -46,6 +48,8 @@ public static class DependencyInjection
         services.AddSingleton<ICronExpressionValidator, QuartzCronExpressionValidator>();
 
         services.AddSingleton<ITokenProtector, DataProtectionTokenProtector>();
+
+        services.AddSingleton<IStatementParser, PdfStatementParser>();
 
         return services;
     }

@@ -1,0 +1,146 @@
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <div class="dialog-header">
+    <h2 class="dialog-title">Import statement (PDF)</h2>
+  </div>
+
+  <div class="dialog-body">
+    <p class="form-hint">
+      Adds the transactions of a Privat24 statement to <strong>{{ capital.name }}</strong
+      >. The file is read in memory and is not stored.
+    </p>
+
+    <div class="form-group">
+      <label for="statement-file" class="form-label">Statement file</label>
+      <input id="statement-file" type="file" class="input" accept="application/pdf,.pdf" (change)="onFile($event)" />
+    </div>
+
+    @if (!preview()) {
+      <button type="button" class="btn btn-primary btn-sm" [disabled]="!file() || reading()" (click)="read()">
+        {{ reading() ? 'Reading...' : 'Read statement' }}
+      </button>
+    }
+
+    @if (preview(); as result) {
+      <p class="form-hint">
+        Found {{ result.rows.length }} transactions, {{ newCount() }} new.
+        @if (result.accountIban) {
+          Account {{ result.accountIban }}.
+        }
+      </p>
+
+      @for (warning of result.warnings; track warning) {
+        <p class="field-error">{{ warning }}</p>
+      }
+
+      <div class="toolbar-actions">
+        <button type="button" class="btn btn-secondary btn-sm" (click)="selectAllNew()">All new</button>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="selectNone()">None</button>
+        <span class="form-hint">{{ chosenRows().length }} selected</span>
+      </div>
+
+      <div class="table-wrap statement-table">
+        <table class="table table-stack">
+          <thead>
+            <tr>
+              <th></th>
+              <th>Date</th>
+              <th>Description</th>
+              <th>Amount</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of result.rows; track row.id) {
+              <tr [class.row-paid]="!selectable(row)">
+                <td>
+                  <input
+                    type="checkbox"
+                    class="checkbox"
+                    [attr.aria-label]="'Import ' + row.description"
+                    [checked]="selected().has(row.id)"
+                    [disabled]="!selectable(row)"
+                    (change)="toggle(row, $any($event.target).checked)"
+                  />
+                </td>
+                <td data-label="Date">{{ row.date | date: 'dd MMM yyyy' }}</td>
+                <td data-label="Description">{{ row.description || '—' }}</td>
+                <td data-label="Amount" [class.text-danger]="row.amount < 0">
+                  {{ row.amount | number: '1.2-2' }} {{ row.currency }}
+                </td>
+                <td data-label="Status">
+                  <span class="badge" [class.badge-warning]="row.status !== 'New'">{{ label(row.status) }}</span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (needsIncomeCategory()) {
+        <div class="form-group">
+          <label for="income-category" class="form-label">Category for incomes</label>
+          <select id="income-category" class="input" formControlName="incomeCategoryId">
+            <option [ngValue]="null" disabled>Select category</option>
+            @for (category of incomeCategories(); track category.id) {
+              <option [ngValue]="category.id">{{ category.name }}</option>
+            }
+          </select>
+        </div>
+      }
+
+      @if (needsExpenseCategory()) {
+        <div class="form-group">
+          <label for="expense-category" class="form-label">Category for expenses</label>
+          <select id="expense-category" class="input" formControlName="expenseCategoryId">
+            <option [ngValue]="null" disabled>Select category</option>
+            @for (category of expenseCategories(); track category.id) {
+              <option [ngValue]="category.id">{{ category.name }}</option>
+            }
+          </select>
+        </div>
+      }
+
+      <div class="form-group">
+        <span class="form-label">Balance of {{ capital.name }}</span>
+        <label class="check-row">
+          <input type="radio" class="checkbox" value="Leave" formControlName="balanceMode" />
+          <span>Leave it alone ({{ result.currentBalance | number: '1.2-2' }} {{ result.currency }})</span>
+        </label>
+        <label class="check-row">
+          <input type="radio" class="checkbox" value="Apply" formControlName="balanceMode" />
+          <span>Add the imported transactions to it</span>
+        </label>
+        <label class="check-row">
+          <input
+            type="radio"
+            class="checkbox"
+            value="SetClosing"
+            formControlName="balanceMode"
+            [attr.disabled]="result.closingBalance === null ? true : null"
+          />
+          <span>
+            @if (result.closingBalance !== null) {
+              Set it to the statement's closing balance ({{ result.closingBalance | number: '1.2-2' }}
+              {{ result.currency }})
+            } @else {
+              Set it to the statement's closing balance (not found in this file)
+            }
+          </span>
+        </label>
+      </div>
+    }
+
+    @if (error(); as message) {
+      <p class="field-error" role="alert">{{ message }}</p>
+    }
+  </div>
+
+  <div class="dialog-footer">
+    <button type="button" class="btn btn-secondary btn-sm" (click)="cancel()">Cancel</button>
+    @if (preview()) {
+      <button type="submit" class="btn btn-primary btn-sm" [disabled]="!canImport() || importing()">
+        {{ importing() ? 'Importing...' : 'Import ' + chosenRows().length + ' transactions' }}
+      </button>
+    }
+  </div>
+</form>

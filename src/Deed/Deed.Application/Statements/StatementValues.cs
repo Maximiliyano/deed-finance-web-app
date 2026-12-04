@@ -129,6 +129,10 @@ internal static partial class StatementValues
         return true;
     }
 
+    internal static bool IsDateToken(string text) => DateTokenPattern().IsMatch(text);
+
+    internal static bool IsTimeToken(string text) => TimeTokenPattern().IsMatch(text);
+
     internal static IReadOnlyList<decimal> FindAmounts(string text)
         => [.. MoneyPattern().Matches(text)
             .Select(m => TryParseAmount(m.Value, out var number, out _) ? (decimal?)number : null)
@@ -214,6 +218,12 @@ internal static partial class StatementValues
 
     [GeneratedRegex(@"[+\-\u2212\u2013\u2014]?\s?\d[\d\s\u00A0\u202F]*[.,]\d{2}(?!\d)", RegexOptions.None, 250)]
     private static partial Regex MoneyPattern();
+
+    [GeneratedRegex(@"^(?:\d{4}-\d{2}-\d{2}|\d{1,2}[./-]\d{1,2}[./-](?:\d{4}|\d{2}))$", RegexOptions.None, 250)]
+    private static partial Regex DateTokenPattern();
+
+    [GeneratedRegex(@"^\d{1,2}:\d{2}(?::\d{2})?$", RegexOptions.None, 250)]
+    private static partial Regex TimeTokenPattern();
 
     [GeneratedRegex(@"\bUA\d{27}\b", RegexOptions.None, 250)]
     private static partial Regex IbanPattern();

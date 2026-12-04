@@ -7,6 +7,7 @@ namespace Deed.Application.Statements;
 internal static class StatementTableParser
 {
     private const double LineTolerance = 3.0;
+    private const double MaxContinuationGap = 14.0;
     private const int MinHeaderColumns = 3;
 
     internal static Result<ParsedStatement> Parse(IReadOnlyList<IReadOnlyList<StatementWord>> pages)
@@ -47,7 +48,8 @@ internal static class StatementTableParser
 
             if (started)
             {
-                rows.Add(row!);
+                row!.LastY = line[0].Y;
+                rows.Add(row);
                 current = row;
             }
             else if (hasDate)
@@ -55,9 +57,10 @@ internal static class StatementTableParser
                 skipped++;
                 current = null;
             }
-            else if (current is not null && IsContinuation(cells))
+            else if (current is not null && IsContinuation(cells) && line[0].Y > current.LastY && line[0].Y - current.LastY <= MaxContinuationGap)
             {
                 current.Description = $"{current.Description} {cells.GetValueOrDefault(StatementColumnRole.Description)}".Trim();
+                current.LastY = line[0].Y;
             }
         }
 
@@ -149,18 +152,34 @@ internal static class StatementTableParser
     private static Dictionary<StatementColumnRole, string> ReadCells(List<StatementWord> line, List<Column> header)
     {
         var cells = new Dictionary<StatementColumnRole, List<string>>();
+        var hasTimeColumn = header.Any(c => c.Role == StatementColumnRole.Time);
+        var leading = true;
 
         foreach (var word in line)
         {
-            var column = header
-                .OrderBy(c => Gap(word, c))
-                .ThenBy(c => Math.Abs(word.Center - c.Center))
-                .First();
+            StatementColumnRole role;
 
-            if (!cells.TryGetValue(column.Role, out var parts))
+            if (leading && StatementValues.IsTimeToken(word.Text) && hasTimeColumn)
+            {
+                role = StatementColumnRole.Time;
+            }
+            else if (leading && (StatementValues.IsDateToken(word.Text) || StatementValues.IsTimeToken(word.Text)))
+            {
+                role = StatementColumnRole.Date;
+            }
+            else
+            {
+                leading = false;
+                role = header
+                    .OrderBy(c => Gap(word, c))
+                    .ThenBy(c => Math.Abs(word.Center - c.Center))
+                    .First().Role;
+            }
+
+            if (!cells.TryGetValue(role, out var parts))
             {
                 parts = [];
-                cells[column.Role] = parts;
+                cells[role] = parts;
             }
 
             parts.Add(word.Text);
@@ -299,5 +318,7 @@ internal static class StatementTableParser
         public string? Currency { get; init; }
 
         public decimal? Balance { get; init; }
+
+        public double LastY { get; set; }
     }
 }

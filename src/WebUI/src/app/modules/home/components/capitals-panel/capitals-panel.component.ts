@@ -27,6 +27,7 @@ import { IncomeService } from '../../../incomes/services/income.service';
 import { CapitalCurrencyService } from '../../../capital/services/capital-currency.service';
 import { DashboardStore } from '../../services/dashboard-store.service';
 import { DebtService } from '../../services/debt.service';
+import { ImportStatementDialogComponent } from '../import-statement-dialog/import-statement-dialog.component';
 import { QuickAddService } from '../../services/quick-add.service';
 import { PeriodBarComponent } from '../period-bar/period-bar.component';
 import { ReorderEvent } from '../category-breakdown/category-breakdown.model';
@@ -396,6 +397,20 @@ export class CapitalsPanelComponent implements OnInit {
           }
         },
         error: () => this.popup.error('This capital could not be deleted.')
+      });
+  }
+
+  importStatement(cap: CapitalResponse): void {
+    this.dialogService
+      .open(ImportStatementDialogComponent, { data: { capital: cap } })
+      .afterClosed$.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((imported: number | null | undefined) => {
+        if (imported === null || imported === undefined) return;
+
+        this.popup.success(imported === 1 ? '1 transaction imported' : `${imported} transactions imported`);
+        this.capitalService.refresh();
+        this.expenseService.refresh();
+        this.incomeService.refresh();
       });
   }
 
