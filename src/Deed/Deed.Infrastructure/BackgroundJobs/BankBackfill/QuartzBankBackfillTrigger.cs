@@ -32,7 +32,10 @@ internal sealed class QuartzBankBackfillTrigger(IServiceProvider serviceProvider
         }
     }
 
-    private static async Task<bool> IsQueuedOrRunningAsync(IScheduler scheduler, JobKey jobKey, CancellationToken cancellationToken)
+    private static async Task<bool> IsQueuedOrRunningAsync(
+        IScheduler scheduler,
+        JobKey jobKey,
+        CancellationToken cancellationToken)
     {
         var triggers = await scheduler.GetTriggersOfJob(jobKey, cancellationToken).ConfigureAwait(false);
 

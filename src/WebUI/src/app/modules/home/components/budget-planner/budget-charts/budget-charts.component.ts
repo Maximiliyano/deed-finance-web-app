@@ -1,17 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { SharedModule } from '../../../../../shared/shared.module';
-import { CategoryAmount } from '../../../models/dashboard-summary.model';
+import { CategoryAmount } from '../../../models/category-amount';
 import { DashboardStore } from '../../../services/dashboard-store.service';
 import { BUDGET_BAR_COLORS } from '../budget-planner.constants';
-
-type ChartTab = 'general' | 'expenses' | 'incomes';
-
-interface ChartItem {
-  name: string;
-  amount: number;
-  pct: number;
-  color: string;
-}
+import { ChartItem } from './chart-item';
+import { ChartTab } from './chart-tab';
 
 @Component({
   selector: 'app-budget-charts',

@@ -8,7 +8,11 @@ namespace Deed.Application.Categories.Specifications;
 internal sealed class CategoriesByQuerySpecification
     : BaseSpecification<Category>
 {
-    public CategoriesByQuerySpecification(IEnumerable<int> ids, bool tracking = false, CategoryType? type = null, bool? includeDeleted = null)
+    public CategoriesByQuerySpecification(
+        IEnumerable<int> ids,
+        bool tracking = false,
+        CategoryType? type = null,
+        bool? includeDeleted = null)
         : base(GetCriteria(ids, type))
     {
         Tracking = tracking;
@@ -19,7 +23,9 @@ internal sealed class CategoriesByQuerySpecification
         }
     }
 
-    private static Expression<Func<Category, bool>>? GetCriteria(IEnumerable<int> ids, CategoryType? type)
+    private static Expression<Func<Category, bool>>? GetCriteria(
+        IEnumerable<int> ids,
+        CategoryType? type)
     {
         return c =>
             (!type.HasValue || c.Type == type.Value) &&

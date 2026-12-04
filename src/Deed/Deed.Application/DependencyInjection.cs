@@ -4,6 +4,7 @@ using Deed.Application.Abstractions.Settings;
 using Deed.Application.Auth;
 using Deed.Application.Auth.Picture;
 using Deed.Application.BankConnections.Service;
+using Deed.Application.BankNotifications.Ai;
 using Deed.Application.BankNotifications.Import;
 using Deed.Application.BankRules;
 using Deed.Application.Exchanges;
@@ -62,6 +63,15 @@ public static class DependencyInjection
             services.AddScoped<IMonobankWebhookRegistrar, MonobankWebhookRegistrar>();
 
             services.AddScoped<IBankCategorySuggester, BankCategorySuggester>();
+            services.Configure<AnthropicSettings>(configuration.GetRequiredSection(nameof(AnthropicSettings)));
+            services.AddHttpClient<ICategoryClassifier, AnthropicCategoryClassifier>((provider, client) =>
+            {
+                var settings = provider.GetRequiredService<IOptions<AnthropicSettings>>().Value;
+
+                client.BaseAddress = new Uri(settings.BaseUrl);
+                client.Timeout = TimeSpan.FromSeconds(settings.TimeoutSeconds);
+            });
+            services.AddScoped<IAiCategorySuggestion, AiCategorySuggestion>();
             services.AddScoped<BankRuleManager>();
 
             services.AddScoped<BankCountedRecordRemover>();

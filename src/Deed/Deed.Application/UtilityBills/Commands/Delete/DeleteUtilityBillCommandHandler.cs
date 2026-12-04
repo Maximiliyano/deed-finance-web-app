@@ -14,7 +14,9 @@ internal sealed class DeleteUtilityBillCommandHandler(
     IUser user)
     : ICommandHandler<DeleteUtilityBillCommand>
 {
-    public async Task<Result> Handle(DeleteUtilityBillCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        DeleteUtilityBillCommand command,
+        CancellationToken cancellationToken)
     {
         var bill = await repository
             .GetAsync(new UtilityBillByIdSpecification(command.Id, user.Id), cancellationToken)

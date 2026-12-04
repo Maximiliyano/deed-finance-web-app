@@ -1,6 +1,7 @@
 using Deed.Application.Abstractions.Messaging;
 using Deed.Application.Auth;
 using Deed.Application.BankConnections.Specifications;
+using Deed.Application.BankNotifications.Ai;
 using Deed.Application.BankNotifications.Import;
 using Deed.Application.BankNotifications.Responses;
 using Deed.Application.BankNotifications.Specifications;
@@ -13,12 +14,15 @@ internal sealed class GetBankNotificationsQueryHandler(
     IUser user,
     IBankNotificationRepository repository,
     IBankConnectionRepository connectionRepository,
-    IBankCategorySuggester suggester)
+    IBankCategorySuggester suggester,
+    IAiCategorySuggestion aiSuggestion)
     : IQueryHandler<GetBankNotificationsQuery, BankNotificationsResponse>
 {
     private const int MaxLimit = 100;
 
-    public async Task<Result<BankNotificationsResponse>> Handle(GetBankNotificationsQuery query, CancellationToken cancellationToken)
+    public async Task<Result<BankNotificationsResponse>> Handle(
+        GetBankNotificationsQuery query,
+        CancellationToken cancellationToken)
     {
         var limit = Math.Clamp(query.Limit, 1, MaxLimit);
 
@@ -36,6 +40,6 @@ internal sealed class GetBankNotificationsQueryHandler(
             .CountAsync(new BankNotificationsByUserSpecification(user.Id, unreadOnly: true, connectionIds: connectionIds), cancellationToken)
             .ConfigureAwait(false);
 
-        return Result.Success(new BankNotificationsResponse(unread, await items.ToResponsesAsync(suggester, cancellationToken).ConfigureAwait(false)));
+        return Result.Success(new BankNotificationsResponse(unread, await items.ToResponsesAsync(suggester, aiSuggestion, cancellationToken).ConfigureAwait(false)));
     }
 }

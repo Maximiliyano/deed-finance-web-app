@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, input, output, signal } from '@angu
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, debounceTime, of, switchMap, tap } from 'rxjs';
 import { inject } from '@angular/core';
-import { UserSearchResult, UserSearchService } from '../../services/user-search.service';
+import { UserSearchService } from '../../services/user-search.service';
+import { UserSearchResult } from '../../services/user-search-result';
 
 const MIN_TERM_LENGTH = 3;
 const SEARCH_DEBOUNCE_MS = 300;

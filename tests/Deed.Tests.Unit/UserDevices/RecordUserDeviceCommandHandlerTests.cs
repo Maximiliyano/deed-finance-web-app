@@ -156,7 +156,9 @@ public sealed class RecordUserDeviceCommandHandlerTests
     [InlineData(false, "owner@example.com")]
     [InlineData(true, null)]
     [InlineData(true, "  ")]
-    public async Task Handle_LaterDeviceWithEmailDisabledOrMissing_SendsNoEmail(bool enabled, string? email)
+    public async Task Handle_LaterDeviceWithEmailDisabledOrMissing_SendsNoEmail(
+        bool enabled,
+        string? email)
     {
         // Arrange
         _repositoryMock.AnyAsync(Arg.Any<ISpecification<UserDevice>>(), Arg.Any<CancellationToken>()).Returns(true);

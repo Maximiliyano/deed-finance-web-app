@@ -38,7 +38,14 @@ public sealed class BudgetEstimationsEndpointTests(DeedApiFactory factory)
         return (await response.Content.ReadFromJsonAsync<List<BudgetEstimationResponse>>())!;
     }
 
-    private async Task<int> SeedEstimationAsync(string userId, string description, DateTimeOffset plannedFor, bool repeat, int? capitalId = null, bool completed = false, bool deleted = false)
+    private async Task<int> SeedEstimationAsync(
+        string userId,
+        string description,
+        DateTimeOffset plannedFor,
+        bool repeat,
+        int? capitalId = null,
+        bool completed = false,
+        bool deleted = false)
     {
         using IServiceScope scope = CreateDbScope();
         DeedDbContext db = scope.ServiceProvider.GetRequiredService<DeedDbContext>();
@@ -112,7 +119,9 @@ public sealed class BudgetEstimationsEndpointTests(DeedApiFactory factory)
     
     [Theory]
     [MemberData(nameof(EstimationsTestData))]
-    public async Task GetAllEstimations_ReturnsResults(DateTime periodStart, DateTime periodEnd)
+    public async Task GetAllEstimations_ReturnsResults(
+        DateTime periodStart,
+        DateTime periodEnd)
     {
         int id = await CreateEstimationAsync();
 
@@ -312,7 +321,12 @@ public sealed class BudgetEstimationsEndpointTests(DeedApiFactory factory)
         return summary!.TotalBudget;
     }
 
-    private static Task<HttpResponseMessage> PutAsync(HttpClient client, int id, string description, bool completed, bool cancelled)
+    private static Task<HttpResponseMessage> PutAsync(
+        HttpClient client,
+        int id,
+        string description,
+        bool completed,
+        bool cancelled)
         => client.PutAsJsonAsync($"/api/budget-estimations/{id}", new
         {
             description,

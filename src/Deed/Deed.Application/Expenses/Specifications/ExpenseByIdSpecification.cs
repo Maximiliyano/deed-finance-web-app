@@ -35,7 +35,10 @@ internal sealed class ExpenseByIdSpecification : BaseSpecification<Expense>
         }
     }
 
-    private static Expression<Func<Expense, bool>> BuildCriteria(int id, string? createdBy, bool filtersIgnored)
+    private static Expression<Func<Expense, bool>> BuildCriteria(
+        int id,
+        string? createdBy,
+        bool filtersIgnored)
         => filtersIgnored
             ? x => x.Id == id && !x.IsDeleted && (createdBy == null || x.CreatedBy == createdBy)
             : x => x.Id == id && (createdBy == null || x.CreatedBy == createdBy);

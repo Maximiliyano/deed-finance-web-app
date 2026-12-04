@@ -8,7 +8,9 @@ namespace Deed.Infrastructure.Persistence.Repositories;
 internal sealed class ExpenseRepository(IDeedDbContext context)
     : GeneralRepository<Expense>(context), IExpenseRepository
 {
-    public async Task<IReadOnlySet<string>> GetBankExternalIdsAsync(int capitalId, CancellationToken cancellationToken = default) =>
+    public async Task<IReadOnlySet<string>> GetBankExternalIdsAsync(
+        int capitalId,
+        CancellationToken cancellationToken = default) =>
         (await DbSet
             .IgnoreQueryFilters()
             .Where(e => e.CapitalId == capitalId && e.BankExternalId != null)
@@ -16,7 +18,11 @@ internal sealed class ExpenseRepository(IDeedDbContext context)
             .ToListAsync(cancellationToken))
         .ToHashSet(StringComparer.Ordinal);
 
-    public async Task<IReadOnlyDictionary<int, decimal>> GetLatestMeterReadingsAsync(IReadOnlyCollection<int> utilityBillIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyDictionary<int, decimal>> GetLatestMeterReadingsAsync(
+        IReadOnlyCollection<int> utilityBillIds,
+        DateTimeOffset from,
+        DateTimeOffset to,
+        CancellationToken cancellationToken = default)
     {
         var rows = await DbSet
             .AsNoTracking()
@@ -35,7 +41,12 @@ internal sealed class ExpenseRepository(IDeedDbContext context)
             .ToDictionary(g => g.Key, g => g.First().Reading);
     }
 
-    public async Task<IReadOnlyList<CategoryAmount>> GetTotalsByCategoryAsync(string createdBy, IReadOnlyCollection<int>? capitalIds, DateTimeOffset? periodStart, DateTimeOffset? periodEnd, CancellationToken cancellationToken = default) =>
+    public async Task<IReadOnlyList<CategoryAmount>> GetTotalsByCategoryAsync(
+        string createdBy,
+        IReadOnlyCollection<int>? capitalIds,
+        DateTimeOffset? periodStart,
+        DateTimeOffset? periodEnd,
+        CancellationToken cancellationToken = default) =>
         await DbSet
             .AsNoTracking()
             .Where(e => e.CreatedBy == createdBy

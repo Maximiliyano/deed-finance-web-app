@@ -18,16 +18,17 @@ import { PopupMessageService } from '../../../../shared/services/popup-message.s
 import { SharedModule } from '../../../../shared/shared.module';
 import { Goal } from '../../../home/models/goal.model';
 import { GoalService } from '../../../home/services/goal.service';
-import { BANK_TYPE_LABELS, BankConnection, BankNotification, BankTransactionType } from '../../models/bank.model';
+import { BANK_TYPE_LABELS } from '../../models/bank.model';
+import { BankConnection } from '../../models/bank-connection';
+import { BankNotification } from '../../models/bank-notification';
 import { BankConnectionService } from '../../services/bank-connection.service';
 import { BankNotificationService } from '../../services/bank-notification.service';
 import { backfillPercent, backfillRatio, isBackfilling } from '../../utils/backfill-progress';
 import { BANK_TYPE_ICONS, balanceText, formatMoney, suggestedCategoryText } from '../../utils/bank-format';
+import { BellFilter } from './bell-filter';
 
 const DISMISSED_GOALS_KEY = 'deed-dismissed-goals';
 const IMPORT_POLL_MS = 4_000;
-
-type BellFilter = 'all' | Exclude<BankTransactionType, 'None'>;
 
 const FILTERS: { value: BellFilter; label: string }[] = [
   { value: 'all', label: 'All' },

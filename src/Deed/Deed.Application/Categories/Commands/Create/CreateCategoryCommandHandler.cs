@@ -12,7 +12,9 @@ internal sealed class CreateCategoryCommandHandler(
     ICacheService cache)
     : ICommandHandler<CreateCategoryCommand, int>
 {
-    public async Task<Result<int>> Handle(CreateCategoryCommand command, CancellationToken cancellationToken)
+    public async Task<Result<int>> Handle(
+        CreateCategoryCommand command,
+        CancellationToken cancellationToken)
     {
         var category = command.ToEntity();
 

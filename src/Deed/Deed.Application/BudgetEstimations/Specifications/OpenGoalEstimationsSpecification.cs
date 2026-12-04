@@ -5,7 +5,9 @@ namespace Deed.Application.BudgetEstimations.Specifications;
 
 internal sealed class OpenGoalEstimationsSpecification : BaseSpecification<BudgetEstimation>
 {
-    public OpenGoalEstimationsSpecification(int goalId, string createdBy)
+    public OpenGoalEstimationsSpecification(
+        int goalId,
+        string createdBy)
         : base(e =>
             e.GoalId == goalId &&
             e.CreatedBy == createdBy &&

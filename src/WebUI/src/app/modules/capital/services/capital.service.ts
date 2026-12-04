@@ -25,12 +25,13 @@ export class CapitalService {
   load(params: QueryParams): Observable<CapitalResponse[]> {
     const isFiltered = !!params.searchTerm || !!params.filterBy;
 
-    return this.httpClient.post<CapitalResponse[]>(`${this.baseApiUrl}/all`, params)
-      .pipe(tap(items => {
+    return this.httpClient.post<CapitalResponse[]>(`${this.baseApiUrl}/all`, params).pipe(
+      tap(items => {
         if (!isFiltered) {
           this.state$.next(items);
         }
-      }));
+      })
+    );
   }
 
   periodTotals(range: QueryTimeRange): Observable<CapitalPeriodTotals[]> {
@@ -40,7 +41,7 @@ export class CapitalService {
     });
   }
 
-  refresh(params: QueryParams ={ searchTerm: null, sortBy: null, sortDirection: null, filterBy: null }): void {
+  refresh(params: QueryParams = { searchTerm: null, sortBy: null, sortDirection: null, filterBy: null }): void {
     this.load(params).subscribe();
   }
 
@@ -67,7 +68,7 @@ export class CapitalService {
 
     return this.httpClient.post<number>(this.baseApiUrl, request).pipe(
       tap(realId => {
-        this.state$.next(this.state$.value.map(c => c.id === tempId ? { ...c, id: realId } : c));
+        this.state$.next(this.state$.value.map(c => (c.id === tempId ? { ...c, id: realId } : c)));
         this.refresh();
       }),
       catchError(err => {
@@ -79,9 +80,19 @@ export class CapitalService {
 
   update(id: number, request: UpdateCapitalRequest): Observable<void> {
     const previous = this.state$.value;
-    this.state$.next(previous.map(c => c.id === id
-      ? { ...c, name: (request).name ?? c.name, balance: (request).balance ?? c.balance, includeInTotal: (request).includeInTotal ?? c.includeInTotal, onlyForSavings: (request).onlyForSavings ?? c.onlyForSavings }
-      : c));
+    this.state$.next(
+      previous.map(c =>
+        c.id === id
+          ? {
+              ...c,
+              name: request.name ?? c.name,
+              balance: request.balance ?? c.balance,
+              includeInTotal: request.includeInTotal ?? c.includeInTotal,
+              onlyForSavings: request.onlyForSavings ?? c.onlyForSavings
+            }
+          : c
+      )
+    );
     return this.httpClient.put<void>(`${this.baseApiUrl}/${id}`, request).pipe(
       tap(() => this.refresh()),
       catchError(err => {
@@ -112,7 +123,7 @@ export class CapitalService {
 
   patchSavingsOnly(id: number, value: boolean): Observable<void> {
     const previous = this.state$.value;
-    this.state$.next(previous.map(c => c.id === id ? { ...c, onlyForSavings: value } : c));
+    this.state$.next(previous.map(c => (c.id === id ? { ...c, onlyForSavings: value } : c)));
     return this.httpClient.patch<void>(`${this.baseApiUrl}/${id}/savings-only`, value).pipe(
       catchError(err => {
         this.state$.next(previous);
@@ -123,7 +134,7 @@ export class CapitalService {
 
   patchIncludeTotal(id: number, value: boolean): Observable<void> {
     const previous = this.state$.value;
-    this.state$.next(previous.map(c => c.id === id ? { ...c, includeInTotal: value } : c));
+    this.state$.next(previous.map(c => (c.id === id ? { ...c, includeInTotal: value } : c)));
     return this.httpClient.patch<void>(`${this.baseApiUrl}/${id}/include-in-total`, value).pipe(
       catchError(err => {
         this.state$.next(previous);

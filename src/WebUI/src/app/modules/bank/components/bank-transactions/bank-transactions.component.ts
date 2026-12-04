@@ -32,14 +32,12 @@ import { SharedModule } from '../../../../shared/shared.module';
 import { PeriodBarComponent } from '../../../home/components/period-bar/period-bar.component';
 import { PeriodState } from '../../../home/models/period-state';
 import { PopupMessageService } from '../../../../shared/services/popup-message.service';
-import {
-  BankConnection,
-  BankHistoryImportResponse,
-  BankNotification,
-  BankProvider,
-  BankTransactionsPage,
-  BankTransactionType
-} from '../../models/bank.model';
+import { BankConnection } from '../../models/bank-connection';
+import { BankHistoryImportResponse } from '../../models/bank-history-import-response';
+import { BankNotification } from '../../models/bank-notification';
+import { BankProvider } from '../../models/bank-provider';
+import { BankTransactionsPage } from '../../models/bank-transactions-page';
+import { BankTransactionType } from '../../models/bank-transaction-type';
 import { CapitalService } from '../../../capital/services/capital.service';
 import { CategoryService } from '../../../category/services/category.service';
 import { BankConnectionService } from '../../services/bank-connection.service';
@@ -57,10 +55,9 @@ import { BankSummaryComponent } from '../bank-summary/bank-summary.component';
 import { CollapsibleComponent } from '../collapsible/collapsible.component';
 import { ImportHistoryDialogComponent } from '../import-history-dialog/import-history-dialog.component';
 import { BankRowDialogComponent } from '../bank-row-dialog/bank-row-dialog.component';
+import { TypeFilter } from './type-filter';
 
 const NO_FILTER = { searchTerm: null, sortBy: null, sortDirection: null, filterBy: null };
-
-type TypeFilter = 'all' | Exclude<BankTransactionType, 'None'>;
 
 const TYPE_OPTIONS: { value: TypeFilter; label: string }[] = [
   { value: 'all', label: 'All types' },

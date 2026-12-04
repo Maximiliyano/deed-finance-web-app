@@ -19,7 +19,9 @@ internal sealed class AcceptTransferRequestCommandHandler(
     IDateTimeProvider dateTimeProvider)
     : ICommandHandler<AcceptTransferRequestCommand>
 {
-    public async Task<Result> Handle(AcceptTransferRequestCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        AcceptTransferRequestCommand command,
+        CancellationToken cancellationToken)
     {
         var request = await requestRepository
             .GetAsync(new PendingTransferRequestByIdSpecification(command.Id, user.Id, asRecipient: true), cancellationToken)

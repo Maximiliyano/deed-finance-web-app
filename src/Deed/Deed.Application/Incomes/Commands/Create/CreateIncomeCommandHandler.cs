@@ -19,7 +19,9 @@ internal sealed class CreateIncomeCommandHandler(
     IUnitOfWork unitOfWork)
     : ICommandHandler<CreateIncomeCommand, int>
 {
-    public async Task<Result<int>> Handle(CreateIncomeCommand command, CancellationToken cancellationToken)
+    public async Task<Result<int>> Handle(
+        CreateIncomeCommand command,
+        CancellationToken cancellationToken)
     {
         if (!user.IsAuthenticated)
         {

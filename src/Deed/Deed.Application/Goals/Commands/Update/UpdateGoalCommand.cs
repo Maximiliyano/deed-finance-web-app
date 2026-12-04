@@ -10,5 +10,4 @@ public sealed record UpdateGoalCommand(
     decimal CurrentAmount,
     DateTimeOffset? Deadline,
     string? Note,
-    bool IsCompleted
-) : ICommand;
+    bool IsCompleted) : ICommand;

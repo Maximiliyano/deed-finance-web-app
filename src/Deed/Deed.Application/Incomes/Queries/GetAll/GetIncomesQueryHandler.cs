@@ -9,10 +9,11 @@ namespace Deed.Application.Incomes.Queries.GetAll;
 
 internal sealed class GetIncomesQueryHandler(
     IUser user,
-    IIncomeRepository incomeRepository
-) : IQueryHandler<GetIncomesQuery, IEnumerable<IncomeResponse>>
+    IIncomeRepository incomeRepository) : IQueryHandler<GetIncomesQuery, IEnumerable<IncomeResponse>>
 {
-    public async Task<Result<IEnumerable<IncomeResponse>>> Handle(GetIncomesQuery query, CancellationToken cancellationToken)
+    public async Task<Result<IEnumerable<IncomeResponse>>> Handle(
+        GetIncomesQuery query,
+        CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrEmpty(user.Id);
 

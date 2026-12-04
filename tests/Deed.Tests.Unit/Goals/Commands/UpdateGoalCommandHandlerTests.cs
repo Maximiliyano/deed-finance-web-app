@@ -90,7 +90,10 @@ public sealed class UpdateGoalCommandHandlerTests
     [InlineData(2000, "USD", 0)]
     [InlineData(1000, "EUR", 0)]
     [InlineData(1000, "USD", 250)]
-    public async Task Handle_WhenTargetCurrencyOrBalanceChanges_RecalculatesTheGoalEstimations(decimal target, string currency, decimal current)
+    public async Task Handle_WhenTargetCurrencyOrBalanceChanges_RecalculatesTheGoalEstimations(
+        decimal target,
+        string currency,
+        decimal current)
     {
         // Arrange
         var goal = new Goal(1) { Title = "Car", TargetAmount = 1000m, Currency = CurrencyType.USD };

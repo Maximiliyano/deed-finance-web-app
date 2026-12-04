@@ -16,7 +16,9 @@ internal sealed class FundGoalCommandHandler(
     IUser user)
     : ICommandHandler<FundGoalCommand>
 {
-    public async Task<Result> Handle(FundGoalCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        FundGoalCommand command,
+        CancellationToken cancellationToken)
     {
         var goal = await goalRepository
             .GetAsync(new GoalByIdSpecification(command.GoalId, user.Id), cancellationToken)

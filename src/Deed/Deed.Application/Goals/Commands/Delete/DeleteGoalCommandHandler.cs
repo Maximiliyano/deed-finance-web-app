@@ -14,7 +14,9 @@ internal sealed class DeleteGoalCommandHandler(
     IUser user)
     : ICommandHandler<DeleteGoalCommand>
 {
-    public async Task<Result> Handle(DeleteGoalCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        DeleteGoalCommand command,
+        CancellationToken cancellationToken)
     {
         var goal = await repository
             .GetAsync(new GoalByIdSpecification(command.Id, user.Id), cancellationToken)

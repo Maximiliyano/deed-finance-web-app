@@ -1,11 +1,7 @@
 import { Injectable, Type } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { DialogRef } from '../models/dialog-ref';
-
-interface Draft {
-  initial: string;
-  value: Record<string, unknown>;
-}
+import { Draft } from './draft';
 
 const SENSITIVE_FIELDS = ['token', 'password'];
 

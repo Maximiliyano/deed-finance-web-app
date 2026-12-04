@@ -18,7 +18,9 @@ public sealed class ProxyKeyMiddlewareTests
     [InlineData("/health/live", true)]
     [InlineData("/api/bank-webhooks/monobank", true)]
     [InlineData("/API/BANK-WEBHOOKS/MONOBANK", true)]
-    public async Task Invoke_RequestWithoutTheProxyKey_IsOnlyLetThroughForProbeAndWebhookRoutes(string path, bool allowed)
+    public async Task Invoke_RequestWithoutTheProxyKey_IsOnlyLetThroughForProbeAndWebhookRoutes(
+        string path,
+        bool allowed)
     {
         // Arrange
         bool reached = false;

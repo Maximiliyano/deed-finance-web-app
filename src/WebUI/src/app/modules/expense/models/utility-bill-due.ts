@@ -1,13 +1,5 @@
-import { UtilityBillResponse } from './utility-bill';
-
-export type BillStatus = 'overdue' | 'soon' | 'upcoming' | 'paid' | 'inactive';
-
-export interface BillDue {
-  status: BillStatus;
-  dueDate: Date;
-  daysLeft: number;
-  relative: string;
-}
+import { UtilityBillResponse } from './utility-bill-response';
+import { BillDue } from './bill-due';
 
 export const DUE_SOON_DAYS = 3;
 

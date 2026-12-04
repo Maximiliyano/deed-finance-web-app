@@ -20,7 +20,9 @@ internal sealed class PayUtilityBillCommandHandler(
     IUser user)
     : ICommandHandler<PayUtilityBillCommand, int>
 {
-    public async Task<Result<int>> Handle(PayUtilityBillCommand command, CancellationToken cancellationToken)
+    public async Task<Result<int>> Handle(
+        PayUtilityBillCommand command,
+        CancellationToken cancellationToken)
     {
         var bill = await billRepository
             .GetAsync(new UtilityBillByIdSpecification(command.Id, user.Id), cancellationToken)

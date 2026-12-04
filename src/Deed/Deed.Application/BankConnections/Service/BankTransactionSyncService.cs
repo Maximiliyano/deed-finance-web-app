@@ -25,10 +25,15 @@ public sealed class BankTransactionSyncService(
     public Task<int> SyncAsync(CancellationToken cancellationToken)
         => SyncAsync(new ActiveBankConnectionsSpecification(), force: false, cancellationToken);
 
-    public Task<int> SyncUserAsync(string createdBy, CancellationToken cancellationToken)
+    public Task<int> SyncUserAsync(
+        string createdBy,
+        CancellationToken cancellationToken)
         => SyncAsync(new ActiveBankConnectionsSpecification(createdBy), force: true, cancellationToken);
 
-    public async Task<int> ImportLiveAsync(BankConnection connection, IReadOnlyCollection<BankTransaction> transactions, CancellationToken cancellationToken)
+    public async Task<int> ImportLiveAsync(
+        BankConnection connection,
+        IReadOnlyCollection<BankTransaction> transactions,
+        CancellationToken cancellationToken)
     {
         var ingested = await ingestor.IngestAsync(connection, transactions, false, cancellationToken).ConfigureAwait(false);
 
@@ -37,10 +42,16 @@ public sealed class BankTransactionSyncService(
         return ingested;
     }
 
-    public Task<int> ImportStatementAsync(BankConnection connection, IReadOnlyCollection<BankTransaction> transactions, CancellationToken cancellationToken)
+    public Task<int> ImportStatementAsync(
+        BankConnection connection,
+        IReadOnlyCollection<BankTransaction> transactions,
+        CancellationToken cancellationToken)
         => ingestor.IngestStatementAsync(connection, transactions, cancellationToken);
 
-    private async Task<int> SyncAsync(ActiveBankConnectionsSpecification specification, bool force, CancellationToken cancellationToken)
+    private async Task<int> SyncAsync(
+        ActiveBankConnectionsSpecification specification,
+        bool force,
+        CancellationToken cancellationToken)
     {
         var connections = (await connectionRepository
             .GetAllAsync(specification, cancellationToken)
@@ -85,7 +96,9 @@ public sealed class BankTransactionSyncService(
         return interval > TimeSpan.Zero && dateTimeProvider.UtcNow - connection.LastSyncAt < interval;
     }
 
-    private async Task<int> SyncConnectionAsync(BankConnection connection, CancellationToken cancellationToken)
+    private async Task<int> SyncConnectionAsync(
+        BankConnection connection,
+        CancellationToken cancellationToken)
     {
         var now = dateTimeProvider.UtcNow;
         var secret = tokenProtector.Unprotect(connection.EncryptedToken);
@@ -131,7 +144,10 @@ public sealed class BankTransactionSyncService(
         return ingested;
     }
 
-    private async Task AlignBalanceAsync(BankConnection connection, IReadOnlyCollection<BankTransaction> transactions, CancellationToken cancellationToken)
+    private async Task AlignBalanceAsync(
+        BankConnection connection,
+        IReadOnlyCollection<BankTransaction> transactions,
+        CancellationToken cancellationToken)
     {
         if (connection.CapitalId is null)
         {

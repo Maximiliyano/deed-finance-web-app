@@ -10,30 +10,19 @@ import { SharedModule } from '../../../../shared/shared.module';
 import { CapitalService } from '../../../capital/services/capital.service';
 import { CategoryResponse } from '../../../category/models/category-model';
 import { CategoryService } from '../../../category/services/category.service';
-import {
-  PayUtilityBillDialogComponent,
-  PayUtilityBillDialogData
-} from '../../../expense/components/pay-utility-bill-dialog/pay-utility-bill-dialog.component';
-import {
-  UtilityBillDialogComponent,
-  UtilityBillDialogData
-} from '../../../expense/components/utility-bill-dialog/utility-bill-dialog.component';
-import {
-  CreateUtilityBillRequest,
-  PayUtilityBillRequest,
-  UtilityBillResponse
-} from '../../../expense/models/utility-bill';
-import { BillDue, BillStatus, billDue } from '../../../expense/models/utility-bill-due';
+import { PayUtilityBillDialogComponent } from '../../../expense/components/pay-utility-bill-dialog/pay-utility-bill-dialog.component';
+import { PayUtilityBillDialogData } from '../../../expense/components/pay-utility-bill-dialog/pay-utility-bill-dialog-data';
+import { UtilityBillDialogComponent } from '../../../expense/components/utility-bill-dialog/utility-bill-dialog.component';
+import { UtilityBillDialogData } from '../../../expense/components/utility-bill-dialog/utility-bill-dialog-data';
+import { CreateUtilityBillRequest } from '../../../expense/models/create-utility-bill-request';
+import { PayUtilityBillRequest } from '../../../expense/models/pay-utility-bill-request';
+import { UtilityBillResponse } from '../../../expense/models/utility-bill-response';
+import { billDue } from '../../../expense/models/utility-bill-due';
+import { BillStatus } from '../../../expense/models/bill-status';
 import { ExpenseService } from '../../../expense/services/expense.service';
 import { UtilityBillService } from '../../../expense/services/utility-bill.service';
 import { DashboardStore } from '../../services/dashboard-store.service';
-
-interface BillRow {
-  bill: UtilityBillResponse;
-  status: BillStatus;
-  due: BillDue;
-  view: { label: string; badge: string; icon: string };
-}
+import { BillRow } from './bill-row';
 
 const STATUS_VIEW: Record<BillStatus, { label: string; badge: string; icon: string }> = {
   overdue: { label: 'Overdue', badge: 'badge-danger', icon: 'fa-circle-exclamation' },

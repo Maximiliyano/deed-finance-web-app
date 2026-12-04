@@ -5,5 +5,4 @@ public sealed record CapitalPeriodTotalsResponse(
     decimal Income,
     decimal Expense,
     decimal TransferIn,
-    decimal TransferOut
-);
+    decimal TransferOut);

@@ -12,17 +12,7 @@ import { User } from '../../../modules/auth/models/user';
 import { isAdmin } from '../../../modules/auth/utils/roles';
 import { ThemeService } from '../../services/theme.service';
 import { ScrollLockService } from '../../services/scroll-lock.service';
-
-export interface NavItem {
-  label: string;
-  shortLabel?: string;
-  icon: string;
-  link?: string;
-  fragment?: string;
-  children?: NavItem[];
-  authOnly?: boolean;
-  adminOnly?: boolean;
-}
+import { NavItem } from './nav-item';
 
 @Component({
   selector: 'app-header',

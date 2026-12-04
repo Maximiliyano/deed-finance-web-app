@@ -76,11 +76,12 @@
     @let draggable = canReorder() && !reorder.compact();
     <div class="bp-list" cdkDropList [cdkDropListDisabled]="!draggable" (cdkDropListDropped)="dropEstimation($event)">
       @for (est of items; track est.id) {
-        @let color = est.isCompleted
-          ? 'var(--success)'
-          : est.isCancelled
-            ? 'var(--text-muted)'
-            : barColors[$index % barColors.length];
+        @let color =
+          est.isCompleted
+            ? 'var(--success)'
+            : est.isCancelled
+              ? 'var(--text-muted)'
+              : barColors[$index % barColors.length];
         <div
           class="bp-item"
           cdkDrag
@@ -128,6 +129,7 @@
                     <label class="bp-complete-toggle" (click)="$event.stopPropagation()">
                       <input
                         type="checkbox"
+                        class="checkbox checkbox-success"
                         [checked]="est.isCompleted"
                         [attr.aria-label]="est.isCompleted ? 'Mark as incomplete' : 'Mark as completed'"
                         (change)="toggleEstimationCompleted(est, $event)"

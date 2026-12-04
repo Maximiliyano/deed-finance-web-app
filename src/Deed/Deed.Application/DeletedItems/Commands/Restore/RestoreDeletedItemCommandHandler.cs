@@ -20,7 +20,9 @@ internal sealed class RestoreDeletedItemCommandHandler(
     IUser user)
     : ICommandHandler<RestoreDeletedItemCommand, RestoreDeletedItemResponse>
 {
-    public async Task<Result<RestoreDeletedItemResponse>> Handle(RestoreDeletedItemCommand command, CancellationToken cancellationToken)
+    public async Task<Result<RestoreDeletedItemResponse>> Handle(
+        RestoreDeletedItemCommand command,
+        CancellationToken cancellationToken)
     {
         var since = dateTimeProvider.UtcNow.AddMonths(-options.Value.RetentionMonths);
 
@@ -49,7 +51,10 @@ internal sealed class RestoreDeletedItemCommandHandler(
         return Result.Success(new RestoreDeletedItemResponse(restored.Value));
     }
 
-    private async Task<Result<int>> RestoreCapitalAsync(int id, DateTimeOffset since, CancellationToken cancellationToken)
+    private async Task<Result<int>> RestoreCapitalAsync(
+        int id,
+        DateTimeOffset since,
+        CancellationToken cancellationToken)
     {
         var capital = await repository.GetAsync<Capital>(id, user.Id, cancellationToken).ConfigureAwait(false);
 
@@ -109,7 +114,10 @@ internal sealed class RestoreDeletedItemCommandHandler(
         return Result.Success(1 + children.Expenses.Count + children.Incomes.Count + children.Transfers.Count + children.UtilityBills.Count);
     }
 
-    private async Task<Result<int>> RestoreExpenseAsync(int id, DateTimeOffset since, CancellationToken cancellationToken)
+    private async Task<Result<int>> RestoreExpenseAsync(
+        int id,
+        DateTimeOffset since,
+        CancellationToken cancellationToken)
     {
         var expense = await repository
             .GetAsync<Expense>(id, user.Id, cancellationToken, e => e.Capital, e => e.Category)
@@ -130,7 +138,10 @@ internal sealed class RestoreDeletedItemCommandHandler(
         return RestoreOne(expense);
     }
 
-    private async Task<Result<int>> RestoreIncomeAsync(int id, DateTimeOffset since, CancellationToken cancellationToken)
+    private async Task<Result<int>> RestoreIncomeAsync(
+        int id,
+        DateTimeOffset since,
+        CancellationToken cancellationToken)
     {
         var income = await repository
             .GetAsync<Income>(id, user.Id, cancellationToken, i => i.Capital, i => i.Category)
@@ -151,7 +162,10 @@ internal sealed class RestoreDeletedItemCommandHandler(
         return RestoreOne(income);
     }
 
-    private async Task<Result<int>> RestoreTransferAsync(int id, DateTimeOffset since, CancellationToken cancellationToken)
+    private async Task<Result<int>> RestoreTransferAsync(
+        int id,
+        DateTimeOffset since,
+        CancellationToken cancellationToken)
     {
         var transfer = await repository
             .GetAsync<Transfer>(id, user.Id, cancellationToken, t => t.SourceCapital, t => t.DestinationCapital)
@@ -173,7 +187,10 @@ internal sealed class RestoreDeletedItemCommandHandler(
         return RestoreOne(transfer);
     }
 
-    private async Task<Result<int>> RestoreUtilityBillAsync(int id, DateTimeOffset since, CancellationToken cancellationToken)
+    private async Task<Result<int>> RestoreUtilityBillAsync(
+        int id,
+        DateTimeOffset since,
+        CancellationToken cancellationToken)
     {
         var bill = await repository
             .GetAsync<UtilityBill>(id, user.Id, cancellationToken, b => b.Capital, b => b.Category)
@@ -192,7 +209,10 @@ internal sealed class RestoreDeletedItemCommandHandler(
         return RestoreOne(bill);
     }
 
-    private async Task<Result<int>> RestoreDebtAsync(int id, DateTimeOffset since, CancellationToken cancellationToken)
+    private async Task<Result<int>> RestoreDebtAsync(
+        int id,
+        DateTimeOffset since,
+        CancellationToken cancellationToken)
     {
         var debt = await repository.GetAsync<Debt>(id, user.Id, cancellationToken, d => d.Capital).ConfigureAwait(false);
 
@@ -209,7 +229,10 @@ internal sealed class RestoreDeletedItemCommandHandler(
         return RestoreOne(debt);
     }
 
-    private async Task<Result<int>> RestoreEstimationAsync(int id, DateTimeOffset since, CancellationToken cancellationToken)
+    private async Task<Result<int>> RestoreEstimationAsync(
+        int id,
+        DateTimeOffset since,
+        CancellationToken cancellationToken)
     {
         var estimation = await repository
             .GetAsync<BudgetEstimation>(id, user.Id, cancellationToken, e => e.Capital)
@@ -228,7 +251,10 @@ internal sealed class RestoreDeletedItemCommandHandler(
         return RestoreOne(estimation);
     }
 
-    private async Task<Result<int>> RestoreGoalAsync(int id, DateTimeOffset since, CancellationToken cancellationToken)
+    private async Task<Result<int>> RestoreGoalAsync(
+        int id,
+        DateTimeOffset since,
+        CancellationToken cancellationToken)
     {
         var goal = await repository.GetAsync<Goal>(id, user.Id, cancellationToken).ConfigureAwait(false);
 
@@ -247,6 +273,8 @@ internal sealed class RestoreDeletedItemCommandHandler(
     private static void Restore(ISoftDeletableEntity entity)
         => entity.IsDeleted = false;
 
-    private static Capital? OtherSide(Capital capital, Transfer transfer)
+    private static Capital? OtherSide(
+        Capital capital,
+        Transfer transfer)
         => transfer.SourceCapitalId == capital.Id ? transfer.DestinationCapital : transfer.SourceCapital;
 }

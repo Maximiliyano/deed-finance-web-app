@@ -13,7 +13,9 @@ internal sealed class GetExpensesByCategoryHandler(
     IExpenseRepository repository)
     : IQueryHandler<GetExpensesByCategoryQuery, IEnumerable<CategoryExpenseResponse>>
 {
-    public async Task<Result<IEnumerable<CategoryExpenseResponse>>> Handle(GetExpensesByCategoryQuery query, CancellationToken cancellationToken)
+    public async Task<Result<IEnumerable<CategoryExpenseResponse>>> Handle(
+        GetExpensesByCategoryQuery query,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNullOrEmpty(user.Id);
         var expenses = await repository.GetAllAsync(new ExpenseByQueriesSpecification(user.Id, query.CapitalId, ToOffset(query.PeriodStart), ToOffset(query.PeriodEnd)), cancellationToken).ConfigureAwait(false);

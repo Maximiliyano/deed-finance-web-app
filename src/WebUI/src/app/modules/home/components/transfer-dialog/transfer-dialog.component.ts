@@ -8,15 +8,8 @@ import { NumericInputDirective } from '../../../../shared/directives/numeric-inp
 import { DIALOG_DATA } from '../../../../shared/components/dialogs/models/dialog-consts';
 import { CapitalResponse } from '../../../capital/models/capital-response';
 import { Exchange } from '../../../../core/models/exchange-model';
-import { TransferResponse } from '../../../../shared/services/transfer.service';
 import { convertCurrency, formatExchangeRate } from '../../../../shared/utils/currency-conversion.util';
-
-export interface TransferDialogData {
-  capitals: CapitalResponse[];
-  exchanges: Exchange[];
-  sourceCapitalId?: number | null;
-  transfer?: TransferResponse | null;
-}
+import { TransferDialogData } from './transfer-dialog-data';
 
 @Component({
   selector: 'app-transfer-dialog',

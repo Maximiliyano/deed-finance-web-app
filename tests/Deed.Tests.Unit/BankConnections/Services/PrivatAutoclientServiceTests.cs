@@ -91,7 +91,9 @@ public sealed class PrivatAutoclientServiceTests
     [InlineData("26007233566002", false)]
     [InlineData("UA213223130000026007233566001", true)]
     [InlineData("UA213223130000026007233566002", false)]
-    public async Task GetTransactionsAsync_LegacyAccountNumber_IsMatchedAgainstTheIbanTail(string own, bool kept)
+    public async Task GetTransactionsAsync_LegacyAccountNumber_IsMatchedAgainstTheIbanTail(
+        string own,
+        bool kept)
     {
         // Arrange
         var service = CreateService((_, _) => Task.FromResult(Json($$"""

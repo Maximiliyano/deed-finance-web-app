@@ -17,4 +17,5 @@ public sealed record BankNotificationResponse(
     int? Mcc = null,
     decimal? BalanceAfter = null,
     int? SuggestedCategoryId = null,
-    string? SuggestedCategoryName = null);
+    string? SuggestedCategoryName = null,
+    bool SuggestedByAi = false);

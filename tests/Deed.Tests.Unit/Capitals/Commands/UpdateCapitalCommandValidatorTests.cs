@@ -84,7 +84,9 @@ public sealed class UpdateCapitalCommandValidatorTests
         matches(NewCapital(id: 2, createdBy: "other")).Should().BeFalse();
     }
 
-    private static Capital NewCapital(int id, string createdBy) =>
+    private static Capital NewCapital(
+        int id,
+        string createdBy) =>
         new(id) { Name = "Wallet", Balance = 0, Currency = CurrencyType.USD, CreatedBy = createdBy };
 
     [Fact]

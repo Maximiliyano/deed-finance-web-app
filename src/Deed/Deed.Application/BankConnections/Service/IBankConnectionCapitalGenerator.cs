@@ -6,5 +6,8 @@ namespace Deed.Application.BankConnections.Service;
 
 public interface IBankConnectionCapitalGenerator
 {
-    Task<Result<BankCapitalGenerationResponse>> GenerateAsync(BankConnection connection, decimal? knownBalance, CancellationToken cancellationToken);
+    Task<Result<BankCapitalGenerationResponse>> GenerateAsync(
+        BankConnection connection,
+        decimal? knownBalance,
+        CancellationToken cancellationToken);
 }

@@ -16,8 +16,3 @@ internal sealed class Fund : IEndpoint
             .WithTags(nameof(Goals));
     }
 }
-
-internal sealed record FundGoalRequest(
-    int CapitalId,
-    decimal Amount,
-    decimal GoalAmount);

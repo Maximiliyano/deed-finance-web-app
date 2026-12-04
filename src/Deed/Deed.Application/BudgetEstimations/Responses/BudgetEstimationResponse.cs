@@ -13,5 +13,4 @@ public sealed record BudgetEstimationResponse(
     DateTimeOffset PlannedFor,
     bool RepeatMonthly,
     bool IsCancelled,
-    int? GoalId
-);
+    int? GoalId);

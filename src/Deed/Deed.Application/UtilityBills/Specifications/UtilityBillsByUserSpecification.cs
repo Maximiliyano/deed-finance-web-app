@@ -6,7 +6,10 @@ namespace Deed.Application.UtilityBills.Specifications;
 
 internal sealed class UtilityBillsByUserSpecification : BaseSpecification<UtilityBill>
 {
-    public UtilityBillsByUserSpecification(string createdBy, bool includeRelations = false, bool currentMonthPaymentsOnly = false)
+    public UtilityBillsByUserSpecification(
+        string createdBy,
+        bool includeRelations = false,
+        bool currentMonthPaymentsOnly = false)
         : base(b => b.CreatedBy == createdBy)
     {
         if (includeRelations)

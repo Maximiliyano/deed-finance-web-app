@@ -1,11 +1,7 @@
 import { Goal } from '../../models/goal.model';
-
-export interface GoalBudgetSummary {
-  freeBudget: number;
-  reservedForDeadlines: number;
-  availableForOpenGoals: number;
-  openGoalCount: number;
-}
+import { GoalBudgetSummary } from './goal-budget-summary';
+import { GoalTip } from './goal-tip';
+import { RemainingOf } from './remaining-of';
 
 export interface GoalAllocation {
   kind: 'deadline' | 'allocated' | 'overdue' | 'no-budget';
@@ -14,19 +10,6 @@ export interface GoalAllocation {
   remaining: number;
   feasible: boolean;
 }
-
-export interface GoalTip {
-  tone: 'success' | 'warning' | 'danger';
-  icon: string;
-  label: string;
-  amount: number;
-  unit: string;
-  detail: string;
-  note: string | null;
-  plannable: boolean;
-}
-
-export type RemainingOf = (goal: Goal) => number;
 
 export function monthsUntil(deadline: string, now = new Date()): number {
   const date = new Date(deadline);

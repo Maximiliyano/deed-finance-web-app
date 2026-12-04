@@ -12,7 +12,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { DialogService } from '../dialogs/services/dialog.service';
 import { IconGridComponent } from './icon-grid.component';
-import { IconPickerDialogComponent, IconPickerResult } from './icon-picker-dialog.component';
+import { IconPickerDialogComponent } from './icon-picker-dialog.component';
+import { IconPickerResult } from './icon-picker-result';
 
 @Component({
   selector: 'app-icon-picker',

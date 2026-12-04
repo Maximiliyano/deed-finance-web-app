@@ -19,7 +19,9 @@ internal sealed class DeleteCapitalCommandHandler(
     IUser user)
     : ICommandHandler<DeleteCapitalCommand>
 {
-    public async Task<Result> Handle(DeleteCapitalCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        DeleteCapitalCommand command,
+        CancellationToken cancellationToken)
     {
         var capital = await repository.GetAsync(new CapitalByIdSpecification(command.Id, user.Id), cancellationToken).ConfigureAwait(false);
 
@@ -59,7 +61,9 @@ internal sealed class DeleteCapitalCommandHandler(
         return Result.Success();
     }
 
-    private async Task<Result> RemoveReferencesAsync(Capital capital, CancellationToken cancellationToken)
+    private async Task<Result> RemoveReferencesAsync(
+        Capital capital,
+        CancellationToken cancellationToken)
     {
         var references = await repository.GetReferencesAsync(capital.Id, cancellationToken).ConfigureAwait(false);
 
@@ -112,6 +116,8 @@ internal sealed class DeleteCapitalCommandHandler(
         return Result.Success();
     }
 
-    private static Capital? OtherSide(Capital capital, Transfer transfer)
+    private static Capital? OtherSide(
+        Capital capital,
+        Transfer transfer)
         => transfer.SourceCapitalId == capital.Id ? transfer.DestinationCapital : transfer.SourceCapital;
 }

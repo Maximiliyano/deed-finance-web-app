@@ -1,12 +1,10 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import {
-  CreateUtilityBillRequest,
-  PayUtilityBillRequest,
-  UpdateUtilityBillRequest,
-  UtilityBillResponse
-} from '../models/utility-bill';
+import { CreateUtilityBillRequest } from '../models/create-utility-bill-request';
+import { PayUtilityBillRequest } from '../models/pay-utility-bill-request';
+import { UpdateUtilityBillRequest } from '../models/update-utility-bill-request';
+import { UtilityBillResponse } from '../models/utility-bill-response';
 
 @Injectable({ providedIn: 'root' })
 export class UtilityBillService {

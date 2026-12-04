@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { AdminUsersPage } from '../models/admin-user';
+import { AdminUsersPage } from '../models/admin-users-page';
 
 @Injectable({ providedIn: 'root' })
 export class AdminUserService {

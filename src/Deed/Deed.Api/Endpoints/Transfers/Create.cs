@@ -19,9 +19,3 @@ internal sealed class Create : IEndpoint
             .WithTags(nameof(Transfers));
     }
 }
-
-internal sealed record CreateTransferRequest(
-    int SourceCapitalId,
-    int DestinationCapitalId,
-    decimal Amount,
-    decimal DestinationAmount);

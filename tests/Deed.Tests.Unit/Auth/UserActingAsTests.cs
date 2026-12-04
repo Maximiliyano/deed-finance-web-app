@@ -70,7 +70,9 @@ public sealed class UserActingAsTests
         result.Should().Be(admin);
     }
 
-    private static ClaimsPrincipal Principal(string sub, bool admin)
+    private static ClaimsPrincipal Principal(
+        string sub,
+        bool admin)
     {
         List<Claim> claims = [new(AuthClaimTypes.Sub, sub)];
 
@@ -82,7 +84,9 @@ public sealed class UserActingAsTests
         return new ClaimsPrincipal(new ClaimsIdentity(claims, "test"));
     }
 
-    private static User CreateUser(ClaimsPrincipal principal, string? actingAs = null)
+    private static User CreateUser(
+        ClaimsPrincipal principal,
+        string? actingAs = null)
     {
         var context = new DefaultHttpContext { User = principal };
 

@@ -7,7 +7,9 @@ using Deed.Domain.Results;
 
 namespace Deed.Application.Goals.Queries.GetAll;
 
-internal sealed class GetAllGoalsQueryHandler(IGoalRepository repository, IUser user)
+internal sealed class GetAllGoalsQueryHandler(
+    IGoalRepository repository,
+    IUser user)
     : IQueryHandler<GetAllGoalsQuery, IEnumerable<GoalResponse>>
 {
     public async Task<Result<IEnumerable<GoalResponse>>> Handle(

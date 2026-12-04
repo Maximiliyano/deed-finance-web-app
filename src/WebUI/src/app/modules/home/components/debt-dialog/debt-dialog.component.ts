@@ -5,23 +5,15 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { DialogRef } from '../../../../shared/components/dialogs/models/dialog-ref';
 import { NumericInputDirective } from '../../../../shared/directives/numeric-input.directive';
 import { DIALOG_DATA } from '../../../../shared/components/dialogs/models/dialog-consts';
-import { Debt, DebtDirection } from '../../models/debt.model';
+import { DebtDirection } from '../../models/debt-direction';
 import { CapitalResponse } from '../../../capital/models/capital-response';
 import { toDateInput } from '../../../../shared/utils/date.util';
 import { DebtForm } from '../../models/debt-form';
 import { UserPickerComponent } from '../../../../shared/components/user-picker/user-picker.component';
-import { UserSearchResult } from '../../../../shared/services/user-search.service';
+import { UserSearchResult } from '../../../../shared/services/user-search-result';
 import { CURRENCIES, CURRENCY_DEFAULT } from '../../../../core/types/currency-type';
-
-export interface DebtDialogData {
-  debt?: Debt;
-  capitals: CapitalResponse[];
-  me?: string;
-  people?: string[];
-  onDelete?: () => void;
-}
-
-type Party = 'source' | 'recipient';
+import { DebtDialogData } from './debt-dialog-data';
+import { Party } from './party';
 
 const DEFAULT_ME = 'Me';
 

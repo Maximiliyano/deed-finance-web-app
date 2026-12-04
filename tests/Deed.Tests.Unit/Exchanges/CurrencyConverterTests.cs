@@ -79,7 +79,9 @@ public sealed class CurrencyConverterTests
     [Theory]
     [InlineData(CurrencyType.None, CurrencyType.UAH)]
     [InlineData(CurrencyType.UAH, CurrencyType.None)]
-    public void Convert_ReturnsSameAmount_WhenCurrencyIsNone(CurrencyType from, CurrencyType to)
+    public void Convert_ReturnsSameAmount_WhenCurrencyIsNone(
+        CurrencyType from,
+        CurrencyType to)
     {
         // Arrange
         // Act

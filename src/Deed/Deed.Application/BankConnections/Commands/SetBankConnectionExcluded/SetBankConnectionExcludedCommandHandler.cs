@@ -13,7 +13,9 @@ internal sealed class SetBankConnectionExcludedCommandHandler(
     IUnitOfWork unitOfWork)
     : ICommandHandler<SetBankConnectionExcludedCommand>
 {
-    public async Task<Result> Handle(SetBankConnectionExcludedCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        SetBankConnectionExcludedCommand command,
+        CancellationToken cancellationToken)
     {
         var connection = await repository
             .GetAsync(new BankConnectionByIdSpecification(command.Id, user.Id, tracking: true), cancellationToken)

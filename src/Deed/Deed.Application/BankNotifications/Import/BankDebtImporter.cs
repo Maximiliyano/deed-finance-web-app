@@ -19,7 +19,10 @@ internal sealed class BankDebtImporter(
     private const int MaxItemLength = 64;
     private const int MaxNoteLength = 512;
 
-    public async Task<Result> ImportAsync(BankConnection connection, BankNotification notification, CancellationToken cancellationToken)
+    public async Task<Result> ImportAsync(
+        BankConnection connection,
+        BankNotification notification,
+        CancellationToken cancellationToken)
     {
         if (notification.Kind != BankNotificationKind.Transaction
             || notification.Direction == BankTransactionDirection.None
@@ -85,7 +88,9 @@ internal sealed class BankDebtImporter(
         return Result.Success();
     }
 
-    private static string? Truncate(string? text, int maxLength)
+    private static string? Truncate(
+        string? text,
+        int maxLength)
     {
         var trimmed = text?.Trim();
 

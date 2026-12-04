@@ -5,9 +5,15 @@ using Deed.Domain.Repositories;
 
 namespace Deed.Application.BankNotifications.Import;
 
-internal sealed class BankCountedRecordRemover(IExpenseRepository expenseRepository, IIncomeRepository incomeRepository)
+internal sealed class BankCountedRecordRemover(
+    IExpenseRepository expenseRepository,
+    IIncomeRepository incomeRepository)
 {
-    internal async Task<bool> RemoveAsync(BankNotification notification, Capital bankCapital, bool incoming, CancellationToken cancellationToken)
+    internal async Task<bool> RemoveAsync(
+        BankNotification notification,
+        Capital bankCapital,
+        bool incoming,
+        CancellationToken cancellationToken)
     {
         if (incoming)
         {

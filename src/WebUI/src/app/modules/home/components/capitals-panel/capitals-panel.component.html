@@ -15,6 +15,9 @@
           <button type="button" class="btn btn-secondary btn-sm" (click)="sendToPerson()">
             <i class="fas fa-user-group"></i> To person
           </button>
+          <button type="button" class="btn btn-secondary btn-sm" (click)="importStatement()">
+            <i class="fas fa-file-excel"></i> Import
+          </button>
         }
       }
       @if (canReorder()) {
@@ -171,15 +174,6 @@
                   (click)="openTransferDialog(cap.id)"
                 >
                   <i class="fas fa-paper-plane"></i><span class="cap-send-text">Transfer</span>
-                </button>
-                <button
-                  type="button"
-                  class="icon-btn"
-                  title="Import a bank statement (PDF)"
-                  aria-label="Import a bank statement (PDF)"
-                  (click)="importStatement(cap)"
-                >
-                  <i class="fas fa-file-pdf"></i>
                 </button>
               }
               <button

@@ -277,7 +277,11 @@ public sealed class ReminderDigestServiceTests
         await _utilityBills.DidNotReceive().GetAllAsync(Arg.Any<ISpecification<UtilityBill>>(), Arg.Any<CancellationToken>());
     }
 
-    private static UtilityBill Bill(string name, decimal amount, int dueDay, bool paid = false)
+    private static UtilityBill Bill(
+        string name,
+        decimal amount,
+        int dueDay,
+        bool paid = false)
     {
         var bill = new UtilityBill
         {

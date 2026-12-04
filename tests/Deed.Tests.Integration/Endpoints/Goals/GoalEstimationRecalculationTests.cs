@@ -20,7 +20,12 @@ public sealed class GoalEstimationRecalculationTests(DeedApiFactory factory) : I
         return new DateTimeOffset(now.Year, now.Month, 1, 0, 0, 0, TimeSpan.Zero).AddMonths(offset);
     }
 
-    private static async Task<int> CreateGoalAsync(HttpClient client, string title, decimal target, decimal current, DateTimeOffset? deadline)
+    private static async Task<int> CreateGoalAsync(
+        HttpClient client,
+        string title,
+        decimal target,
+        decimal current,
+        DateTimeOffset? deadline)
     {
         HttpResponseMessage response = await client.PostAsJsonAsync("/api/goals", new
         {
@@ -36,7 +41,14 @@ public sealed class GoalEstimationRecalculationTests(DeedApiFactory factory) : I
         return await response.Content.ReadFromJsonAsync<int>();
     }
 
-    private static async Task<HttpResponseMessage> UpdateGoalAsync(HttpClient client, int id, string title, decimal target, decimal current, DateTimeOffset? deadline, bool completed = false)
+    private static async Task<HttpResponseMessage> UpdateGoalAsync(
+        HttpClient client,
+        int id,
+        string title,
+        decimal target,
+        decimal current,
+        DateTimeOffset? deadline,
+        bool completed = false)
         => await client.PutAsJsonAsync($"/api/goals/{id}", new
         {
             title,
@@ -48,7 +60,12 @@ public sealed class GoalEstimationRecalculationTests(DeedApiFactory factory) : I
             isCompleted = completed
         });
 
-    private static async Task<int> CreateEstimationAsync(HttpClient client, string description, DateTimeOffset plannedFor, decimal amount, int? goalId)
+    private static async Task<int> CreateEstimationAsync(
+        HttpClient client,
+        string description,
+        DateTimeOffset plannedFor,
+        decimal amount,
+        int? goalId)
     {
         HttpResponseMessage response = await client.PostAsJsonAsync("/api/budget-estimations", new
         {
@@ -64,7 +81,11 @@ public sealed class GoalEstimationRecalculationTests(DeedApiFactory factory) : I
         return await response.Content.ReadFromJsonAsync<int>();
     }
 
-    private static async Task CompleteEstimationAsync(HttpClient client, int id, string description, decimal amount)
+    private static async Task CompleteEstimationAsync(
+        HttpClient client,
+        int id,
+        string description,
+        decimal amount)
     {
         HttpResponseMessage response = await client.PutAsJsonAsync($"/api/budget-estimations/{id}", new
         {

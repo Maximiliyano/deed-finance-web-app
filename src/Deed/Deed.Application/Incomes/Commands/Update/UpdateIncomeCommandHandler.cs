@@ -16,7 +16,9 @@ internal sealed class UpdateIncomeCommandHandler(
     IUser user)
     : ICommandHandler<UpdateIncomeCommand>
 {
-    public async Task<Result> Handle(UpdateIncomeCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        UpdateIncomeCommand command,
+        CancellationToken cancellationToken)
     {
         var income = await incomeRepository.GetAsync(
             new IncomeByIdSpecification(command.Id, user.Id, includeTags: command.TagNames is not null, enableTracking: true), cancellationToken)
@@ -65,7 +67,10 @@ internal sealed class UpdateIncomeCommandHandler(
         return Result.Success();
     }
 
-    private static bool HasNoChanges(UpdateIncomeCommand command, Income income, bool ignoreDate) =>
+    private static bool HasNoChanges(
+        UpdateIncomeCommand command,
+        Income income,
+        bool ignoreDate) =>
         (command.CategoryId is null || command.CategoryId == income.CategoryId) &&
         (command.Amount is null || command.Amount == income.Amount) &&
         command.Purpose == income.Purpose &&

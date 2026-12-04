@@ -4,15 +4,22 @@ import { DialogRef } from '../models/dialog-ref';
 import { CommonModule } from '@angular/common';
 
 @Component({
-    selector: 'app-confirm-dialog',
-    templateUrl: './confirm-dialog.component.html',
-    styleUrl: './confirm-dialog.component.scss',
-    imports: [CommonModule],
-    standalone: true,
-    changeDetection: ChangeDetectionStrategy.OnPush
+  selector: 'app-confirm-dialog',
+  templateUrl: './confirm-dialog.component.html',
+  styleUrl: './confirm-dialog.component.scss',
+  imports: [CommonModule],
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ConfirmDialogComponent {
-  readonly data = inject<{ title?: string; message?: string; submitText?: string; cancelText?: string; secondaryText?: string; icon?: 'warning' | 'danger' | 'info' | 'none' }>(DIALOG_DATA);
+  readonly data = inject<{
+    title?: string;
+    message?: string;
+    submitText?: string;
+    cancelText?: string;
+    secondaryText?: string;
+    icon?: 'warning' | 'danger' | 'info' | 'none';
+  }>(DIALOG_DATA);
   private readonly dialogRef = inject<DialogRef<boolean | 'secondary'>>(DialogRef);
 
   title: string = this.data.title ?? 'Confirm';
@@ -21,7 +28,6 @@ export class ConfirmDialogComponent {
   cancelText: string = this.data.cancelText ?? 'Cancel';
   secondaryText: string | null = this.data.secondaryText ?? null;
   icon: 'warning' | 'danger' | 'info' | 'none' = this.data.icon ?? 'warning';
-
 
   handleConfirm() {
     this.dialogRef.close(true);

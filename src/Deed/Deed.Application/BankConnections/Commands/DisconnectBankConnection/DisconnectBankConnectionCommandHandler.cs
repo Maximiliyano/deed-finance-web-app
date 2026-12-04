@@ -18,7 +18,9 @@ internal sealed class DisconnectBankConnectionCommandHandler(
     IUnitOfWork unitOfWork)
     : ICommandHandler<DisconnectBankConnectionCommand>
 {
-    public async Task<Result> Handle(DisconnectBankConnectionCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        DisconnectBankConnectionCommand command,
+        CancellationToken cancellationToken)
     {
         var connection = await connectionRepository
             .GetAsync(new BankConnectionByIdSpecification(command.Id, user.Id, tracking: true), cancellationToken)

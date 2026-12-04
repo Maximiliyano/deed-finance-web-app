@@ -22,10 +22,14 @@ public sealed class BankAccountRefreshService(
     public Task<int> RefreshAsync(CancellationToken cancellationToken)
         => RefreshAsync(new ActiveBankConnectionsSpecification(includeExcluded: true, provider: BankProvider.PrivatAutoclient), cancellationToken);
 
-    public Task<int> RefreshUserAsync(string createdBy, CancellationToken cancellationToken)
+    public Task<int> RefreshUserAsync(
+        string createdBy,
+        CancellationToken cancellationToken)
         => RefreshAsync(new ActiveBankConnectionsSpecification(createdBy, includeExcluded: true, provider: BankProvider.PrivatAutoclient), cancellationToken);
 
-    private async Task<int> RefreshAsync(ActiveBankConnectionsSpecification specification, CancellationToken cancellationToken)
+    private async Task<int> RefreshAsync(
+        ActiveBankConnectionsSpecification specification,
+        CancellationToken cancellationToken)
     {
         var connections = (await connectionRepository
             .GetAllAsync(specification, cancellationToken)
@@ -49,7 +53,10 @@ public sealed class BankAccountRefreshService(
         return refreshed;
     }
 
-    private async Task<int> RefreshAccountsOfUserAsync(string createdBy, List<BankConnection> connections, CancellationToken cancellationToken)
+    private async Task<int> RefreshAccountsOfUserAsync(
+        string createdBy,
+        List<BankConnection> connections,
+        CancellationToken cancellationToken)
     {
         var now = dateTimeProvider.UtcNow;
 
@@ -159,6 +166,8 @@ public sealed class BankAccountRefreshService(
         return refreshed;
     }
 
-    private static string? Truncate(string? value, int max)
+    private static string? Truncate(
+        string? value,
+        int max)
         => value is null || value.Length <= max ? value : value[..max];
 }

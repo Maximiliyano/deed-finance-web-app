@@ -4,7 +4,9 @@ using Microsoft.Extensions.Options;
 
 namespace Deed.Application.Auth;
 
-public sealed class User(IHttpContextAccessor accessor, IOptions<AuthSettings> authSettings)
+public sealed class User(
+    IHttpContextAccessor accessor,
+    IOptions<AuthSettings> authSettings)
     : IUser
 {
     public string Id => ActingUserId ?? ActorId;

@@ -179,7 +179,9 @@ public sealed class ReceiveMonobankWebhookCommandHandlerTests
         => await _syncMock.DidNotReceive().ImportLiveAsync(
             Arg.Any<BankConnection>(), Arg.Any<IReadOnlyCollection<BankTransaction>>(), Arg.Any<CancellationToken>());
 
-    private static BankConnection Connection(string account, string key)
+    private static BankConnection Connection(
+        string account,
+        string key)
         => new()
         {
             Provider = BankProvider.Monobank,

@@ -3,7 +3,8 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 import { formatMoney } from '../../../bank/utils/bank-format';
 import { PopupMessageService } from '../../../../shared/services/popup-message.service';
-import { TransferRequestItem, TransferRequestService } from '../../../../shared/services/transfer-request.service';
+import { TransferRequestService } from '../../../../shared/services/transfer-request.service';
+import { TransferRequestItem } from '../../../../shared/services/transfer-request-item';
 import { CapitalResponse } from '../../../capital/models/capital-response';
 import { DashboardStore } from '../../services/dashboard-store.service';
 

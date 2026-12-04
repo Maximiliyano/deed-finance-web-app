@@ -7,13 +7,18 @@ namespace Deed.Infrastructure.Persistence.Repositories;
 
 internal sealed class BankRuleRepository(IDeedDbContext context) : IBankRuleRepository
 {
-    public async Task<IReadOnlyList<BankRule>> GetByUserAsync(string createdBy, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<BankRule>> GetByUserAsync(
+        string createdBy,
+        CancellationToken cancellationToken = default)
         => await context.BankRules
             .Where(r => r.CreatedBy == createdBy)
             .OrderBy(r => r.Id)
             .ToListAsync(cancellationToken);
 
-    public async Task<BankRule?> GetAsync(int id, string createdBy, CancellationToken cancellationToken = default)
+    public async Task<BankRule?> GetAsync(
+        int id,
+        string createdBy,
+        CancellationToken cancellationToken = default)
         => await context.BankRules
             .FirstOrDefaultAsync(r => r.Id == id && r.CreatedBy == createdBy, cancellationToken);
 

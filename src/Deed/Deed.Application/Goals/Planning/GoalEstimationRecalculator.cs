@@ -17,7 +17,10 @@ internal sealed class GoalEstimationRecalculator(
     private const int MonthsPerYear = 12;
     private const decimal CentsPerUnit = 100m;
 
-    public async Task<int> RecalculateAsync(Goal goal, string userId, CancellationToken cancellationToken)
+    public async Task<int> RecalculateAsync(
+        Goal goal,
+        string userId,
+        CancellationToken cancellationToken)
     {
         if (goal.IsCompleted || goal.Deadline is not { } deadline)
         {
@@ -91,7 +94,9 @@ internal sealed class GoalEstimationRecalculator(
         return changes;
     }
 
-    internal static decimal MonthlyAmount(Goal goal, int months)
+    internal static decimal MonthlyAmount(
+        Goal goal,
+        int months)
     {
         var remaining = Math.Max(goal.TargetAmount - goal.CurrentAmount, 0m);
 
@@ -100,7 +105,11 @@ internal sealed class GoalEstimationRecalculator(
 
     private static int MonthIndex(DateTimeOffset local) => local.Year * MonthsPerYear + local.Month - 1;
 
-    private static DateTimeOffset PlannedFor(int month, DateTimeOffset template, TimeZoneInfo zone, DateTimeOffset? lastDeadline)
+    private static DateTimeOffset PlannedFor(
+        int month,
+        DateTimeOffset template,
+        TimeZoneInfo zone,
+        DateTimeOffset? lastDeadline)
     {
         var year = month / MonthsPerYear;
         var monthNumber = month % MonthsPerYear + 1;

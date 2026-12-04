@@ -5,21 +5,22 @@ import { EMPTY, catchError, finalize } from 'rxjs';
 import { MoveButtonsComponent } from '../../../../shared/components/move-buttons/move-buttons.component';
 import { PanelStateComponent } from '../../../../shared/components/panel-state/panel-state.component';
 import { DialogService } from '../../../../shared/components/dialogs/services/dialog.service';
-import { SortOption, SortToolbarComponent } from '../../../../shared/components/sort-toolbar/sort-toolbar.component';
+import { SortToolbarComponent } from '../../../../shared/components/sort-toolbar/sort-toolbar.component';
+import { SortOption } from '../../../../shared/components/sort-toolbar/sort-option';
 import { PopupMessageService } from '../../../../shared/services/popup-message.service';
 import { SectionLoadingService } from '../../../../shared/services/section-loading.service';
 import { SharedModule } from '../../../../shared/shared.module';
-import { Debt } from '../../models/debt.model';
+import { Debt } from '../../models/debt';
 import { DebtForm } from '../../models/debt-form';
 import { CreateDebtRequest } from '../../models/debt-request-create';
 import { UpdateDebtRequest } from '../../models/debt-request-update';
 import { DashboardStore } from '../../services/dashboard-store.service';
 import { DebtService } from '../../services/debt.service';
 import { createReorderMode } from '../reorder/reorder-mode';
-import { DebtDialogComponent, DebtDialogData } from '../debt-dialog/debt-dialog.component';
-
-type DebtSort = 'custom' | 'amount-desc' | 'amount-asc' | 'name';
-type DebtStatus = 'overdue' | 'soon' | 'ok' | 'paid';
+import { DebtDialogComponent } from '../debt-dialog/debt-dialog.component';
+import { DebtDialogData } from '../debt-dialog/debt-dialog-data';
+import { DebtSort } from './debt-sort';
+import { DebtStatus } from './debt-status';
 
 const STATUS_VIEW: Record<DebtStatus, { label: string; icon: string; badge: string }> = {
   overdue: { label: 'Overdue', icon: 'fa-circle-exclamation', badge: 'badge-danger' },

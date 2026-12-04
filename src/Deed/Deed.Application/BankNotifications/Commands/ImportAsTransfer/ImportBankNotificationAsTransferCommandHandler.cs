@@ -21,7 +21,9 @@ internal sealed class ImportBankNotificationAsTransferCommandHandler(
     IUnitOfWork unitOfWork)
     : ICommandHandler<ImportBankNotificationAsTransferCommand, int>
 {
-    public async Task<Result<int>> Handle(ImportBankNotificationAsTransferCommand command, CancellationToken cancellationToken)
+    public async Task<Result<int>> Handle(
+        ImportBankNotificationAsTransferCommand command,
+        CancellationToken cancellationToken)
     {
         var notification = await notificationRepository
             .GetAsync(new BankNotificationsByUserSpecification(user.Id, ids: [command.Id], tracking: true), cancellationToken)

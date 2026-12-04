@@ -15,7 +15,9 @@ internal sealed class ConnectPrivatCommandHandler(
     private const string DefaultLabel = "Business";
     private const int HistoryDays = 30;
 
-    public async Task<Result> Handle(ConnectPrivatCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        ConnectPrivatCommand command,
+        CancellationToken cancellationToken)
     {
         var iban = BankConnectionExtensions.NormalizeIban(command.Iban);
         var token = command.Token.Trim();

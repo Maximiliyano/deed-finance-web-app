@@ -1,14 +1,10 @@
-import { DeletedKind } from '../models/deleted-item';
+import { DeletedKind } from '../models/deleted-kind';
+import { KindMeta } from './kind-meta';
+import { TimeLeft } from './time-left';
 
 const MS_PER_DAY = 86_400_000;
 const DAYS_PER_MONTH = 30;
 const WARNING_DAYS = 7;
-
-export interface KindMeta {
-  label: string;
-  plural: string;
-  icon: string;
-}
 
 export const KIND_META: Record<DeletedKind, KindMeta> = {
   Capital: { label: 'Capital', plural: 'Capitals', icon: 'fa-wallet' },
@@ -40,11 +36,6 @@ export const deletedAgo = (iso: string, now: number = Date.now()): string => {
 
   return months === 1 ? '1 month ago' : `${months} months ago`;
 };
-
-export interface TimeLeft {
-  text: string;
-  urgent: boolean;
-}
 
 export const timeLeft = (iso: string, now: number = Date.now()): TimeLeft => {
   const time = new Date(iso).getTime();

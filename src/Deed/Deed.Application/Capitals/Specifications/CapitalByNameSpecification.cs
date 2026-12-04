@@ -3,7 +3,10 @@ using Deed.Domain.Entities;
 
 namespace Deed.Application.Capitals.Specifications;
 
-internal sealed class CapitalByNameSpecification(string name, string? createdBy = null, int? excludeId = null)
+internal sealed class CapitalByNameSpecification(
+    string name,
+    string? createdBy = null,
+    int? excludeId = null)
     : BaseSpecification<Capital>(
         c => c.Name == name
           && (createdBy == null || c.CreatedBy == createdBy)

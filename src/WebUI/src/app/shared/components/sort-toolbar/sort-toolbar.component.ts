@@ -1,12 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-
-export interface SortOption<TKey extends string = string> {
-  key: TKey;
-  title: string;
-  icon: string;
-}
-
-export type AmountSort = 'custom' | 'default' | 'amount-desc' | 'amount-asc' | 'name';
+import { AmountSort } from './amount-sort';
+import { SortOption } from './sort-option';
 
 export const NAMED_AMOUNT_SORT_OPTIONS: SortOption[] = [
   { key: 'custom', title: 'Custom order', icon: 'fa-grip-vertical' },

@@ -11,10 +11,11 @@ namespace Deed.Application.Tags.Commands.Create;
 internal sealed class CreateExpenseTagCommandHandler(
     IExpenseRepository expenseRepository,
     IUnitOfWork unitOfWork,
-    IUser user
-    ) : ICommandHandler<CreateExpenseTagCommand, int>
+    IUser user) : ICommandHandler<CreateExpenseTagCommand, int>
 {
-    public async Task<Result<int>> Handle(CreateExpenseTagCommand command, CancellationToken cancellationToken)
+    public async Task<Result<int>> Handle(
+        CreateExpenseTagCommand command,
+        CancellationToken cancellationToken)
     {
         var expense = await expenseRepository.GetAsync(new ExpenseByIdSpecification(command.ExpenseId, user.Id, enableTracking: true), cancellationToken);
 

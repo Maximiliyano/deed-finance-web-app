@@ -18,7 +18,11 @@ internal sealed class UserDirectoryRepository(IDeedDbContext context) : IUserDir
     private const int BankConnectionsKind = 7;
     private const int DevicesKind = 8;
 
-    public async Task<UserDirectoryPage> GetPageAsync(string? search, int skip, int take, CancellationToken cancellationToken = default)
+    public async Task<UserDirectoryPage> GetPageAsync(
+        string? search,
+        int skip,
+        int take,
+        CancellationToken cancellationToken = default)
     {
         var term = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
 
@@ -68,7 +72,9 @@ internal sealed class UserDirectoryRepository(IDeedDbContext context) : IUserDir
         return [.. rows.Select(r => new UserDirectoryEntry(r.UserId, r.Email))];
     }
 
-    public async Task<bool> ExistsAsync(string userId, CancellationToken cancellationToken = default)
+    public async Task<bool> ExistsAsync(
+        string userId,
+        CancellationToken cancellationToken = default)
         => userId != SystemUser.Name
             && (await context.Capitals.AnyAsync(c => c.CreatedBy == userId, cancellationToken)
                 || await context.UserSettings.AnyAsync(s => s.CreatedBy == userId, cancellationToken));
@@ -118,16 +124,12 @@ internal sealed class UserDirectoryRepository(IDeedDbContext context) : IUserDir
                 });
     }
 
-    private static IQueryable<CountRow> OwnedBy<TEntity>(DbSet<TEntity> set, string[] userIds, int kind)
+    private static IQueryable<CountRow> OwnedBy<TEntity>(
+        DbSet<TEntity> set,
+        string[] userIds,
+        int kind)
         where TEntity : Entity, IAuditableEntity
         => set
             .Where(e => userIds.Contains(e.CreatedBy))
             .Select(e => new CountRow { UserId = e.CreatedBy, Kind = kind });
-
-    private sealed class CountRow
-    {
-        public string UserId { get; init; } = string.Empty;
-
-        public int Kind { get; init; }
-    }
 }

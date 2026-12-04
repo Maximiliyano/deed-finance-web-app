@@ -6,7 +6,9 @@ namespace Deed.Application.UtilityBills.Specifications;
 
 internal sealed class ActiveUtilityBillsWithPaymentsSpecification : BaseSpecification<UtilityBill>
 {
-    public ActiveUtilityBillsWithPaymentsSpecification(string createdBy, DateTimeOffset now)
+    public ActiveUtilityBillsWithPaymentsSpecification(
+        string createdBy,
+        DateTimeOffset now)
         : base(b => b.CreatedBy == createdBy && b.IsActive)
     {
         var utc = now.UtcDateTime;

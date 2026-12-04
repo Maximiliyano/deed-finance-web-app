@@ -5,5 +5,4 @@ public sealed record ExchangeResponse(
     string NationalCurrency,
     decimal Buy,
     decimal Sale,
-    DateTimeOffset? UpdatedAt
-);
+    DateTimeOffset? UpdatedAt);

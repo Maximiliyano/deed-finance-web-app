@@ -24,7 +24,10 @@ public sealed class DailyMaintenanceJob(
         Log.Information("Job finished: {Name}", nameof(DailyMaintenanceJob));
     }
 
-    private static async Task RunAsync(string step, Func<CancellationToken, Task<int>> action, CancellationToken cancellationToken)
+    private static async Task RunAsync(
+        string step,
+        Func<CancellationToken, Task<int>> action,
+        CancellationToken cancellationToken)
     {
         try
         {

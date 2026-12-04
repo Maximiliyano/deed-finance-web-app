@@ -168,7 +168,9 @@ public sealed class CapitalOwnershipScopingTests
     private void AssertScopedToTestUser(int capitalId) =>
         AssertScopedToTestUser(capitalId, _capitalSpecs.Should().ContainSingle().Subject);
 
-    private static void AssertScopedToTestUser(int capitalId, ISpecification<Capital> specification)
+    private static void AssertScopedToTestUser(
+        int capitalId,
+        ISpecification<Capital> specification)
     {
         var matches = specification.Criteria!.Compile();
 
@@ -176,6 +178,8 @@ public sealed class CapitalOwnershipScopingTests
         matches(NewCapital(capitalId, "other-user")).Should().BeFalse();
     }
 
-    private static Capital NewCapital(int id, string createdBy) =>
+    private static Capital NewCapital(
+        int id,
+        string createdBy) =>
         new(id) { Name = "Wallet", Balance = 100m, Currency = CurrencyType.USD, CreatedBy = createdBy };
 }

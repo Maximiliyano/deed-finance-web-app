@@ -12,7 +12,12 @@
       </p>
     }
     <div class="form-group">
-      <label for="amount" class="form-label">Amount</label>
+      <div class="label-with-action">
+        <label for="amount" class="form-label">Amount</label>
+        @if (!detailsOnly) {
+          <app-calculator-button [control]="form.controls['amount']" [currency]="selectedCurrency()" />
+        }
+      </div>
       <input id="amount" appNumeric="calc" class="input" formControlName="amount" placeholder="0.00" />
     </div>
 

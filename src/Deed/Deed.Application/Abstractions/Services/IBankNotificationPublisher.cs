@@ -4,5 +4,8 @@ namespace Deed.Application.Abstractions.Services;
 
 public interface IBankNotificationPublisher
 {
-    Task PublishAsync(string userId, IReadOnlyList<BankNotificationResponse> notifications, CancellationToken cancellationToken);
+    Task PublishAsync(
+        string userId,
+        IReadOnlyList<BankNotificationResponse> notifications,
+        CancellationToken cancellationToken);
 }

@@ -94,17 +94,12 @@ internal sealed class DeletedItemRepository(IDeedDbContext context) : IDeletedIt
         return new CapitalReferences(expenses, incomes, transfers, bills, [], [], []);
     }
 
-    private IQueryable<TEntity> Deleted<TEntity>(string createdBy, DateTimeOffset deletedSince)
+    private IQueryable<TEntity> Deleted<TEntity>(
+        string createdBy,
+        DateTimeOffset deletedSince)
         where TEntity : Entity, IAuditableEntity, ISoftDeletableEntity
         => context.Set<TEntity>()
             .IgnoreQueryFilters()
             .AsNoTracking()
             .Where(e => e.CreatedBy == createdBy && e.IsDeleted && e.DeletedAt >= deletedSince);
-}
-
-internal static class DeletedQueryExtensions
-{
-    public static IQueryable<TEntity> Newest<TEntity>(this IQueryable<TEntity> query, int limit)
-        where TEntity : class, ISoftDeletableEntity
-        => query.OrderByDescending(e => e.DeletedAt).Take(limit);
 }

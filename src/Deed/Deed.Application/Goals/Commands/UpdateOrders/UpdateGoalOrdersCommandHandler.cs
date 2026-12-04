@@ -11,7 +11,9 @@ internal sealed class UpdateGoalOrdersCommandHandler(
     IUser user)
     : ICommandHandler<UpdateGoalOrdersCommand>
 {
-    public async Task<Result> Handle(UpdateGoalOrdersCommand request, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        UpdateGoalOrdersCommand request,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNullOrEmpty(user.Id);
 

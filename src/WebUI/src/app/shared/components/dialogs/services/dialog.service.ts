@@ -1,4 +1,13 @@
-import { ApplicationRef, ComponentRef, createComponent, EnvironmentInjector, Injectable, Injector, Type, inject } from '@angular/core';
+import {
+  ApplicationRef,
+  ComponentRef,
+  createComponent,
+  EnvironmentInjector,
+  Injectable,
+  Injector,
+  Type,
+  inject
+} from '@angular/core';
 import { DialogConfig } from '../models/dialog-config';
 import { DialogRef } from '../models/dialog-ref';
 import { DIALOG_DATA } from '../models/dialog-consts';
@@ -16,10 +25,7 @@ export class DialogService {
 
   private openDialogs: ComponentRef<DialogComponent>[] = [];
 
-  open<T, R = any>(
-    component: Type<T>,
-    config?: DialogConfig<any>
-  ): DialogRef<R> {
+  open<T, R = any>(component: Type<T>, config?: DialogConfig<any>): DialogRef<R> {
     const dialogRef = new DialogRef<R>();
 
     const childInjector = Injector.create({
@@ -41,7 +47,7 @@ export class DialogService {
 
     this.appRef.attachView(containerRef.hostView);
     document.body.appendChild(containerRef.location.nativeElement);
-    
+
     this.openDialogs.push(containerRef);
     this.scrollLock.lock();
 
@@ -59,7 +65,7 @@ export class DialogService {
     this.scrollLock.unlock();
 
     this.openDialogs = this.openDialogs.filter(x => x !== ref);
-    this.openDialogs.forEach((d, i) => d.instance.index = i);
+    this.openDialogs.forEach((d, i) => (d.instance.index = i));
 
     const destroy = () => {
       this.appRef.detachView(ref.hostView);

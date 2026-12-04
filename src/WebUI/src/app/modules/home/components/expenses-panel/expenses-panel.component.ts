@@ -7,9 +7,9 @@ import { DialogService } from '../../../../shared/components/dialogs/services/di
 import { PanelStateComponent } from '../../../../shared/components/panel-state/panel-state.component';
 import {
   AMOUNT_SORT_OPTIONS,
-  AmountSort,
   SortToolbarComponent
 } from '../../../../shared/components/sort-toolbar/sort-toolbar.component';
+import { AmountSort } from '../../../../shared/components/sort-toolbar/amount-sort';
 import { PopupMessageService } from '../../../../shared/services/popup-message.service';
 import { SectionLoadingService } from '../../../../shared/services/section-loading.service';
 import { SharedModule } from '../../../../shared/shared.module';
@@ -18,12 +18,14 @@ import { CategoryResponse } from '../../../category/models/category-model';
 import { CategoryService } from '../../../category/services/category.service';
 import { ExpenseCategoryResponse } from '../../../expense/models/expense-category-response';
 import { ExpenseService } from '../../../expense/services/expense.service';
-import { PeriodFilter } from '../../models/period-state';
+import { PeriodFilter } from '../../models/period-filter';
 import { DashboardStore } from '../../services/dashboard-store.service';
 import { PeriodBarComponent } from '../period-bar/period-bar.component';
 import { CapitalFilterComponent } from '../capital-filter/capital-filter.component';
 import { CategoryBreakdownComponent } from '../category-breakdown/category-breakdown.component';
-import { BreakdownGroup, BreakdownItem, ReorderEvent } from '../category-breakdown/category-breakdown.model';
+import { BreakdownGroup } from '../category-breakdown/breakdown-group';
+import { BreakdownItem } from '../category-breakdown/breakdown-item';
+import { ReorderEvent } from '../category-breakdown/reorder-event';
 import { BreakdownSearch, searchGroups, sortGroups } from '../category-breakdown/breakdown-search';
 import { injectReorderMode } from '../category-breakdown/reorder-mode';
 import { QuickAddService } from '../../services/quick-add.service';

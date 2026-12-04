@@ -11,7 +11,9 @@ namespace Deed.Application.Incomes.Commands.Update;
 
 internal sealed class UpdateIncomeCommandValidator : AbstractValidator<UpdateIncomeCommand>
 {
-    public UpdateIncomeCommandValidator(ICategoryRepository categoryRepository, IDateTimeProvider provider)
+    public UpdateIncomeCommandValidator(
+        ICategoryRepository categoryRepository,
+        IDateTimeProvider provider)
     {
         RuleFor(e => e.Amount)
             .GreaterThanOrEqualTo(ValidationConstants.ZeroValue)

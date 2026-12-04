@@ -1,4 +1,17 @@
-import { ChangeDetectionStrategy, Component, ElementRef, ViewContainerRef, Type, Injector, AfterViewInit, OnDestroy, NgZone, ViewChild, Input, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  ViewContainerRef,
+  Type,
+  Injector,
+  AfterViewInit,
+  OnDestroy,
+  NgZone,
+  ViewChild,
+  Input,
+  inject
+} from '@angular/core';
 import { DialogRef } from './models/dialog-ref';
 import { DialogDraftService } from './services/dialog-draft.service';
 
@@ -8,11 +21,11 @@ const SHEET_QUERY = '(max-width: 575px)';
 const NO_DRAG_SELECTOR = 'input, textarea, select, [cdkDrag], [cdkDragHandle]';
 
 @Component({
-    selector: 'app-dialog',
-    templateUrl: './dialog.component.html',
-    styleUrl: './dialog.component.scss',
-    standalone: true,
-    changeDetection: ChangeDetectionStrategy.OnPush
+  selector: 'app-dialog',
+  templateUrl: './dialog.component.html',
+  styleUrl: './dialog.component.scss',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DialogComponent implements AfterViewInit, OnDestroy {
   private readonly zone = inject(NgZone);
@@ -69,10 +82,11 @@ export class DialogComponent implements AfterViewInit, OnDestroy {
   private readonly onTouchStart = (event: TouchEvent): void => {
     const target = event.target as HTMLElement;
 
-    this.tracking = !this.closing
-      && window.matchMedia(SHEET_QUERY).matches
-      && this.modal.nativeElement.scrollTop <= 0
-      && !target.closest(NO_DRAG_SELECTOR);
+    this.tracking =
+      !this.closing &&
+      window.matchMedia(SHEET_QUERY).matches &&
+      this.modal.nativeElement.scrollTop <= 0 &&
+      !target.closest(NO_DRAG_SELECTOR);
 
     this.dragging = false;
     this.offset = 0;

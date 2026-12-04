@@ -14,7 +14,9 @@ internal sealed class CreateCapitalCommandHandler(
     IUnitOfWork unitOfWork)
     : ICommandHandler<CreateCapitalCommand, int>
 {
-    public async Task<Result<int>> Handle(CreateCapitalCommand command, CancellationToken cancellationToken)
+    public async Task<Result<int>> Handle(
+        CreateCapitalCommand command,
+        CancellationToken cancellationToken)
     {
         if (!user.IsAuthenticated)
         {

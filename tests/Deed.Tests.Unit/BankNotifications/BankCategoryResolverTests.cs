@@ -58,7 +58,9 @@ public sealed class BankCategoryResolverTests
     [InlineData(8398, 11)]
     [InlineData(6513, 3)]
     [InlineData(5712, 3)]
-    public void Resolve_OutgoingMcc_ReturnsTheMatchingSeededCategory(int mcc, int expectedId)
+    public void Resolve_OutgoingMcc_ReturnsTheMatchingSeededCategory(
+        int mcc,
+        int expectedId)
     {
         // Arrange
         // Act
@@ -118,7 +120,9 @@ public sealed class BankCategoryResolverTests
     [InlineData("Квіти", 10)]
     [InlineData("Благодійний внесок", 11)]
     [InlineData("Повернись живим", 11)]
-    public void Resolve_OutgoingCounterpartyKeyword_ReturnsTheMatchingSeededCategory(string counterparty, int expectedId)
+    public void Resolve_OutgoingCounterpartyKeyword_ReturnsTheMatchingSeededCategory(
+        string counterparty,
+        int expectedId)
     {
         // Arrange
         // Act
@@ -173,7 +177,10 @@ public sealed class BankCategoryResolverTests
     [InlineData("Bank", "Cashback 2%", 14)]
     [InlineData("Марія", "Подарунок на день народження", 13)]
     [InlineData("OLX", null, 15)]
-    public void Resolve_IncomingKeyword_ReturnsTheIncomeCategory(string counterparty, string? purpose, int expectedId)
+    public void Resolve_IncomingKeyword_ReturnsTheIncomeCategory(
+        string counterparty,
+        string? purpose,
+        int expectedId)
     {
         // Arrange
         // Act
@@ -245,7 +252,9 @@ public sealed class BankCategoryResolverTests
     [InlineData("Одяг", 5651)]
     [InlineData("Подорожі", 7011)]
     [InlineData("GROCERIES", 5411)]
-    public void Resolve_UkrainianOrDifferentlyCasedNames_AreMatched(string name, int mcc)
+    public void Resolve_UkrainianOrDifferentlyCasedNames_AreMatched(
+        string name,
+        int mcc)
     {
         // Arrange
         var categories = new[] { Expense(77, name) };
@@ -353,7 +362,9 @@ public sealed class BankCategoryResolverTests
     [InlineData("McDonald's", " mcdonald s ")]
     [InlineData("", "")]
     [InlineData(null, "")]
-    public void Normalize_LowercasesAndCollapsesSeparators(string? text, string expected)
+    public void Normalize_LowercasesAndCollapsesSeparators(
+        string? text,
+        string expected)
     {
         // Arrange
         // Act
@@ -366,7 +377,10 @@ public sealed class BankCategoryResolverTests
     [Theory]
     [InlineData(BankTransactionDirection.Outgoing, 16, "Other")]
     [InlineData(BankTransactionDirection.Incoming, 17, "Other income")]
-    public void ResolveFallback_PicksTheOtherCategoryOfTheMatchingType(BankTransactionDirection direction, int expectedId, string expectedName)
+    public void ResolveFallback_PicksTheOtherCategoryOfTheMatchingType(
+        BankTransactionDirection direction,
+        int expectedId,
+        string expectedName)
     {
         // Arrange
         IReadOnlyList<CategoryResponse> categories = [.. Seed, Expense(16, "Other"), Income(17, "Other income")];
@@ -431,9 +445,13 @@ public sealed class BankCategoryResolverTests
         result.Should().BeNull("the fallback is a separate, lower-priority step so a connection default can win");
     }
 
-    private static CategoryResponse Expense(int id, string name)
+    private static CategoryResponse Expense(
+        int id,
+        string name)
         => new(id, name, CategoryType.Expenses, 0m, false, null, null);
 
-    private static CategoryResponse Income(int id, string name)
+    private static CategoryResponse Income(
+        int id,
+        string name)
         => new(id, name, CategoryType.Incomes, 0m, false, null, null);
 }

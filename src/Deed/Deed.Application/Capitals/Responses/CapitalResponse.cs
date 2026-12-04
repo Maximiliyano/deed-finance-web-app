@@ -13,5 +13,4 @@ public sealed record CapitalResponse(
     decimal TotalTransferIn,
     decimal TotalTransferOut,
     DateTimeOffset CreatedAt,
-    string? CreatedBy
-);
+    string? CreatedBy);

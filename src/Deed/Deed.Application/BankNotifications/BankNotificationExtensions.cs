@@ -1,3 +1,4 @@
+using Deed.Application.BankNotifications.Ai;
 using Deed.Application.BankNotifications.Import;
 using Deed.Application.BankNotifications.Responses;
 using Deed.Domain.Entities;
@@ -7,7 +8,10 @@ namespace Deed.Application.BankNotifications;
 
 internal static class BankNotificationExtensions
 {
-    internal static BankNotificationResponse ToResponse(this BankNotification notification, BankCategorySuggestion? suggestion = null)
+    internal static BankNotificationResponse ToResponse(
+        this BankNotification notification,
+        BankCategorySuggestion? suggestion = null,
+        bool suggestedByAi = false)
         => new(
             notification.Id,
             notification.Kind.ToString(),
@@ -25,7 +29,8 @@ internal static class BankNotificationExtensions
             notification.Mcc,
             notification.BalanceAfter,
             suggestion?.Id,
-            suggestion?.Name);
+            suggestion?.Name,
+            suggestedByAi);
 
     internal static IReadOnlyList<BankNotificationResponse> ToResponses(this IEnumerable<BankNotification> notifications)
         => [.. notifications.Select(n => n.ToResponse())];
@@ -33,17 +38,28 @@ internal static class BankNotificationExtensions
     internal static async Task<IReadOnlyList<BankNotificationResponse>> ToResponsesAsync(
         this IEnumerable<BankNotification> notifications,
         IBankCategorySuggester suggester,
+        IAiCategorySuggestion? ai,
         CancellationToken cancellationToken)
     {
         var responses = new List<BankNotificationResponse>();
 
         foreach (var notification in notifications)
         {
-            var suggestion = notification.ImportStatus == BankImportStatus.Pending
-                ? await suggester.SuggestAsync(notification, cancellationToken).ConfigureAwait(false)
-                : null;
+            BankCategorySuggestion? suggestion = null;
+            var byAi = false;
 
-            responses.Add(notification.ToResponse(suggestion));
+            if (notification.ImportStatus == BankImportStatus.Pending)
+            {
+                suggestion = await suggester.SuggestAsync(notification, cancellationToken).ConfigureAwait(false);
+
+                if (suggestion is null && ai is not null)
+                {
+                    suggestion = await ai.SuggestAsync(notification, cancellationToken).ConfigureAwait(false);
+                    byAi = suggestion is not null;
+                }
+            }
+
+            responses.Add(notification.ToResponse(suggestion, byAi));
         }
 
         return responses;

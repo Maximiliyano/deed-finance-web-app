@@ -19,7 +19,9 @@ internal sealed class CreateDebtCommandHandler(
     IUnitOfWork unitOfWork)
     : ICommandHandler<CreateDebtCommand, int>
 {
-    public async Task<Result<int>> Handle(CreateDebtCommand command, CancellationToken cancellationToken)
+    public async Task<Result<int>> Handle(
+        CreateDebtCommand command,
+        CancellationToken cancellationToken)
     {
         if (!user.IsAuthenticated)
         {

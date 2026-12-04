@@ -181,7 +181,11 @@ public sealed class ImportBankNotificationAsTransferCommandHandlerTests
         result.Errors.Should().Contain(DomainErrors.Bank.NotConnected);
     }
 
-    private static BankNotification Row(int id, BankTransactionDirection direction, string counterparty, BankImportStatus status = BankImportStatus.Pending)
+    private static BankNotification Row(
+        int id,
+        BankTransactionDirection direction,
+        string counterparty,
+        BankImportStatus status = BankImportStatus.Pending)
         => new(id)
         {
             Kind = BankNotificationKind.Transaction,

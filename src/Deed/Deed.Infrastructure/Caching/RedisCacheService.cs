@@ -15,7 +15,9 @@ internal sealed class RedisCacheService(
         PropertyNameCaseInsensitive = true
     };
 
-    public async Task<T?> GetAsync<T>(string key, CancellationToken ct = default)
+    public async Task<T?> GetAsync<T>(
+        string key,
+        CancellationToken ct = default)
     {
         try
         {
@@ -32,7 +34,11 @@ internal sealed class RedisCacheService(
         }
     }
 
-    public async Task SetAsync<T>(string key, T value, TimeSpan expiration, CancellationToken ct = default)
+    public async Task SetAsync<T>(
+        string key,
+        T value,
+        TimeSpan expiration,
+        CancellationToken ct = default)
     {
         try
         {
@@ -48,7 +54,9 @@ internal sealed class RedisCacheService(
         }
     }
 
-    public async Task RemoveAsync(string key, CancellationToken ct = default)
+    public async Task RemoveAsync(
+        string key,
+        CancellationToken ct = default)
     {
         try
         {

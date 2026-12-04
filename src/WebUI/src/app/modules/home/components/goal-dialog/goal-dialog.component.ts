@@ -4,14 +4,9 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { DialogRef } from '../../../../shared/components/dialogs/models/dialog-ref';
 import { NumericInputDirective } from '../../../../shared/directives/numeric-input.directive';
 import { DIALOG_DATA } from '../../../../shared/components/dialogs/models/dialog-consts';
-import { Goal } from '../../models/goal.model';
 import { GoalDialogForm } from '../../models/goal-dialog-form';
 import { CURRENCIES } from '../../../../core/types/currency-type';
-
-export interface GoalDialogData {
-  goal?: Goal;
-  onDelete?: () => void;
-}
+import { GoalDialogData } from './goal-dialog-data';
 
 @Component({
   selector: 'app-goal-dialog',

@@ -4,10 +4,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder } from '@angular/forms';
 import { DialogRef } from '../../../../shared/components/dialogs/models/dialog-ref';
 import { SharedModule } from '../../../../shared/shared.module';
-import { BankHistoryImportResponse } from '../../models/bank.model';
+import { BankHistoryImportResponse } from '../../models/bank-history-import-response';
 import { BankConnectionService } from '../../services/bank-connection.service';
-
-type Preset = '30d' | '3m' | '6m' | '1y' | '3y' | 'all' | 'custom';
+import { Preset } from './preset';
 
 const MAX_YEARS = 10;
 

@@ -12,7 +12,9 @@ public abstract class IntegrationTest
     private readonly DeedApiFactory _factory;
     private readonly string _endpointPath;
 
-    protected IntegrationTest(DeedApiFactory factory, string endpointPath)
+    protected IntegrationTest(
+        DeedApiFactory factory,
+        string endpointPath)
     {
         _factory = factory;
 
@@ -23,7 +25,11 @@ public abstract class IntegrationTest
 
     protected static string NewUserId(string prefix) => $"{prefix}-{Guid.NewGuid().ToString("N")[..10]}";
 
-    protected HttpClient ClientFor(string userId, string? email = null, bool admin = false, string? actingAs = null)
+    protected HttpClient ClientFor(
+        string userId,
+        string? email = null,
+        bool admin = false,
+        string? actingAs = null)
     {
         HttpClient client = _factory.CreateClient();
 
@@ -49,7 +55,9 @@ public abstract class IntegrationTest
 
     protected IServiceScope CreateDbScope() => _factory.Services.CreateScope();
 
-    protected async Task<TResponse> ExecutePostAsync<TRequest, TResponse>(TRequest request, string? path = "")
+    protected async Task<TResponse> ExecutePostAsync<TRequest, TResponse>(
+        TRequest request,
+        string? path = "")
         where TRequest : class
     {
         HttpResponseMessage httpResponseMessage = await Client.PostAsJsonAsync($"{_endpointPath}/{path}", request);

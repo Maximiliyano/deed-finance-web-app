@@ -2,18 +2,16 @@ import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, Observable, map, switchMap, tap } from 'rxjs';
 import { SKIP_ERROR_TOAST } from '../../../core/interceptors/error.interceptor';
-import {
-  BankCapitalGeneration,
-  BankConnection,
-  BankProvider,
-  BankHistoryImportRequest,
-  BankHistoryImportResponse,
-  ConnectMonobankRequest,
-  ConnectPrivatRequest,
-  MonobankAccount,
-  PrivatAccount,
-  UpdateBankConnectionRequest
-} from '../models/bank.model';
+import { BankCapitalGeneration } from '../models/bank-capital-generation';
+import { BankConnection } from '../models/bank-connection';
+import { BankProvider } from '../models/bank-provider';
+import { BankHistoryImportRequest } from '../models/bank-history-import-request';
+import { BankHistoryImportResponse } from '../models/bank-history-import-response';
+import { ConnectMonobankRequest } from '../models/connect-monobank-request';
+import { ConnectPrivatRequest } from '../models/connect-privat-request';
+import { MonobankAccount } from '../models/monobank-account';
+import { PrivatAccount } from '../models/privat-account';
+import { UpdateBankConnectionRequest } from '../models/update-bank-connection-request';
 
 @Injectable({ providedIn: 'root' })
 export class BankConnectionService {

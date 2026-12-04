@@ -19,7 +19,9 @@ internal sealed class UpdateBankConnectionCommandHandler(
     IUnitOfWork unitOfWork)
     : ICommandHandler<UpdateBankConnectionCommand>
 {
-    public async Task<Result> Handle(UpdateBankConnectionCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        UpdateBankConnectionCommand command,
+        CancellationToken cancellationToken)
     {
         var connection = await repository
             .GetAsync(new BankConnectionByIdSpecification(command.Id, user.Id, tracking: true), cancellationToken)
@@ -89,7 +91,10 @@ internal sealed class UpdateBankConnectionCommandHandler(
         return Result.Success();
     }
 
-    private async Task<Result> CheckCategoryAsync(int? id, CategoryType expected, CancellationToken cancellationToken)
+    private async Task<Result> CheckCategoryAsync(
+        int? id,
+        CategoryType expected,
+        CancellationToken cancellationToken)
     {
         if (id is not { } categoryId)
         {
@@ -108,7 +113,9 @@ internal sealed class UpdateBankConnectionCommandHandler(
         return category.Type == expected ? Result.Success() : Result.Failure(DomainErrors.Bank.CategoryTypeMismatch);
     }
 
-    private static bool HasNoChanges(UpdateBankConnectionCommand command, BankConnection connection)
+    private static bool HasNoChanges(
+        UpdateBankConnectionCommand command,
+        BankConnection connection)
         => (BankConnectionExtensions.NormalizeLabel(command.Label) ?? connection.Label) == connection.Label
             && command.CapitalId == connection.CapitalId
             && (command.CapitalId is not null && command.AutoImport) == connection.AutoImport

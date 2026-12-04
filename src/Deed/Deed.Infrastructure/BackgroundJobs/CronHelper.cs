@@ -4,10 +4,18 @@ namespace Deed.Infrastructure.BackgroundJobs;
 
 internal static class CronHelper
 {
-    internal static bool HasFiredInWindow(string? cronExpression, DateTimeOffset windowStart, DateTimeOffset windowEnd, TimeZoneInfo? timeZone = null)
+    internal static bool HasFiredInWindow(
+        string? cronExpression,
+        DateTimeOffset windowStart,
+        DateTimeOffset windowEnd,
+        TimeZoneInfo? timeZone = null)
         => GetPeriodStart(cronExpression, windowStart, windowEnd, timeZone) is not null;
 
-    internal static DateTimeOffset? GetPeriodStart(string? cronExpression, DateTimeOffset windowStart, DateTimeOffset windowEnd, TimeZoneInfo? timeZone = null)
+    internal static DateTimeOffset? GetPeriodStart(
+        string? cronExpression,
+        DateTimeOffset windowStart,
+        DateTimeOffset windowEnd,
+        TimeZoneInfo? timeZone = null)
     {
         if (string.IsNullOrWhiteSpace(cronExpression))
         {

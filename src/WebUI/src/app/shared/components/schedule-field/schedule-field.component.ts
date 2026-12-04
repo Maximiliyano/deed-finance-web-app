@@ -5,13 +5,13 @@ import {
   LAST_DAY_OF_MONTH,
   MAX_DAY_OF_MONTH,
   Schedule,
-  ScheduleFrequency,
   WEEKDAYS,
   cronToSchedule,
   describeSchedule,
   isValidTime,
   scheduleToCron
 } from '../../utils/schedule';
+import { ScheduleFrequency } from '../../utils/schedule-frequency';
 
 const pad = (value: number): string => String(value).padStart(2, '0');
 

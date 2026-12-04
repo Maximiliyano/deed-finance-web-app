@@ -11,7 +11,9 @@ internal sealed class UpdateCapitalOrdersCommandHandler(
     IUser user)
     : ICommandHandler<UpdateCapitalOrdersCommand>
 {
-    public async Task<Result> Handle(UpdateCapitalOrdersCommand request, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        UpdateCapitalOrdersCommand request,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNullOrEmpty(user.Id);
 

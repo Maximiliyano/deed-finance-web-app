@@ -6,7 +6,11 @@ namespace Deed.Application.BankNotifications.Specifications;
 
 internal sealed class PendingBankNotificationsByConnectionSpecification : BaseSpecification<BankNotification>
 {
-    public PendingBankNotificationsByConnectionSpecification(string createdBy, int connectionId, DateTimeOffset? createdSince = null, bool tracking = false)
+    public PendingBankNotificationsByConnectionSpecification(
+        string createdBy,
+        int connectionId,
+        DateTimeOffset? createdSince = null,
+        bool tracking = false)
         : base(n =>
             n.CreatedBy == createdBy &&
             n.BankConnectionId == connectionId &&

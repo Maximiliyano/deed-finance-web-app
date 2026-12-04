@@ -7,10 +7,17 @@ internal sealed class CurrencyConverter(IReadOnlyCollection<ExchangeResponse> ra
 {
     private readonly string? _baseCurrency = rates.FirstOrDefault()?.NationalCurrency;
 
-    public decimal Convert(decimal amount, CurrencyType from, CurrencyType to) =>
+    public decimal Convert(
+        decimal amount,
+        CurrencyType from,
+        CurrencyType to) =>
         TryConvert(amount, from, to, out var converted) ? converted : amount;
 
-    public bool TryConvert(decimal amount, CurrencyType from, CurrencyType to, out decimal converted)
+    public bool TryConvert(
+        decimal amount,
+        CurrencyType from,
+        CurrencyType to,
+        out decimal converted)
     {
         converted = amount;
 
@@ -56,6 +63,8 @@ internal sealed class CurrencyConverter(IReadOnlyCollection<ExchangeResponse> ra
         return false;
     }
 
-    private ExchangeResponse? Find(string nationalCurrency, string targetCurrency) =>
+    private ExchangeResponse? Find(
+        string nationalCurrency,
+        string targetCurrency) =>
         rates.FirstOrDefault(r => r.NationalCurrency == nationalCurrency && r.TargetCurrency == targetCurrency);
 }

@@ -15,4 +15,5 @@ internal sealed record UpsertUserSettingsRequest(
     string Theme = nameof(ThemeType.System),
     bool UtilityBillReminderEnabled = false,
     string? UtilityBillReminderCron = null,
-    string? TimeZoneId = null);
+    string? TimeZoneId = null,
+    bool AiCategorySuggestionsEnabled = false);

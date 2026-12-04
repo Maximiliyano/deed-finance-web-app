@@ -16,7 +16,9 @@ internal sealed class DeleteDebtCommandHandler(
     IUser user)
     : ICommandHandler<DeleteDebtCommand>
 {
-    public async Task<Result> Handle(DeleteDebtCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        DeleteDebtCommand command,
+        CancellationToken cancellationToken)
     {
         var debt = await repository
             .GetAsync(new DebtByIdSpecification(command.Id, user.Id), cancellationToken)

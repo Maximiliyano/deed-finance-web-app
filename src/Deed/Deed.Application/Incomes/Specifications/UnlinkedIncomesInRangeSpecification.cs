@@ -5,7 +5,11 @@ namespace Deed.Application.Incomes.Specifications;
 
 internal sealed class UnlinkedIncomesInRangeSpecification : BaseSpecification<Income>
 {
-    public UnlinkedIncomesInRangeSpecification(string createdBy, int capitalId, DateTimeOffset from, DateTimeOffset to)
+    public UnlinkedIncomesInRangeSpecification(
+        string createdBy,
+        int capitalId,
+        DateTimeOffset from,
+        DateTimeOffset to)
         : base(i => i.CreatedBy == createdBy
             && i.CapitalId == capitalId
             && i.BankExternalId == null

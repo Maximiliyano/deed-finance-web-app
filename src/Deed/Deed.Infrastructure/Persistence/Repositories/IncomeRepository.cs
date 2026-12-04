@@ -8,7 +8,9 @@ namespace Deed.Infrastructure.Persistence.Repositories;
 internal sealed class IncomeRepository(IDeedDbContext context)
     : GeneralRepository<Income>(context), IIncomeRepository
 {
-    public async Task<IReadOnlySet<string>> GetBankExternalIdsAsync(int capitalId, CancellationToken cancellationToken = default) =>
+    public async Task<IReadOnlySet<string>> GetBankExternalIdsAsync(
+        int capitalId,
+        CancellationToken cancellationToken = default) =>
         (await DbSet
             .IgnoreQueryFilters()
             .Where(i => i.CapitalId == capitalId && i.BankExternalId != null)
@@ -16,7 +18,12 @@ internal sealed class IncomeRepository(IDeedDbContext context)
             .ToListAsync(cancellationToken))
         .ToHashSet(StringComparer.Ordinal);
 
-    public async Task<IReadOnlyList<CategoryAmount>> GetTotalsByCategoryAsync(string createdBy, IReadOnlyCollection<int>? capitalIds, DateTimeOffset? periodStart, DateTimeOffset? periodEnd, CancellationToken cancellationToken = default) =>
+    public async Task<IReadOnlyList<CategoryAmount>> GetTotalsByCategoryAsync(
+        string createdBy,
+        IReadOnlyCollection<int>? capitalIds,
+        DateTimeOffset? periodStart,
+        DateTimeOffset? periodEnd,
+        CancellationToken cancellationToken = default) =>
         await DbSet
             .AsNoTracking()
             .Where(i => i.CreatedBy == createdBy

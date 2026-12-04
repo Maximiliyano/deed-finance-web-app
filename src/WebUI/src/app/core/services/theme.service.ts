@@ -2,7 +2,7 @@ import { DestroyRef, Injectable, inject } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { UserSettingsService } from '../../modules/home/services/user-settings.service';
 import { AuthService } from '../../modules/auth/services/auth-service';
-import { ThemeSetting } from '../../modules/home/models/user-settings.model';
+import { ThemeSetting } from '../../modules/home/models/theme-setting';
 import { prefersReducedMotion } from '../../shared/utils/motion';
 
 @Injectable({ providedIn: 'root' })

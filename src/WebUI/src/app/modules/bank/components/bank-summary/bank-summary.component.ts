@@ -3,14 +3,12 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, finalize, of, switchMap, tap } from 'rxjs';
 import { PanelStateComponent } from '../../../../shared/components/panel-state/panel-state.component';
 import { SharedModule } from '../../../../shared/shared.module';
-import {
-  BANK_TYPE_LABELS,
-  BankProvider,
-  BankSummaryCurrency,
-  BankSummaryPeriod,
-  BankSummaryType,
-  BankTransactionType
-} from '../../models/bank.model';
+import { BANK_TYPE_LABELS } from '../../models/bank.model';
+import { BankProvider } from '../../models/bank-provider';
+import { BankSummaryCurrency } from '../../models/bank-summary-currency';
+import { BankSummaryPeriod } from '../../models/bank-summary-period';
+import { BankSummaryType } from '../../models/bank-summary-type';
+import { BankTransactionType } from '../../models/bank-transaction-type';
 import { BankTransactionService } from '../../services/bank-transaction.service';
 import { formatMoney } from '../../utils/bank-format';
 import { CollapsibleComponent } from '../collapsible/collapsible.component';

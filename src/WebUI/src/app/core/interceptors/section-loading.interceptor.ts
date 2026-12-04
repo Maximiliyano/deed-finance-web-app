@@ -11,7 +11,5 @@ export const sectionLoadingInterceptor: HttpInterceptorFn = (req, next) => {
 
   sectionLoading.start(key);
 
-  return next(req).pipe(
-    finalize(() => sectionLoading.stop(key))
-  );
+  return next(req).pipe(finalize(() => sectionLoading.stop(key)));
 };

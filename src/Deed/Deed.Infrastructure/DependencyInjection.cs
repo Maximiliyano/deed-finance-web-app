@@ -31,7 +31,9 @@ namespace Deed.Infrastructure;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddInfrastructure(
+        this IServiceCollection services,
+        IConfiguration configuration)
     {
         services.AddDbDependencies();
 
@@ -49,12 +51,14 @@ public static class DependencyInjection
 
         services.AddSingleton<ITokenProtector, DataProtectionTokenProtector>();
 
-        services.AddSingleton<IStatementParser, PdfStatementParser>();
+        services.AddSingleton<IStatementParser, XlsxStatementParser>();
 
         return services;
     }
 
-    private static IServiceCollection AddKeyRingProtection(this IServiceCollection services, IConfiguration configuration)
+    private static IServiceCollection AddKeyRingProtection(
+        this IServiceCollection services,
+        IConfiguration configuration)
     {
         var section = configuration.GetRequiredSection(nameof(DataProtectionSettings));
         var settings = section.Get<DataProtectionSettings>()
@@ -78,7 +82,9 @@ public static class DependencyInjection
         return services;
     }
 
-    private static IServiceCollection AddRedisCaching(this IServiceCollection services, IConfiguration configuration)
+    private static IServiceCollection AddRedisCaching(
+        this IServiceCollection services,
+        IConfiguration configuration)
     {
         string redisConnection = configuration.GetConnectionString("Redis")
             ?? throw new InvalidOperationException("Redis connection string is not configured.");

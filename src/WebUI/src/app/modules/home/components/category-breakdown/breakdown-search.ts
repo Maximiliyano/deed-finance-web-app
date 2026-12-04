@@ -1,8 +1,9 @@
 import { computed, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { debounce, timer } from 'rxjs';
-import { AmountSort } from '../../../../shared/components/sort-toolbar/sort-toolbar.component';
-import { BreakdownGroup, BreakdownItem } from './category-breakdown.model';
+import { AmountSort } from '../../../../shared/components/sort-toolbar/amount-sort';
+import { BreakdownGroup } from './breakdown-group';
+import { BreakdownItem } from './breakdown-item';
 
 const DEBOUNCE_MS = 200;
 

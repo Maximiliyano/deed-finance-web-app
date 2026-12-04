@@ -23,7 +23,10 @@ internal sealed class MonobankWebhookRegistrar(
 
     public TimeSpan FallbackSyncInterval => TimeSpan.FromMinutes(Math.Max(options.Value.FallbackSyncMinutes, 1));
 
-    public async Task<bool> RegisterAsync(BankConnection connection, string token, CancellationToken cancellationToken)
+    public async Task<bool> RegisterAsync(
+        BankConnection connection,
+        string token,
+        CancellationToken cancellationToken)
     {
         if (_baseUri is null)
         {

@@ -1,8 +1,8 @@
 using Deed.Application.Auth;
 using Deed.Application.BankConnections.Specifications;
+using Deed.Application.BankNotifications.Ai;
 using Deed.Application.BankNotifications.Import;
 using Deed.Application.BankNotifications.Queries.GetPage;
-using Deed.Application.BankNotifications.Specifications;
 using Deed.Domain.Entities;
 using Deed.Domain.Enums;
 using Deed.Domain.Repositories;
@@ -18,6 +18,7 @@ public sealed class GetBankTransactionsQueryHandlerTests
     private readonly IBankNotificationRepository _repositoryMock = Substitute.For<IBankNotificationRepository>();
     private readonly IBankConnectionRepository _connectionsMock = Substitute.For<IBankConnectionRepository>();
     private readonly IBankCategorySuggester _suggesterMock = Substitute.For<IBankCategorySuggester>();
+    private readonly IAiCategorySuggestion _aiMock = Substitute.For<IAiCategorySuggestion>();
     private readonly List<ISpecification<BankNotification>> _specifications = [];
 
     private readonly GetBankTransactionsQueryHandler _handler;
@@ -41,7 +42,7 @@ public sealed class GetBankTransactionsQueryHandlerTests
             .GetAllAsync(Arg.Do<ISpecification<BankNotification>>(_specifications.Add), Arg.Any<CancellationToken>())
             .Returns(new List<BankNotification>());
 
-        _handler = new GetBankTransactionsQueryHandler(user, _repositoryMock, _connectionsMock, _suggesterMock);
+        _handler = new GetBankTransactionsQueryHandler(user, _repositoryMock, _connectionsMock, _suggesterMock, _aiMock);
     }
 
     [Fact]
@@ -244,7 +245,12 @@ public sealed class GetBankTransactionsQueryHandlerTests
         await _repositoryMock.Received(1).GetAllAsync(Arg.Any<ISpecification<BankNotification>>(), Arg.Any<CancellationToken>());
     }
 
-    private static BankNotification Notification(int? connectionId, string currency = "UAH", string? counterparty = null, decimal amount = 0, DateTimeOffset? occurredAt = null)
+    private static BankNotification Notification(
+        int? connectionId,
+        string currency = "UAH",
+        string? counterparty = null,
+        decimal amount = 0,
+        DateTimeOffset? occurredAt = null)
         => new()
         {
             ExternalId = "x",

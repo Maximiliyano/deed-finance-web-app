@@ -4,21 +4,27 @@ namespace Deed.Api.Extensions;
 
 internal static class ResultExtensions
 {
-    internal static IResult Process(this Result result, ResultType type = ResultType.Ok)
+    internal static IResult Process(
+        this Result result,
+        ResultType type = ResultType.Ok)
     {
         return result.IsSuccess
             ? ToResult(type)
             : ToProblemDetails(result.Errors);
     }
 
-    internal static IResult Process<TValue>(this Result<TValue> result, ResultType type = ResultType.Ok)
+    internal static IResult Process<TValue>(
+        this Result<TValue> result,
+        ResultType type = ResultType.Ok)
     {
         return result.IsSuccess
             ? ToResult(type, result.Value)
             : ToProblemDetails(result.Errors);
     }
 
-    private static IResult ToResult(ResultType type, object? value = null)
+    private static IResult ToResult(
+        ResultType type,
+        object? value = null)
         => type switch
         {
             ResultType.Ok => Results.Ok(value),

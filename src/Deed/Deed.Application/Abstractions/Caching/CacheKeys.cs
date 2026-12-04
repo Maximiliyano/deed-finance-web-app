@@ -15,7 +15,11 @@ public static class CacheKeys
     public static string ProfilePicture(Uri source) =>
         $"deed:picture:{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(source.AbsoluteUri)))}";
 
-    public static string Category(CategoryType? type, bool? includeDeleted) => $"{Categories}:{type}:{includeDeleted}";
+    public static string AiCategory(string hash) => $"deed:ai-category:{hash}";
+
+    public static string Category(
+        CategoryType? type,
+        bool? includeDeleted) => $"{Categories}:{type}:{includeDeleted}";
 
     public static IEnumerable<string> AllCategoryKeys() =>
         from type in CategoryTypes

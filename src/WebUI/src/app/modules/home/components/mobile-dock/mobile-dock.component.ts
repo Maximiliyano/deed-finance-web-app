@@ -2,13 +2,9 @@ import { ChangeDetectionStrategy, Component, DestroyRef, NgZone, OnInit, inject,
 import { DialogService } from '../../../../shared/components/dialogs/services/dialog.service';
 import { DashboardStore } from '../../services/dashboard-store.service';
 import { QuickAddService } from '../../services/quick-add.service';
-import { QuickAction, QuickActionSheetComponent } from '../quick-action-sheet/quick-action-sheet.component';
-
-interface DockTab {
-  id: string;
-  label: string;
-  icon: string;
-}
+import { QuickActionSheetComponent } from '../quick-action-sheet/quick-action-sheet.component';
+import { QuickAction } from '../quick-action-sheet/quick-action';
+import { DockTab } from './dock-tab';
 
 @Component({
   selector: 'app-mobile-dock',

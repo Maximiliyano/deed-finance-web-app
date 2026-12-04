@@ -1,9 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-
-export interface ItemMove {
-  previousIndex: number;
-  currentIndex: number;
-}
+import { ItemMove } from './item-move';
 
 @Component({
   selector: 'app-move-buttons',

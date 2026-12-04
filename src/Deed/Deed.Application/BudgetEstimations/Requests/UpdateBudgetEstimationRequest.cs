@@ -8,5 +8,4 @@ public sealed record UpdateBudgetEstimationRequest(
     bool IsCompleted,
     DateTimeOffset? PlannedFor = null,
     bool? RepeatMonthly = null,
-    bool? IsCancelled = null
-);
+    bool? IsCancelled = null);

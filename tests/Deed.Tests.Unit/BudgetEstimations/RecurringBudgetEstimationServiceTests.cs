@@ -160,7 +160,10 @@ public sealed class RecurringBudgetEstimationServiceTests
     [InlineData("2026-01-31T10:00:00+00:00", "2026-02-15T00:00:00+00:00", "2026-02-28T10:00:00+00:00")]
     [InlineData("2026-12-31T23:30:00+00:00", "2027-01-01T00:10:00+00:00", "2027-01-31T23:30:00+00:00")]
     [InlineData("2026-11-30T09:00:00+00:00", "2026-12-01T00:10:00+00:00", "2026-12-30T09:00:00+00:00")]
-    public void NextOccurrence_NewMonth_KeepsTheDayClampedToTheMonthLength(string planned, string now, string expected)
+    public void NextOccurrence_NewMonth_KeepsTheDayClampedToTheMonthLength(
+        string planned,
+        string now,
+        string expected)
     {
         // Arrange
         // Act
@@ -174,7 +177,9 @@ public sealed class RecurringBudgetEstimationServiceTests
     [InlineData("2026-12-01T00:00:00+00:00", "2026-12-31T23:59:00+00:00")]
     [InlineData("2026-12-20T00:00:00+00:00", "2026-12-21T00:00:00+00:00")]
     [InlineData("2027-01-10T00:00:00+00:00", "2026-12-21T00:00:00+00:00")]
-    public void NextOccurrence_SameOrLaterMonth_ReturnsNull(string planned, string now)
+    public void NextOccurrence_SameOrLaterMonth_ReturnsNull(
+        string planned,
+        string now)
     {
         // Arrange
         // Act
@@ -204,7 +209,10 @@ public sealed class RecurringBudgetEstimationServiceTests
             .GetAllAsync(Arg.Any<RecurringBudgetEstimationsSpecification>(), Arg.Any<CancellationToken>())
             .Returns(sources);
 
-    private static BudgetEstimation Source(int id, DateTimeOffset plannedFor, string owner)
+    private static BudgetEstimation Source(
+        int id,
+        DateTimeOffset plannedFor,
+        string owner)
         => new(id)
         {
             Description = "Rent",

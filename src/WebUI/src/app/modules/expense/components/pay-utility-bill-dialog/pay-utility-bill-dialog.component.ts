@@ -13,15 +13,11 @@ import { merge } from 'rxjs';
 import { DialogRef } from '../../../../shared/components/dialogs/models/dialog-ref';
 import { NumericInputDirective } from '../../../../shared/directives/numeric-input.directive';
 import { DIALOG_DATA } from '../../../../shared/components/dialogs/models/dialog-consts';
-import { Exchange } from '../../../../core/models/exchange-model';
 import { notFutureDate, utcTodayDateString } from '../../../../core/utils/date';
 import { convertCurrency } from '../../../../shared/utils/currency-conversion.util';
-import { PayUtilityBillRequest, UtilityBillResponse } from '../../models/utility-bill';
-
-export interface PayUtilityBillDialogData {
-  bill: UtilityBillResponse;
-  exchanges: Exchange[];
-}
+import { PayUtilityBillRequest } from '../../models/pay-utility-bill-request';
+import { UtilityBillResponse } from '../../models/utility-bill-response';
+import { PayUtilityBillDialogData } from './pay-utility-bill-dialog-data';
 
 @Component({
   selector: 'app-pay-utility-bill-dialog',

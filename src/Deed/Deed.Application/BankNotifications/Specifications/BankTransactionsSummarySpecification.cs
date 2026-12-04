@@ -6,7 +6,13 @@ namespace Deed.Application.BankNotifications.Specifications;
 
 internal sealed class BankTransactionsSummarySpecification : BaseSpecification<BankNotification>
 {
-    public BankTransactionsSummarySpecification(string createdBy, int? connectionId, DateTimeOffset from, DateTimeOffset to, IReadOnlyCollection<int>? connectionIds = null, bool includeUnassigned = true)
+    public BankTransactionsSummarySpecification(
+        string createdBy,
+        int? connectionId,
+        DateTimeOffset from,
+        DateTimeOffset to,
+        IReadOnlyCollection<int>? connectionIds = null,
+        bool includeUnassigned = true)
         : base(n =>
             n.CreatedBy == createdBy &&
             n.Kind == BankNotificationKind.Transaction &&

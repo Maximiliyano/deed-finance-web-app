@@ -19,6 +19,7 @@ internal static class StatementRowIds
             var key = string.Join(
                 '|',
                 row.Date.UtcDateTime.ToString("yyyyMMddHHmm", CultureInfo.InvariantCulture),
+                row.Card.ToUpperInvariant(),
                 row.Amount.ToString("0.00", CultureInfo.InvariantCulture),
                 row.Currency ?? string.Empty,
                 string.Join(' ', row.Description.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToUpperInvariant(),

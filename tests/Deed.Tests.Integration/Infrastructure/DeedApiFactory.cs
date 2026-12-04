@@ -97,7 +97,9 @@ public sealed class DeedApiFactory : WebApplicationFactory<Api.Program>, IAsyncL
         await base.DisposeAsync();
     }
 
-    private static string ReplaceDatabase(string connectionString, string newDb)
+    private static string ReplaceDatabase(
+        string connectionString,
+        string newDb)
     {
         IEnumerable<string> parts = connectionString.Split(';')
             .Select(p => p.Trim())

@@ -5,5 +5,4 @@ public sealed record CreateCapitalRequest(
     decimal Balance,
     string Currency,
     bool IncludeInTotal,
-    bool OnlyForSavings
-);
+    bool OnlyForSavings);

@@ -40,7 +40,9 @@ internal static class BankCategoryResolver
         return null;
     }
 
-    internal static BankCategorySuggestion? ResolveFallback(BankTransactionDirection direction, IReadOnlyList<CategoryResponse> categories)
+    internal static BankCategorySuggestion? ResolveFallback(
+        BankTransactionDirection direction,
+        IReadOnlyList<CategoryResponse> categories)
     {
         if (direction == BankTransactionDirection.None)
         {
@@ -88,7 +90,11 @@ internal static class BankCategoryResolver
         return builder.ToString();
     }
 
-    private static IEnumerable<BankCategoryConcept> Concepts(bool outgoing, int? mcc, string? counterparty, string? purpose)
+    private static IEnumerable<BankCategoryConcept> Concepts(
+        bool outgoing,
+        int? mcc,
+        string? counterparty,
+        string? purpose)
     {
         if (outgoing && mcc is { } code && ConceptOf(code) is { } byCode)
         {
@@ -124,7 +130,9 @@ internal static class BankCategoryResolver
         return null;
     }
 
-    private static CategoryResponse? Find(List<CategoryResponse> categories, BankCategoryConcept concept)
+    private static CategoryResponse? Find(
+        List<CategoryResponse> categories,
+        BankCategoryConcept concept)
     {
         if (!BankCategoryRules.Names.TryGetValue(concept, out var groups))
         {
@@ -149,7 +157,9 @@ internal static class BankCategoryResolver
         return null;
     }
 
-    private static bool IsMatch(string token, string alias)
+    private static bool IsMatch(
+        string token,
+        string alias)
         => string.Equals(token, alias, StringComparison.Ordinal)
             || alias.Length >= MinPrefixLength && token.StartsWith(alias, StringComparison.Ordinal);
 }

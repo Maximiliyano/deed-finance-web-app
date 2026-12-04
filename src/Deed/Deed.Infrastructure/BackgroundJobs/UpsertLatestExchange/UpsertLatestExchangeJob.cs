@@ -75,6 +75,8 @@ public sealed class UpsertLatestExchangeJob(
 
         Log.Information("Job finished: {Name}", nameof(UpsertLatestExchangeJob));
 
-        static string key(string x, string y) => $"{x}:{y}";
+        static string key(
+            string x,
+            string y) => $"{x}:{y}";
     }
 }

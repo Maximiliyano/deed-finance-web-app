@@ -6,11 +6,12 @@ import { CapitalService } from '../../../capital/services/capital.service';
 import { DebtService } from '../../../home/services/debt.service';
 import { GoalService } from '../../../home/services/goal.service';
 import { PopupMessageService } from '../../../../shared/services/popup-message.service';
-import { DeletedItem, DeletedKind } from '../../models/deleted-item';
+import { DeletedItem } from '../../models/deleted-item';
+import { DeletedKind } from '../../models/deleted-kind';
 import { DeletedItemService } from '../../services/deleted-item.service';
-import { KIND_META, KIND_ORDER, TimeLeft, deletedAgo, retentionText, timeLeft } from '../../utils/deleted-format';
-
-type KindFilter = 'all' | DeletedKind;
+import { KIND_META, KIND_ORDER, deletedAgo, retentionText, timeLeft } from '../../utils/deleted-format';
+import { TimeLeft } from '../../utils/time-left';
+import { KindFilter } from './kind-filter';
 
 const BALANCE_KINDS: DeletedKind[] = ['Capital', 'Expense', 'Income', 'Transfer'];
 

@@ -166,7 +166,11 @@ public sealed class ImportBankNotificationAsDebtCommandHandlerTests
         await _importer.DidNotReceive().ImportAsync(_connection, otherPerson, Arg.Any<CancellationToken>());
     }
 
-    private static BankNotification Row(int id, BankTransactionDirection direction, string counterparty, BankImportStatus status = BankImportStatus.Pending)
+    private static BankNotification Row(
+        int id,
+        BankTransactionDirection direction,
+        string counterparty,
+        BankImportStatus status = BankImportStatus.Pending)
         => new(id)
         {
             Kind = BankNotificationKind.Transaction,

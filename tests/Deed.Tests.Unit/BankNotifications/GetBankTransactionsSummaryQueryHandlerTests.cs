@@ -72,7 +72,11 @@ public sealed class GetBankTransactionsSummaryQueryHandlerTests
     [Theory]
     [InlineData("day", 2026, 11, 20)]
     [InlineData("year", 2026, 1, 1)]
-    public async Task Handle_Period_BucketsByDayOrYear(string period, int year, int month, int day)
+    public async Task Handle_Period_BucketsByDayOrYear(
+        string period,
+        int year,
+        int month,
+        int day)
     {
         // Arrange
         ReturnTotals(Total(1, "UAH", BankTransactionDirection.Outgoing, BankTransactionType.Payment, 2026, 11, 20, 50m, 1));

@@ -20,7 +20,9 @@ internal sealed class GetBankTransactionsSummaryQueryHandler(
     private const int TopCount = 5;
     private const string OtherAccount = "Other";
 
-    public async Task<Result<BankTransactionsSummaryResponse>> Handle(GetBankTransactionsSummaryQuery query, CancellationToken cancellationToken)
+    public async Task<Result<BankTransactionsSummaryResponse>> Handle(
+        GetBankTransactionsSummaryQuery query,
+        CancellationToken cancellationToken)
     {
         var period = Enum.TryParse<BankSummaryPeriod>(query.Period, true, out var parsed) ? parsed : BankSummaryPeriod.Month;
         var to = query.To ?? dateTimeProvider.UtcNow;
@@ -95,7 +97,9 @@ internal sealed class GetBankTransactionsSummaryQueryHandler(
             Top(own, BankTransactionDirection.Outgoing));
     }
 
-    private static List<BankSummaryCounterpartyResponse> Top(List<BankCounterpartyTotal> items, BankTransactionDirection direction)
+    private static List<BankSummaryCounterpartyResponse> Top(
+        List<BankCounterpartyTotal> items,
+        BankTransactionDirection direction)
         => items
             .Where(c => c.Direction == direction)
             .GroupBy(c => string.IsNullOrWhiteSpace(c.Counterparty) ? null : c.Counterparty.Trim(), StringComparer.OrdinalIgnoreCase)
@@ -110,10 +114,14 @@ internal sealed class GetBankTransactionsSummaryQueryHandler(
     private static decimal Expense(IEnumerable<BankTransactionTotal> totals)
         => totals.Where(t => t.Direction == BankTransactionDirection.Outgoing && t.Type != BankTransactionType.Exchange).Sum(t => t.Amount);
 
-    private static decimal Exchanged(IEnumerable<BankTransactionTotal> totals, BankTransactionDirection direction)
+    private static decimal Exchanged(
+        IEnumerable<BankTransactionTotal> totals,
+        BankTransactionDirection direction)
         => totals.Where(t => t.Direction == direction && t.Type == BankTransactionType.Exchange).Sum(t => t.Amount);
 
-    private static DateOnly BucketStart(BankSummaryPeriod period, BankTransactionTotal total)
+    private static DateOnly BucketStart(
+        BankSummaryPeriod period,
+        BankTransactionTotal total)
         => period switch
         {
             BankSummaryPeriod.Day => new DateOnly(total.Year, total.Month, total.Day),
@@ -121,7 +129,9 @@ internal sealed class GetBankTransactionsSummaryQueryHandler(
             _ => new DateOnly(total.Year, 1, 1)
         };
 
-    private static DateTimeOffset DefaultFrom(BankSummaryPeriod period, DateTimeOffset to)
+    private static DateTimeOffset DefaultFrom(
+        BankSummaryPeriod period,
+        DateTimeOffset to)
         => period switch
         {
             BankSummaryPeriod.Day => new DateTimeOffset(to.Year, to.Month, to.Day, 0, 0, 0, to.Offset).AddDays(-29),

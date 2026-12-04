@@ -13,12 +13,12 @@ import { DialogRef } from '../../../../shared/components/dialogs/models/dialog-r
 import { FormComponent } from '../../../../shared/components/forms/form.component';
 
 @Component({
-    selector: 'app-capital-details',
-    templateUrl: './capital-details.component.html',
-    styleUrl: './capital-details.component.scss',
-    imports: [FormComponent],
-    standalone: true,
-    changeDetection: ChangeDetectionStrategy.OnPush
+  selector: 'app-capital-details',
+  templateUrl: './capital-details.component.html',
+  styleUrl: './capital-details.component.scss',
+  imports: [FormComponent],
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class CapitalDetailsComponent implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
@@ -38,7 +38,7 @@ export class CapitalDetailsComponent implements OnInit {
     this.initButtons();
     this.checkFormModified();
   }
-
+
   initForm(): void {
     this.form = new FormGroup({
       Name: new FormControl(this.data.capital.name, [Validators.required, Validators.maxLength(32)]),
@@ -53,23 +53,20 @@ export class CapitalDetailsComponent implements OnInit {
     const capitalCurrency = this.data.capital.currency;
     const capitalBalance = Number(this.data.capital.balance);
 
-    this.form.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (formValue) => {
-          const isFormEqualToModel = (
-            formValue.Name == this.data.capital.name &&
-            formValue.Balance == capitalBalance &&
-            formValue.Currency == capitalCurrency &&
-            formValue.IncludeInTotal == this.data.capital.includeInTotal &&
-            formValue.OnlyForSavings == this.data.capital.onlyForSavings
-          );
+    this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: formValue => {
+        const isFormEqualToModel =
+          formValue.Name == this.data.capital.name &&
+          formValue.Balance == capitalBalance &&
+          formValue.Currency == capitalCurrency &&
+          formValue.IncludeInTotal == this.data.capital.includeInTotal &&
+          formValue.OnlyForSavings == this.data.capital.onlyForSavings;
 
-          this.isFormModified = !isFormEqualToModel;
+        this.isFormModified = !isFormEqualToModel;
 
-          this.initButtons();
-          this.cdr.markForCheck();
-        }
+        this.initButtons();
+        this.cdr.markForCheck();
+      }
     });
   }
 
@@ -110,7 +107,7 @@ export class CapitalDetailsComponent implements OnInit {
           type: 'checkbox'
         }
       }
-    ]
+    ];
   }
 
   initButtons(): void {
@@ -121,7 +118,7 @@ export class CapitalDetailsComponent implements OnInit {
         type: 'submit',
         text: 'Update',
         styles: 'btn-primary',
-        disabled: isSubmitBtnDisabled,
+        disabled: isSubmitBtnDisabled
       },
       {
         type: 'button',
@@ -148,8 +145,10 @@ export class CapitalDetailsComponent implements OnInit {
       name: this.data.capital.name === updatedCapital.Name ? null : updatedCapital.Name,
       balance: this.data.capital.balance === updatedCapital.Balance ? null : updatedCapital.Balance,
       currency: capitalCurrency === updatedCurrency ? null : updatedCurrency,
-      includeInTotal: this.data.capital.includeInTotal === updatedCapital.IncludeInTotal ? null : updatedCapital.IncludeInTotal,
-      onlyForSavings: this.data.capital.onlyForSavings === updatedCapital.OnlyForSavings ? null : updatedCapital.OnlyForSavings
+      includeInTotal:
+        this.data.capital.includeInTotal === updatedCapital.IncludeInTotal ? null : updatedCapital.IncludeInTotal,
+      onlyForSavings:
+        this.data.capital.onlyForSavings === updatedCapital.OnlyForSavings ? null : updatedCapital.OnlyForSavings
     };
 
     this.dialogRef.close(request);

@@ -13,7 +13,8 @@ export class CapitalCurrencyService {
   private readonly popup = inject(PopupMessageService);
 
   offerBudgetRecalculation(capitalId: number, newCurrency: string): void {
-    this.estimationService.findByCapital(capitalId)
+    this.estimationService
+      .findByCapital(capitalId)
       .pipe(catchError(() => EMPTY))
       .subscribe(estimations => {
         const stale = estimations.filter(item => item.budgetCurrency !== newCurrency);
@@ -25,21 +26,29 @@ export class CapitalCurrencyService {
         this.popup.prompt(
           `Capital currency is now ${newCurrency}, but ${stale.length} ${noun} still in ${from}.`,
           "Recalculate at today's rate",
-          () => this.recalculate(stale, newCurrency));
+          () => this.recalculate(stale, newCurrency)
+        );
       });
   }
 
   private recalculate(estimations: BudgetEstimation[], currency: string): void {
-    this.exchangeService.getLatest()
+    this.exchangeService
+      .getLatest()
       .pipe(
-        switchMap(exchanges => forkJoin(estimations.map(item =>
-          this.estimationService.update(item.id, {
-            description: item.description,
-            budgetAmount: Math.round(convertCurrency(item.budgetAmount, item.budgetCurrency, currency, exchanges) * 100) / 100,
-            budgetCurrency: currency,
-            capitalId: item.capitalId,
-            isCompleted: item.isCompleted
-          }))))
+        switchMap(exchanges =>
+          forkJoin(
+            estimations.map(item =>
+              this.estimationService.update(item.id, {
+                description: item.description,
+                budgetAmount:
+                  Math.round(convertCurrency(item.budgetAmount, item.budgetCurrency, currency, exchanges) * 100) / 100,
+                budgetCurrency: currency,
+                capitalId: item.capitalId,
+                isCompleted: item.isCompleted
+              })
+            )
+          )
+        )
       )
       .subscribe({
         next: () => this.popup.success(`Budget recalculated in ${currency}`),

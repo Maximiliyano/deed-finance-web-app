@@ -7,5 +7,4 @@ public sealed record IncomeResponse(
     decimal Amount,
     DateTimeOffset PaymentDate,
     string? Purpose,
-    string[] Tags
-);
+    string[] Tags);

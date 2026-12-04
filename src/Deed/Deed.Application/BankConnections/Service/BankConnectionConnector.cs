@@ -25,7 +25,9 @@ internal sealed class BankConnectionConnector(
 {
     private const int FullHistoryDays = 3650;
 
-    public async Task<Result> ConnectAsync(BankConnectionDraft draft, CancellationToken cancellationToken)
+    public async Task<Result> ConnectAsync(
+        BankConnectionDraft draft,
+        CancellationToken cancellationToken)
     {
         var now = dateTimeProvider.UtcNow;
 
@@ -94,7 +96,11 @@ internal sealed class BankConnectionConnector(
         return completed;
     }
 
-    public async Task<Result> CompleteAsync(BankConnection connection, bool generateCapital, decimal? balance, CancellationToken cancellationToken)
+    public async Task<Result> CompleteAsync(
+        BankConnection connection,
+        bool generateCapital,
+        decimal? balance,
+        CancellationToken cancellationToken)
     {
         if (generateCapital)
         {

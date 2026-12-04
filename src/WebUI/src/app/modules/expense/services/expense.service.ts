@@ -18,42 +18,47 @@ export class ExpenseService {
   private readonly state$ = new BehaviorSubject<ExpenseCategoryResponse[]>([]);
   readonly expenses$ = this.state$.asObservable();
 
-  get current(): ExpenseCategoryResponse[] { return this.state$.value; }
+  get current(): ExpenseCategoryResponse[] {
+    return this.state$.value;
+  }
 
   private range: QueryTimeRange | null = null;
 
-  setRange(range: QueryTimeRange | null): void { this.range = range; }
+  setRange(range: QueryTimeRange | null): void {
+    this.range = range;
+  }
 
   load(capitalId?: number): Observable<ExpenseCategoryResponse[]> {
     let params = withTimeRange(new HttpParams(), this.range);
-    if (capitalId != null) params = params.set("capitalId", capitalId);
-    return this.http.get<ExpenseCategoryResponse[]>(this.baseUrl, { params })
+    if (capitalId != null) params = params.set('capitalId', capitalId);
+    return this.http
+      .get<ExpenseCategoryResponse[]>(this.baseUrl, { params })
       .pipe(tap(items => this.state$.next(items)));
   }
 
-  refresh(capitalId?: number): void { this.load(capitalId).subscribe(); }
+  refresh(capitalId?: number): void {
+    this.load(capitalId).subscribe();
+  }
 
   create(request: CreateExpenseRequest): Observable<number> {
-    return this.http.post<number>(this.baseUrl, request).pipe(
-      tap(() => this.refresh())
-    );
+    return this.http.post<number>(this.baseUrl, request).pipe(tap(() => this.refresh()));
   }
 
   update(request: UpdateExpenseRequest): Observable<void> {
-    return this.http.put<void>(this.baseUrl, request).pipe(
-      tap(() => this.refresh())
-    );
+    return this.http.put<void>(this.baseUrl, request).pipe(tap(() => this.refresh()));
   }
 
   delete(id: number): Observable<void> {
     const previous = this.state$.value;
-    this.state$.next(previous
-      .map(cat => {
-        const expenses = cat.expenses.filter((e: ExpenseResponse) => e.id !== id);
-        const categorySum = expenses.reduce((s, e) => s + e.amount, 0);
-        return { ...cat, expenses, categorySum };
-      })
-      .filter(cat => cat.expenses.length > 0));
+    this.state$.next(
+      previous
+        .map(cat => {
+          const expenses = cat.expenses.filter((e: ExpenseResponse) => e.id !== id);
+          const categorySum = expenses.reduce((s, e) => s + e.amount, 0);
+          return { ...cat, expenses, categorySum };
+        })
+        .filter(cat => cat.expenses.length > 0)
+    );
     return this.http.delete<void>(`${this.baseUrl}/${id}`).pipe(
       tap(() => this.refresh()),
       catchError(err => {

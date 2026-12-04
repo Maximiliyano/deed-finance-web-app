@@ -8,5 +8,4 @@ public sealed record UpdateCategoryRequest(
     CategoryType? Type,
     decimal? MonthlyLimit = null,
     string? Icon = null,
-    string? Color = null
-);
+    string? Color = null);

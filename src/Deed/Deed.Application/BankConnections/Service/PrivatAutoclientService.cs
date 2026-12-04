@@ -122,7 +122,9 @@ public sealed class PrivatAutoclientService(
         }
     }
 
-    public async Task<Result<IReadOnlyList<PrivatAccount>>> GetAccountsAsync(string token, CancellationToken cancellationToken)
+    public async Task<Result<IReadOnlyList<PrivatAccount>>> GetAccountsAsync(
+        string token,
+        CancellationToken cancellationToken)
     {
         var settings = options.Value;
         var accounts = new Dictionary<string, PrivatAccount>(StringComparer.OrdinalIgnoreCase);
@@ -206,7 +208,10 @@ public sealed class PrivatAutoclientService(
         }
     }
 
-    private async Task<Result<string>> SendAsync(string url, string token, CancellationToken cancellationToken)
+    private async Task<Result<string>> SendAsync(
+        string url,
+        string token,
+        CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
         request.Headers.Add("token", token);
@@ -284,7 +289,12 @@ public sealed class PrivatAutoclientService(
             decimal.TryParse(balance?.Replace(',', '.'), NumberStyles.Number, CultureInfo.InvariantCulture, out var amount) ? amount : null);
     }
 
-    private static string BuildUrl(PrivatAutoclientSettings settings, string iban, DateTimeOffset from, DateTimeOffset to, string? followId)
+    private static string BuildUrl(
+        PrivatAutoclientSettings settings,
+        string iban,
+        DateTimeOffset from,
+        DateTimeOffset to,
+        string? followId)
     {
         var start = KyivTime.ToLocal(from).ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
         var end = KyivTime.ToLocal(to).ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
@@ -309,17 +319,23 @@ public sealed class PrivatAutoclientService(
         }
     }
 
-    private static bool BelongsTo(JsonElement item, string account)
+    private static bool BelongsTo(
+        JsonElement item,
+        string account)
     {
         var own = ReadString(item, OwnAccountField);
 
         return string.IsNullOrEmpty(account) || own is null || SameAccount(own, account);
     }
 
-    private static string? VerifiedAccount(JsonElement item, string account)
+    private static string? VerifiedAccount(
+        JsonElement item,
+        string account)
         => !string.IsNullOrEmpty(account) && ReadString(item, OwnAccountField) is not null ? account : null;
 
-    private static bool SameAccount(string own, string iban)
+    private static bool SameAccount(
+        string own,
+        string iban)
     {
         var left = own.Replace(" ", string.Empty, StringComparison.Ordinal);
 
@@ -387,7 +403,9 @@ public sealed class PrivatAutoclientService(
             : DateTimeOffset.UtcNow;
     }
 
-    private static string? JoinReference(string? reference, string? number)
+    private static string? JoinReference(
+        string? reference,
+        string? number)
     {
         if (reference is null)
         {
@@ -397,7 +415,9 @@ public sealed class PrivatAutoclientService(
         return number is null ? reference : $"{reference}.{number}";
     }
 
-    private static string? ReadString(JsonElement element, string name)
+    private static string? ReadString(
+        JsonElement element,
+        string name)
     {
         if (!element.TryGetProperty(name, out var value))
         {

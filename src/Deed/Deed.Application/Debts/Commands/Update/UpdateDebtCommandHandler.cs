@@ -20,7 +20,9 @@ internal sealed class UpdateDebtCommandHandler(
     IUser user)
     : ICommandHandler<UpdateDebtCommand>
 {
-    public async Task<Result> Handle(UpdateDebtCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        UpdateDebtCommand command,
+        CancellationToken cancellationToken)
     {
         var debt = await repository
             .GetAsync(new DebtByIdSpecification(command.Id, user.Id), cancellationToken)
@@ -101,7 +103,9 @@ internal sealed class UpdateDebtCommandHandler(
         return Result.Success();
     }
 
-    private static bool HasNoChanges(UpdateDebtCommand command, Debt debt) =>
+    private static bool HasNoChanges(
+        UpdateDebtCommand command,
+        Debt debt) =>
         (command.Item is null || command.Item.Trim().Equals(debt.Item, StringComparison.OrdinalIgnoreCase)) &&
         (command.Amount is null || command.Amount == debt.Amount) &&
         (command.Currency is null || Enum.Parse<CurrencyType>(command.Currency) == debt.Currency) &&

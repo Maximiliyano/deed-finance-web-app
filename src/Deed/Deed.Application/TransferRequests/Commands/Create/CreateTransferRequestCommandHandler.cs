@@ -18,7 +18,9 @@ internal sealed class CreateTransferRequestCommandHandler(
     IUnitOfWork unitOfWork)
     : ICommandHandler<CreateTransferRequestCommand, int>
 {
-    public async Task<Result<int>> Handle(CreateTransferRequestCommand command, CancellationToken cancellationToken)
+    public async Task<Result<int>> Handle(
+        CreateTransferRequestCommand command,
+        CancellationToken cancellationToken)
     {
         if (command.RecipientUserId == user.Id)
         {

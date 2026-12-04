@@ -7,7 +7,9 @@ using Deed.Domain.Results;
 
 namespace Deed.Application.Transfers.Queries.GetAll;
 
-internal sealed class GetAllTransfersQueryHandler(ITransferRepository repository, IUser user)
+internal sealed class GetAllTransfersQueryHandler(
+    ITransferRepository repository,
+    IUser user)
     : IQueryHandler<GetAllTransfersQuery, IEnumerable<TransferResponse>>
 {
     public async Task<Result<IEnumerable<TransferResponse>>> Handle(

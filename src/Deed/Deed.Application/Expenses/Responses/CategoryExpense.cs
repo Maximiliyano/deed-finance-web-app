@@ -8,5 +8,4 @@ public sealed record CategoryExpenseResponse(
     decimal MonthlyLimit,
     string? Icon,
     string? Color,
-    IEnumerable<ExpenseResponse> Expenses
-);
+    IEnumerable<ExpenseResponse> Expenses);

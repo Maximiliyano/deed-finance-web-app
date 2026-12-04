@@ -37,7 +37,11 @@ internal sealed class SmtpEmailService(IOptions<SmtpSettings> settings) : IEmail
         })
         .Build();
 
-    public async Task SendAsync(string to, string subject, string htmlBody, CancellationToken ct = default)
+    public async Task SendAsync(
+        string to,
+        string subject,
+        string htmlBody,
+        CancellationToken ct = default)
     {
         SmtpSettings smtp = settings.Value;
 

@@ -1,3 +1,5 @@
 namespace Deed.Application.BankConnections.Responses;
 
-public sealed record BankCapitalGenerationResponse(int CapitalId, int Imported);
+public sealed record BankCapitalGenerationResponse(
+    int CapitalId,
+    int Imported);

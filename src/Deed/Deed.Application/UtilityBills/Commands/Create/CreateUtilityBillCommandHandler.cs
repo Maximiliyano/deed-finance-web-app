@@ -14,7 +14,9 @@ internal sealed class CreateUtilityBillCommandHandler(
     IUnitOfWork unitOfWork)
     : ICommandHandler<CreateUtilityBillCommand, int>
 {
-    public async Task<Result<int>> Handle(CreateUtilityBillCommand command, CancellationToken cancellationToken)
+    public async Task<Result<int>> Handle(
+        CreateUtilityBillCommand command,
+        CancellationToken cancellationToken)
     {
         if (!user.IsAuthenticated)
         {

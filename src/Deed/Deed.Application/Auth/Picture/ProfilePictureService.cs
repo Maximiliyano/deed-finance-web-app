@@ -3,7 +3,9 @@ using Serilog;
 
 namespace Deed.Application.Auth.Picture;
 
-public sealed class ProfilePictureService(HttpClient client, ICacheService cache)
+public sealed class ProfilePictureService(
+    HttpClient client,
+    ICacheService cache)
     : IProfilePictureService
 {
     private const int MaxBytes = 1_048_576;
@@ -11,7 +13,9 @@ public sealed class ProfilePictureService(HttpClient client, ICacheService cache
     private static readonly TimeSpan HitLifetime = TimeSpan.FromHours(24);
     private static readonly TimeSpan MissLifetime = TimeSpan.FromMinutes(10);
 
-    public async Task<ProfilePicture?> GetAsync(Uri source, CancellationToken cancellationToken)
+    public async Task<ProfilePicture?> GetAsync(
+        Uri source,
+        CancellationToken cancellationToken)
     {
         if (source.Scheme != Uri.UriSchemeHttps)
         {
@@ -37,7 +41,9 @@ public sealed class ProfilePictureService(HttpClient client, ICacheService cache
         return fetched;
     }
 
-    private async Task<ProfilePicture?> FetchAsync(Uri source, CancellationToken cancellationToken)
+    private async Task<ProfilePicture?> FetchAsync(
+        Uri source,
+        CancellationToken cancellationToken)
     {
         try
         {
@@ -72,18 +78,5 @@ public sealed class ProfilePictureService(HttpClient client, ICacheService cache
             Log.Warning(e, "Exception occurred while fetching the profile picture");
             return null;
         }
-    }
-
-    private sealed record CachedPicture(string? Base64, string? ContentType)
-    {
-        public static CachedPicture Missing { get; } = new(null, null);
-
-        public static CachedPicture From(ProfilePicture picture) =>
-            new(Convert.ToBase64String(picture.Data.Span), picture.ContentType);
-
-        public ProfilePicture? ToPicture() =>
-            Base64 is null || ContentType is null
-                ? null
-                : new ProfilePicture(Convert.FromBase64String(Base64), ContentType);
     }
 }

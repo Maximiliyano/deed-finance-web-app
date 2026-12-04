@@ -2,10 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { DIALOG_DATA } from '../dialogs/models/dialog-consts';
 import { DialogRef } from '../dialogs/models/dialog-ref';
 import { IconGridComponent } from './icon-grid.component';
-
-export interface IconPickerResult {
-  icon: string | null;
-}
+import { IconPickerResult } from './icon-picker-result';
 
 @Component({
   selector: 'app-icon-picker-dialog',

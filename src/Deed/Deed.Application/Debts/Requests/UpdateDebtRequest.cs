@@ -10,5 +10,4 @@ public sealed record UpdateDebtRequest(
     DateTimeOffset? DeadlineAt,
     string? Note,
     bool IsPaid,
-    int? PayFromCapitalId
-);
+    int? PayFromCapitalId);

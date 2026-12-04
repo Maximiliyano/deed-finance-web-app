@@ -43,7 +43,9 @@ internal sealed class Me : IEndpoint
         .WithTags(nameof(User));
     }
 
-    private static async Task RecordDeviceAsync(HttpContext context, ISender sender)
+    private static async Task RecordDeviceAsync(
+        HttpContext context,
+        ISender sender)
     {
         try
         {

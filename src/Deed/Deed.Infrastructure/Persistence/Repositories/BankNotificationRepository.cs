@@ -39,17 +39,28 @@ internal sealed class BankNotificationRepository(IDeedDbContext context)
         };
     }
 
-    public async Task<IReadOnlyList<string>> GetExternalIdsAsync(ISpecification<BankNotification> specification, CancellationToken cancellationToken = default) =>
+    public async Task<IReadOnlyList<string>> GetExternalIdsAsync(
+        ISpecification<BankNotification> specification,
+        CancellationToken cancellationToken = default) =>
         await ApplySpecification(specification)
             .Select(n => n.ExternalId)
             .ToListAsync(cancellationToken);
 
-    public async Task<int> SetCurrencyAsync(string createdBy, int connectionId, string currency, CancellationToken cancellationToken = default) =>
+    public async Task<int> SetCurrencyAsync(
+        string createdBy,
+        int connectionId,
+        string currency,
+        CancellationToken cancellationToken = default) =>
         await DbSet
             .Where(n => n.CreatedBy == createdBy && n.BankConnectionId == connectionId && n.Currency != currency)
             .ExecuteUpdateAsync(p => p.SetProperty(n => n.Currency, currency), cancellationToken);
 
-    public async Task<int> ReassignAsync(string createdBy, IReadOnlyCollection<string> externalIds, int connectionId, string? accountLabel, CancellationToken cancellationToken = default) =>
+    public async Task<int> ReassignAsync(
+        string createdBy,
+        IReadOnlyCollection<string> externalIds,
+        int connectionId,
+        string? accountLabel,
+        CancellationToken cancellationToken = default) =>
         await DbSet
             .Where(n => n.CreatedBy == createdBy
                 && externalIds.Contains(n.ExternalId)
@@ -59,7 +70,10 @@ internal sealed class BankNotificationRepository(IDeedDbContext context)
                 p => p.SetProperty(n => n.BankConnectionId, connectionId).SetProperty(n => n.AccountLabel, accountLabel),
                 cancellationToken);
 
-    public async Task<int> MarkReadAsync(string createdBy, IReadOnlyCollection<int>? ids, CancellationToken cancellationToken = default)
+    public async Task<int> MarkReadAsync(
+        string createdBy,
+        IReadOnlyCollection<int>? ids,
+        CancellationToken cancellationToken = default)
     {
         var selected = ids?.ToList();
 
@@ -68,7 +82,10 @@ internal sealed class BankNotificationRepository(IDeedDbContext context)
             .ExecuteUpdateAsync(p => p.SetProperty(n => n.IsRead, true), cancellationToken);
     }
 
-    public async Task<int> DeleteByConnectionsAsync(string createdBy, IReadOnlyCollection<int> connectionIds, CancellationToken cancellationToken = default)
+    public async Task<int> DeleteByConnectionsAsync(
+        string createdBy,
+        IReadOnlyCollection<int> connectionIds,
+        CancellationToken cancellationToken = default)
     {
         var ids = connectionIds.ToList();
 
@@ -77,11 +94,15 @@ internal sealed class BankNotificationRepository(IDeedDbContext context)
             .ExecuteDeleteAsync(cancellationToken);
     }
 
-    public async Task<DateTimeOffset?> GetOldestAsync(ISpecification<BankNotification> specification, CancellationToken cancellationToken = default) =>
+    public async Task<DateTimeOffset?> GetOldestAsync(
+        ISpecification<BankNotification> specification,
+        CancellationToken cancellationToken = default) =>
         await ApplySpecification(specification)
             .MinAsync(n => (DateTimeOffset?)n.OccurredAt, cancellationToken);
 
-    public async Task<IReadOnlyList<BankCounterpartyTotal>> GetCounterpartyTotalsAsync(ISpecification<BankNotification> specification, CancellationToken cancellationToken = default) =>
+    public async Task<IReadOnlyList<BankCounterpartyTotal>> GetCounterpartyTotalsAsync(
+        ISpecification<BankNotification> specification,
+        CancellationToken cancellationToken = default) =>
         await ApplySpecification(specification)
             .GroupBy(n => new { n.Currency, n.Direction, n.Counterparty })
             .OrderByDescending(g => g.Sum(n => n.Amount))

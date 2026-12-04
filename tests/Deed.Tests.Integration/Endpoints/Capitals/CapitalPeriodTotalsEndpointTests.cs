@@ -9,7 +9,10 @@ namespace Deed.Tests.Integration.Endpoints.Capitals;
 public sealed class CapitalPeriodTotalsEndpointTests(DeedApiFactory factory)
     : IntegrationTest(factory, "api/capitals")
 {
-    private static async Task<List<CapitalPeriodTotalsResponse>> TotalsAsync(HttpClient client, DateTime? start = null, DateTime? end = null)
+    private static async Task<List<CapitalPeriodTotalsResponse>> TotalsAsync(
+        HttpClient client,
+        DateTime? start = null,
+        DateTime? end = null)
     {
         List<string> query = [];
 
@@ -35,7 +38,9 @@ public sealed class CapitalPeriodTotalsEndpointTests(DeedApiFactory factory)
         return await response.Content.ReadFromJsonAsync<List<CapitalPeriodTotalsResponse>>() ?? [];
     }
 
-    private static async Task<int> CreateCategoryAsync(HttpClient client, int type)
+    private static async Task<int> CreateCategoryAsync(
+        HttpClient client,
+        int type)
     {
         HttpResponseMessage response = await client.PostAsJsonAsync("/api/categories", new
         {
@@ -47,7 +52,12 @@ public sealed class CapitalPeriodTotalsEndpointTests(DeedApiFactory factory)
         return await response.Content.ReadFromJsonAsync<int>();
     }
 
-    private static async Task<int> AddExpenseAsync(HttpClient client, int capitalId, int categoryId, decimal amount, string paymentDate)
+    private static async Task<int> AddExpenseAsync(
+        HttpClient client,
+        int capitalId,
+        int categoryId,
+        decimal amount,
+        string paymentDate)
     {
         HttpResponseMessage response = await client.PostAsJsonAsync("/api/expenses", new
         {
@@ -63,7 +73,12 @@ public sealed class CapitalPeriodTotalsEndpointTests(DeedApiFactory factory)
         return await response.Content.ReadFromJsonAsync<int>();
     }
 
-    private static async Task AddIncomeAsync(HttpClient client, int capitalId, int categoryId, decimal amount, string paymentDate)
+    private static async Task AddIncomeAsync(
+        HttpClient client,
+        int capitalId,
+        int categoryId,
+        decimal amount,
+        string paymentDate)
     {
         HttpResponseMessage response = await client.PostAsJsonAsync("/api/incomes", new
         {

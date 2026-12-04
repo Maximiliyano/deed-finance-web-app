@@ -165,7 +165,10 @@ internal sealed class BankTransactionImporter(
         return Result.Success();
     }
 
-    private async Task<bool> IsUsableCategoryAsync(int id, bool outgoing, CancellationToken cancellationToken)
+    private async Task<bool> IsUsableCategoryAsync(
+        int id,
+        bool outgoing,
+        CancellationToken cancellationToken)
     {
         if (!_categoryTypes.TryGetValue(id, out var type))
         {
@@ -176,7 +179,9 @@ internal sealed class BankTransactionImporter(
         return type == (outgoing ? CategoryType.Expenses : CategoryType.Incomes);
     }
 
-    private async Task<BankRule?> FindRuleAsync(BankNotification notification, CancellationToken cancellationToken)
+    private async Task<BankRule?> FindRuleAsync(
+        BankNotification notification,
+        CancellationToken cancellationToken)
     {
         if (!_rules.TryGetValue(notification.CreatedBy, out var rules))
         {
@@ -187,7 +192,9 @@ internal sealed class BankTransactionImporter(
         return rules.FirstOrDefault(r => r.Direction == notification.Direction && Mentions(notification, r.Counterparty));
     }
 
-    internal static bool Mentions(BankNotification notification, string text)
+    internal static bool Mentions(
+        BankNotification notification,
+        string text)
         => notification.Counterparty?.Contains(text, StringComparison.OrdinalIgnoreCase) == true
             || notification.Purpose?.Contains(text, StringComparison.OrdinalIgnoreCase) == true;
 

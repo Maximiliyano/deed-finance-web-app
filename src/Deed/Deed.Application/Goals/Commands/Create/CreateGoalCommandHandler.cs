@@ -14,7 +14,9 @@ internal sealed class CreateGoalCommandHandler(
     IUnitOfWork unitOfWork)
     : ICommandHandler<CreateGoalCommand, int>
 {
-    public async Task<Result<int>> Handle(CreateGoalCommand command, CancellationToken cancellationToken)
+    public async Task<Result<int>> Handle(
+        CreateGoalCommand command,
+        CancellationToken cancellationToken)
     {
         if (!user.IsAuthenticated)
         {

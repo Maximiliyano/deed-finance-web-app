@@ -26,9 +26,4 @@ internal sealed class ReceiveMonobankWebhook : IEndpoint
             .WithMetadata(new RequestSizeLimitMetadata(MaxBodyBytes))
             .WithTags(nameof(BankWebhooks));
     }
-
-    private sealed class RequestSizeLimitMetadata(long maxBytes) : IRequestSizeLimitMetadata
-    {
-        public long? MaxRequestBodySize { get; } = maxBytes;
-    }
 }

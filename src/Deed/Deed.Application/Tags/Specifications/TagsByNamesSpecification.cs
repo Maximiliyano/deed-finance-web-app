@@ -6,7 +6,9 @@ namespace Deed.Application.Tags.Specifications;
 
 internal sealed class TagsByNamesSpecification : BaseSpecification<Tag>
 {
-    public TagsByNamesSpecification(IEnumerable<string> names, bool tracking = false)
+    public TagsByNamesSpecification(
+        IEnumerable<string> names,
+        bool tracking = false)
         : base(BuildCriteria(names.ToList()))
     {
         Tracking = tracking;

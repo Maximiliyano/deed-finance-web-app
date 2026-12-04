@@ -40,7 +40,9 @@ internal static class BudgetEstimationExtensions
             GoalId = cmd.GoalId
         };
 
-    internal static void ApplyUpdate(this BudgetEstimation est, UpdateBudgetEstimationCommand cmd)
+    internal static void ApplyUpdate(
+        this BudgetEstimation est,
+        UpdateBudgetEstimationCommand cmd)
     {
         est.Description = cmd.Description.Trim();
         est.BudgetAmount = cmd.BudgetAmount;
@@ -52,6 +54,8 @@ internal static class BudgetEstimationExtensions
         est.IsCancelled = cmd.ResolveCancelled(est.IsCancelled);
     }
 
-    internal static bool ResolveCancelled(this UpdateBudgetEstimationCommand cmd, bool current)
+    internal static bool ResolveCancelled(
+        this UpdateBudgetEstimationCommand cmd,
+        bool current)
         => cmd.IsCancelled ?? !cmd.IsCompleted && current;
 }

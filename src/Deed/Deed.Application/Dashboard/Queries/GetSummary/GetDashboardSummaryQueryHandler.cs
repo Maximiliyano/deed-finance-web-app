@@ -23,7 +23,9 @@ internal sealed class GetDashboardSummaryQueryHandler(
 {
     private const CurrencyType DefaultCurrency = CurrencyType.UAH;
 
-    public async Task<Result<DashboardSummaryResponse>> Handle(GetDashboardSummaryQuery query, CancellationToken cancellationToken)
+    public async Task<Result<DashboardSummaryResponse>> Handle(
+        GetDashboardSummaryQuery query,
+        CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrEmpty(user.Id);
 
@@ -66,7 +68,10 @@ internal sealed class GetDashboardSummaryQueryHandler(
             expensesByCategory);
     }
 
-    private async Task<IReadOnlyList<BudgetEstimation>> GetBudgetsAsync(GetDashboardSummaryQuery query, IReadOnlyList<int>? capitalIds, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<BudgetEstimation>> GetBudgetsAsync(
+        GetDashboardSummaryQuery query,
+        IReadOnlyList<int>? capitalIds,
+        CancellationToken cancellationToken)
     {
         if (query.PeriodStart is null || query.PeriodEnd is null)
         {
@@ -83,7 +88,9 @@ internal sealed class GetDashboardSummaryQueryHandler(
     private static DateTimeOffset? ToUtc(DateTime? value) =>
         value.HasValue ? new DateTimeOffset(value.Value) : null;
 
-    private async Task<CurrencyType> ResolveCurrencyAsync(string? requested, CancellationToken cancellationToken)
+    private async Task<CurrencyType> ResolveCurrencyAsync(
+        string? requested,
+        CancellationToken cancellationToken)
     {
         if (requested is not null)
         {
@@ -95,7 +102,10 @@ internal sealed class GetDashboardSummaryQueryHandler(
         return settings is null || settings.Currency == CurrencyType.None ? DefaultCurrency : settings.Currency;
     }
 
-    private static List<CategoryAmountResponse> Aggregate(IEnumerable<CategoryAmount> rows, CurrencyConverter converter, CurrencyType currency)
+    private static List<CategoryAmountResponse> Aggregate(
+        IEnumerable<CategoryAmount> rows,
+        CurrencyConverter converter,
+        CurrencyType currency)
     {
         var categories = rows
             .GroupBy(r => (r.CategoryId, r.CategoryName))

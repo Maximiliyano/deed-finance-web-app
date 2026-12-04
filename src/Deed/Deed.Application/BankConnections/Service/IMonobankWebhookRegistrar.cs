@@ -8,5 +8,8 @@ public interface IMonobankWebhookRegistrar
 
     TimeSpan FallbackSyncInterval { get; }
 
-    Task<bool> RegisterAsync(BankConnection connection, string token, CancellationToken cancellationToken);
+    Task<bool> RegisterAsync(
+        BankConnection connection,
+        string token,
+        CancellationToken cancellationToken);
 }

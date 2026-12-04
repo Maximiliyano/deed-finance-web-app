@@ -10,6 +10,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DialogRef } from '../../../../shared/components/dialogs/models/dialog-ref';
+import { CalculatorButtonComponent } from '../../../../shared/components/calculator-button/calculator-button.component';
 import { NumericInputDirective } from '../../../../shared/directives/numeric-input.directive';
 import { DIALOG_DATA } from '../../../../shared/components/dialogs/models/dialog-consts';
 import { CapitalResponse } from '../../../capital/models/capital-response';
@@ -17,39 +18,14 @@ import { CategoryResponse } from '../../../category/models/category-model';
 import { CategoryType } from '../../../../core/types/category-type';
 import { notFutureDate, utcTodayDateString } from '../../../../core/utils/date';
 import { CategoryService } from '../../../category/services/category.service';
-
-export interface QuickTransactionPrefill {
-  capitalId: number;
-  categoryId: number;
-  amount: number;
-  purpose: string | null;
-  tagNames: string[] | null;
-}
-
-export interface QuickTransactionDialogData {
-  type: 'expense' | 'income';
-  capitals: CapitalResponse[];
-  categories: CategoryResponse[];
-  editItem?: {
-    id: number;
-    capitalId: number;
-    categoryId: number;
-    amount: number;
-    paymentDate: string;
-    purpose: string | null;
-    tagNames?: string[] | null;
-  };
-  defaults?: { capitalId?: number; expenseCategoryId?: number; incomeCategoryId?: number };
-  detailsOnly?: boolean;
-  prefill?: QuickTransactionPrefill;
-}
+import { QuickTransactionDialogData } from './quick-transaction-dialog-data';
 
 @Component({
   selector: 'app-quick-transaction-dialog',
   templateUrl: './quick-transaction-dialog.component.html',
   styleUrl: './quick-transaction-dialog.component.scss',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormsModule, NumericInputDirective],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule, NumericInputDirective, CalculatorButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class QuickTransactionDialogComponent implements OnInit, AfterViewInit {
@@ -64,6 +40,10 @@ export class QuickTransactionDialogComponent implements OnInit, AfterViewInit {
   form!: FormGroup;
   type: 'expense' | 'income' = this.data.type;
   capitals: CapitalResponse[] = this.data.capitals;
+
+  selectedCurrency(): string | null {
+    return this.capitals.find(c => c.id === this.form.value.capitalId)?.currency ?? null;
+  }
   categories: CategoryResponse[] = this.data.categories.filter(c => !c.isDeleted);
   showNewCategory = false;
   newCategoryName = '';

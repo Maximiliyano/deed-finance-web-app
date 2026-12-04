@@ -6,7 +6,11 @@ namespace Deed.Application.Capitals.Specifications;
 
 internal sealed class FormerManagedCapitalsSpecification : BaseSpecification<Capital>
 {
-    public FormerManagedCapitalsSpecification(string createdBy, IReadOnlyCollection<int> formerConnectionIds, CurrencyType currency, bool tracking = false)
+    public FormerManagedCapitalsSpecification(
+        string createdBy,
+        IReadOnlyCollection<int> formerConnectionIds,
+        CurrencyType currency,
+        bool tracking = false)
         : base(c => c.CreatedBy == createdBy
             && !c.IsManaged
             && c.Currency == currency

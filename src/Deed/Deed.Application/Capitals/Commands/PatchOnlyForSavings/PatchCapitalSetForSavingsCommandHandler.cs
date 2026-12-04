@@ -7,10 +7,14 @@ using Deed.Domain.Results;
 
 namespace Deed.Application.Capitals.Commands.PatchOnlyForSavings;
 
-internal sealed class PatchCapitalSetForSavingsCommandHandler(ICapitalRepository repository, IUser user)
+internal sealed class PatchCapitalSetForSavingsCommandHandler(
+    ICapitalRepository repository,
+    IUser user)
     : ICommandHandler<PatchCapitalSetForSavingsCommand>
 {
-    public async Task<Result> Handle(PatchCapitalSetForSavingsCommand request, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        PatchCapitalSetForSavingsCommand request,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNullOrEmpty(user.Id);
 

@@ -5,7 +5,9 @@ namespace Deed.Application.BankConnections.Specifications;
 
 internal sealed class BankConnectionByUserSpecification : BaseSpecification<BankConnection>
 {
-    public BankConnectionByUserSpecification(string createdBy, bool tracking = false)
+    public BankConnectionByUserSpecification(
+        string createdBy,
+        bool tracking = false)
         : base(c => c.CreatedBy == createdBy)
     {
         Tracking = tracking;

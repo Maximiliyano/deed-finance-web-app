@@ -1,0 +1,28 @@
+﻿using Deed.Domain.Constants;
+using Deed.Domain.Results;
+
+namespace Deed.Domain.Errors;
+
+public static partial class ValidationErrors
+{
+    public static class Category
+    {
+        public static Error EmptyName
+            => Error.BadRequest(nameof(EmptyName), "The category name is required.");
+
+        public static Error NameTooLong
+            => Error.BadRequest(nameof(NameTooLong), $"The category name should be less than {ValidationConstants.MaxLengthName}");
+
+        public static Error InvalidType
+            => Error.BadRequest(nameof(InvalidType), "The category type is invalid.");
+
+        public static Error AlreadyExists
+            => Error.Conflict(nameof(AlreadyExists), "The category was already exists.");
+
+        public static Error InvalidIcon
+            => Error.BadRequest(nameof(InvalidIcon), "The category icon is invalid.");
+
+        public static Error InvalidColor
+            => Error.BadRequest(nameof(InvalidColor), "The category color is invalid.");
+    }
+}

@@ -5,7 +5,10 @@ namespace Deed.Application.BankConnections.Service;
 
 internal static partial class BankTransactionClassifier
 {
-    internal static BankTransactionType Classify(BankTransactionDirection direction, string? counterparty, string? purpose)
+    internal static BankTransactionType Classify(
+        BankTransactionDirection direction,
+        string? counterparty,
+        string? purpose)
     {
         var text = $"{counterparty} {purpose}";
 

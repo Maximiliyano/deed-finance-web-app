@@ -8,5 +8,4 @@ public sealed record CreateIncomeCommand(
     decimal Amount,
     DateTimeOffset PaymentDate,
     string? Purpose,
-    IEnumerable<string> TagNames
-) : ICommand<int>;
+    IEnumerable<string> TagNames) : ICommand<int>;

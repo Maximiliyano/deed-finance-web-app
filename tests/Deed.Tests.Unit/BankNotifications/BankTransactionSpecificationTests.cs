@@ -122,7 +122,9 @@ public sealed class BankTransactionSpecificationTests
     [InlineData("CARD PAY", true)]
     [InlineData("KYIV", true)]
     [InlineData("BOLT", false)]
-    public void ListSpecification_Search_MatchesCounterpartyPurposeAndAccount(string search, bool expected)
+    public void ListSpecification_Search_MatchesCounterpartyPurposeAndAccount(
+        string search,
+        bool expected)
     {
         // Arrange
         var matches = new BankTransactionsByUserSpecification("owner", search: search).Criteria!.Compile();
@@ -225,7 +227,10 @@ public sealed class BankTransactionSpecificationTests
         return item;
     }
 
-    private static BankNotification Described(string? counterparty, string? purpose, string? accountLabel)
+    private static BankNotification Described(
+        string? counterparty,
+        string? purpose,
+        string? accountLabel)
     {
         var item = Notification(1);
         item.Counterparty = counterparty;
@@ -235,7 +240,9 @@ public sealed class BankTransactionSpecificationTests
         return item;
     }
 
-    private static BankNotification Notification(int? connectionId, string? currency = "UAH")
+    private static BankNotification Notification(
+        int? connectionId,
+        string? currency = "UAH")
         => new()
         {
             ExternalId = "x",

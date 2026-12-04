@@ -5,5 +5,4 @@ public sealed record UpdateCapitalRequest(
     decimal? Balance,
     string? Currency,
     bool? IncludeInTotal,
-    bool? OnlyForSavings
-);
+    bool? OnlyForSavings);

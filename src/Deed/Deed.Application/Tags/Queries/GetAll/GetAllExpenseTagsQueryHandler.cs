@@ -7,7 +7,9 @@ using Deed.Domain.Results;
 
 namespace Deed.Application.Tags.Queries.GetAll;
 
-internal sealed class GetAllExpenseTagsQueryHandler(IExpenseTagRepository expenseTagRepository, IUser user)
+internal sealed class GetAllExpenseTagsQueryHandler(
+    IExpenseTagRepository expenseTagRepository,
+    IUser user)
     : IQueryHandler<GetAllExpenseTagsQuery, List<ExpenseTagResponse>>
 {
     public async Task<Result<List<ExpenseTagResponse>>> Handle(

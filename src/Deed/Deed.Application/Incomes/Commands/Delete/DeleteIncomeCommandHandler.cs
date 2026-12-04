@@ -15,7 +15,9 @@ internal sealed class DeleteIncomeCommandHandler(
     IUser user)
     : ICommandHandler<DeleteIncomeCommand>
 {
-    public async Task<Result> Handle(DeleteIncomeCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        DeleteIncomeCommand command,
+        CancellationToken cancellationToken)
     {
         var income = await incomeRepository.GetAsync(new IncomeByIdSpecification(command.Id, user.Id), cancellationToken).ConfigureAwait(false);
 

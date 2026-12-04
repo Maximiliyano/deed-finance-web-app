@@ -6,26 +6,27 @@ namespace Deed.Tests.Unit.Statements;
 public sealed class StatementValuesTests
 {
     [Theory]
-    [InlineData("-150.00", -150.00, null)]
-    [InlineData("+30 000.00", 30000.00, null)]
-    [InlineData("1 234,56", 1234.56, null)]
-    [InlineData("1,234.56", 1234.56, null)]
-    [InlineData("1.234,56", 1234.56, null)]
-    [InlineData("-150,00 UAH", -150.00, "UAH")]
-    [InlineData("150.00 ₴", 150.00, "UAH")]
-    [InlineData("− 25,50 $", -25.50, "USD")]
-    [InlineData("(40.00)", -40.00, null)]
-    [InlineData("0,50", 0.50, null)]
-    [InlineData("12 EUR", 12, "EUR")]
-    public void TryParseAmount_ReadableAmounts_AreParsedWithSignAndCurrency(string text, double expected, string? currency)
+    [InlineData("-150.00", -150.00)]
+    [InlineData("+30 000.00", 30000.00)]
+    [InlineData("1 234,56", 1234.56)]
+    [InlineData("1,234.56", 1234.56)]
+    [InlineData("1.234,56", 1234.56)]
+    [InlineData("-150,00 UAH", -150.00)]
+    [InlineData("150.00 ₴", 150.00)]
+    [InlineData("− 25,50", -25.50)]
+    [InlineData("(40.00)", -40.00)]
+    [InlineData("0,50", 0.50)]
+    [InlineData("-1234.5", -1234.5)]
+    public void TryParseAmount_ReadableAmounts_AreParsedWithTheirSign(
+        string text,
+        double expected)
     {
         // Act
-        var parsed = StatementValues.TryParseAmount(text, out var value, out var found);
+        var parsed = StatementValues.TryParseAmount(text, out var value);
 
         // Assert
         parsed.Should().BeTrue();
         value.Should().Be((decimal)expected);
-        found.Should().Be(currency);
     }
 
     [Theory]
@@ -37,7 +38,7 @@ public sealed class StatementValuesTests
     public void TryParseAmount_NotAnAmount_IsRejected(string text)
     {
         // Act
-        var parsed = StatementValues.TryParseAmount(text, out _, out _);
+        var parsed = StatementValues.TryParseAmount(text, out _);
 
         // Assert
         parsed.Should().BeFalse();
@@ -48,8 +49,15 @@ public sealed class StatementValuesTests
     [InlineData("26.11.26", 2026, 11, 26, 12, 0)]
     [InlineData("2026-11-26", 2026, 11, 26, 12, 0)]
     [InlineData("26/11/2026 14:05", 2026, 11, 26, 14, 5)]
-    [InlineData("1.2.2026 09:30:15", 2026, 2, 1, 9, 30)]
-    public void TryParseDate_KnownFormats_AreParsed(string text, int year, int month, int day, int hour, int minute)
+    [InlineData("2026-11-26 09:30:15", 2026, 11, 26, 9, 30)]
+    [InlineData("46352.6041666667", 2026, 11, 26, 14, 30)]
+    public void TryParseDate_KnownFormatsAndExcelSerials_AreParsed(
+        string text,
+        int year,
+        int month,
+        int day,
+        int hour,
+        int minute)
     {
         // Act
         var parsed = StatementValues.TryParseDate(text, out var value);
@@ -64,6 +72,7 @@ public sealed class StatementValuesTests
     [InlineData("26.13.2026")]
     [InlineData("hello")]
     [InlineData("26.11.2026 25:00")]
+    [InlineData("12.5")]
     public void TryParseDate_ImpossibleDates_AreRejected(string text)
     {
         // Act
@@ -74,36 +83,22 @@ public sealed class StatementValuesTests
     }
 
     [Theory]
-    [InlineData("26.11.2026", true, false)]
-    [InlineData("2026-11-26", true, false)]
-    [InlineData("14:05", false, true)]
-    [InlineData("14:05:09", false, true)]
-    [InlineData("Silpo", false, false)]
-    [InlineData("26.11.2026,", false, false)]
-    public void Tokens_AreClassifiedAsWholeWords(string text, bool isDate, bool isTime)
-    {
-        // Assert
-        StatementValues.IsDateToken(text).Should().Be(isDate);
-        StatementValues.IsTimeToken(text).Should().Be(isTime);
-    }
-
-    [Fact]
-    public void FindIban_ReadsAUkrainianIbanFromText()
+    [InlineData("UAH", "UAH")]
+    [InlineData("uah", "UAH")]
+    [InlineData("грн", "UAH")]
+    [InlineData("₴", "UAH")]
+    [InlineData("$", "USD")]
+    [InlineData("EUR", "EUR")]
+    [InlineData("  ", null)]
+    [InlineData(null, null)]
+    public void NormalizeCurrency_ReturnsTheIsoCode(
+        string? text,
+        string? expected)
     {
         // Act
-        var iban = StatementValues.FindIban("Account UA213223130000026007233566001 statement");
+        var currency = StatementValues.NormalizeCurrency(text);
 
         // Assert
-        iban.Should().Be("UA213223130000026007233566001");
-    }
-
-    [Fact]
-    public void FindAmounts_ReturnsEveryTwoDecimalAmountInOrder()
-    {
-        // Act
-        var amounts = StatementValues.FindAmounts("Closing balance 12 345,67 UAH (opening 1 000.00)");
-
-        // Assert
-        amounts.Should().Equal(12345.67m, 1000.00m);
+        currency.Should().Be(expected);
     }
 }

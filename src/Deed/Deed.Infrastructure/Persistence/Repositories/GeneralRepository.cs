@@ -12,11 +12,15 @@ internal abstract class GeneralRepository<TEntity>(IDeedDbContext context)
     protected IDeedDbContext DbContext { get; } = context;
     protected readonly DbSet<TEntity> DbSet = context.Set<TEntity>();
 
-    public async Task<IEnumerable<TEntity>> GetAllAsync(ISpecification<TEntity> specification, CancellationToken cancellationToken = default) =>
+    public async Task<IEnumerable<TEntity>> GetAllAsync(
+        ISpecification<TEntity> specification,
+        CancellationToken cancellationToken = default) =>
         await ApplySpecification(specification)
             .ToListAsync(cancellationToken);
 
-    public async Task<TEntity?> GetAsync(ISpecification<TEntity> specification, CancellationToken cancellationToken = default) =>
+    public async Task<TEntity?> GetAsync(
+        ISpecification<TEntity> specification,
+        CancellationToken cancellationToken = default) =>
         await ApplySpecification(specification)
             .SingleOrDefaultAsync(cancellationToken);
 
@@ -35,11 +39,15 @@ internal abstract class GeneralRepository<TEntity>(IDeedDbContext context)
     public void Delete(TEntity entity) => 
         DbSet.Remove(entity);
 
-    public async Task<bool> AnyAsync(ISpecification<TEntity> specification, CancellationToken cancellationToken = default) =>
+    public async Task<bool> AnyAsync(
+        ISpecification<TEntity> specification,
+        CancellationToken cancellationToken = default) =>
         await ApplySpecification(specification)
             .AnyAsync(cancellationToken);
 
-    public async Task<int> CountAsync(ISpecification<TEntity> specification, CancellationToken cancellationToken = default) =>
+    public async Task<int> CountAsync(
+        ISpecification<TEntity> specification,
+        CancellationToken cancellationToken = default) =>
         await ApplySpecification(specification)
             .CountAsync(cancellationToken);
 

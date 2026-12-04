@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { CURRENCY_DEFAULT } from '../../../../core/types/currency-type';
 import { SharedModule } from '../../../../shared/shared.module';
-import { DashboardSummary } from '../../models/dashboard-summary.model';
+import { DashboardSummary } from '../../models/dashboard-summary';
 import { DashboardStore } from '../../services/dashboard-store.service';
 import { PeriodBarComponent } from '../period-bar/period-bar.component';
 

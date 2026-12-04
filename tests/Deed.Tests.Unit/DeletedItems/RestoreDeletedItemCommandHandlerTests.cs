@@ -376,10 +376,15 @@ public sealed class RestoreDeletedItemCommandHandlerTests
                 Arg.Any<Expression<Func<TEntity, object?>>[]>())
             .Returns(entity);
 
-    private static Capital LiveCapital(int id, decimal balance)
+    private static Capital LiveCapital(
+        int id,
+        decimal balance)
         => new(id) { Name = $"Capital {id}", Balance = balance, Currency = CurrencyType.UAH };
 
-    private static Expense DeletedExpense(int id, Capital capital, decimal amount)
+    private static Expense DeletedExpense(
+        int id,
+        Capital capital,
+        decimal amount)
         => new(id)
         {
             Amount = amount,

@@ -13,7 +13,9 @@ internal sealed class GetBankAccountsQueryHandler(
     IBankConnectionRepository connectionRepository)
     : IQueryHandler<GetBankAccountsQuery, IReadOnlyList<LinkedBankAccountResponse>>
 {
-    public async Task<Result<IReadOnlyList<LinkedBankAccountResponse>>> Handle(GetBankAccountsQuery query, CancellationToken cancellationToken)
+    public async Task<Result<IReadOnlyList<LinkedBankAccountResponse>>> Handle(
+        GetBankAccountsQuery query,
+        CancellationToken cancellationToken)
     {
         var accounts = await accountRepository
             .GetAllAsync(new BankAccountsByUserSpecification(user.Id), cancellationToken)

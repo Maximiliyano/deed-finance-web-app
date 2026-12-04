@@ -11,7 +11,9 @@ public sealed class GetAdminUsersQueryValidatorTests
     [InlineData(1, 1)]
     [InlineData(3, 20)]
     [InlineData(1, 100)]
-    public void Validate_ValidPaging_Passes(int page, int pageSize)
+    public void Validate_ValidPaging_Passes(
+        int page,
+        int pageSize)
     {
         // Arrange
         var query = new GetAdminUsersQuery(page, pageSize, "ann");
@@ -28,7 +30,9 @@ public sealed class GetAdminUsersQueryValidatorTests
     [InlineData(-1, 20)]
     [InlineData(1, 0)]
     [InlineData(1, 101)]
-    public void Validate_InvalidPaging_Fails(int page, int pageSize)
+    public void Validate_InvalidPaging_Fails(
+        int page,
+        int pageSize)
     {
         // Arrange
         var query = new GetAdminUsersQuery(page, pageSize);

@@ -7,7 +7,9 @@ using Deed.Domain.Results;
 
 namespace Deed.Application.BudgetEstimations.Queries.GetAll;
 
-internal sealed class GetAllBudgetEstimationsQueryHandler(IBudgetEstimationRepository repository, IUser user)
+internal sealed class GetAllBudgetEstimationsQueryHandler(
+    IBudgetEstimationRepository repository,
+    IUser user)
     : IQueryHandler<GetAllBudgetEstimationsQuery, IEnumerable<BudgetEstimationResponse>>
 {
     public async Task<Result<IEnumerable<BudgetEstimationResponse>>> Handle(

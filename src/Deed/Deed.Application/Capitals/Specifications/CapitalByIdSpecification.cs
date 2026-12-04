@@ -12,8 +12,7 @@ internal sealed class CapitalByIdSpecification : BaseSpecification<Capital>
         bool includeIncomes = false,
         bool includeTransfersIn = false,
         bool includeTransfersOut = false,
-        bool tracking = false
-    ) : base(c => c.Id == id && (createdBy == null || c.CreatedBy == createdBy))
+        bool tracking = false) : base(c => c.Id == id && (createdBy == null || c.CreatedBy == createdBy))
     {
         if (tracking)
         {

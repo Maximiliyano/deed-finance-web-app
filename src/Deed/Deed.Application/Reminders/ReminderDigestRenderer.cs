@@ -185,7 +185,9 @@ internal static class ReminderDigestRenderer
             """;
     }
 
-    private static string DeadlineLabel(DateTimeOffset? deadline, DateTimeOffset now)
+    private static string DeadlineLabel(
+        DateTimeOffset? deadline,
+        DateTimeOffset now)
     {
         if (deadline is not { } value)
         {
@@ -219,10 +221,15 @@ internal static class ReminderDigestRenderer
         return $"Transfers {direction}";
     }
 
-    private static string Signed(BankTransactionDirection direction, decimal amount, string currency)
+    private static string Signed(
+        BankTransactionDirection direction,
+        decimal amount,
+        string currency)
         => $"{(direction == BankTransactionDirection.Incoming ? "+" : "-")}{Money(amount, currency)}";
 
-    private static string Money(decimal amount, string currency)
+    private static string Money(
+        decimal amount,
+        string currency)
         => $"{amount.ToString("N2", Culture)} {Encode(currency)}".TrimEnd();
 
     private static string Encode(string? value)

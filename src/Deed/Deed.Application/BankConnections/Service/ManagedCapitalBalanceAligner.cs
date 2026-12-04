@@ -11,7 +11,10 @@ internal sealed class ManagedCapitalBalanceAligner(
     IBankNotificationRepository notificationRepository)
     : IManagedCapitalBalanceAligner
 {
-    public async Task<bool> AlignAsync(BankConnection connection, decimal bankBalance, CancellationToken cancellationToken)
+    public async Task<bool> AlignAsync(
+        BankConnection connection,
+        decimal bankBalance,
+        CancellationToken cancellationToken)
     {
         if (connection.CapitalId is null)
         {

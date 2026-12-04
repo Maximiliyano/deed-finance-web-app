@@ -16,7 +16,9 @@ internal sealed class GetDeletedItemsQueryHandler(
     IUser user)
     : IQueryHandler<GetDeletedItemsQuery, DeletedItemsResponse>
 {
-    public async Task<Result<DeletedItemsResponse>> Handle(GetDeletedItemsQuery query, CancellationToken cancellationToken)
+    public async Task<Result<DeletedItemsResponse>> Handle(
+        GetDeletedItemsQuery query,
+        CancellationToken cancellationToken)
     {
         var months = options.Value.RetentionMonths;
         var since = dateTimeProvider.UtcNow.AddMonths(-months);

@@ -13,7 +13,9 @@ internal sealed class CancelBankHistoryCommandHandler(
     IUnitOfWork unitOfWork)
     : ICommandHandler<CancelBankHistoryCommand>
 {
-    public async Task<Result> Handle(CancelBankHistoryCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        CancelBankHistoryCommand command,
+        CancellationToken cancellationToken)
     {
         var connections = (await repository
             .GetAllAsync(new BankConnectionByUserSpecification(user.Id, tracking: true), cancellationToken)

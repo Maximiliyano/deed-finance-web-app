@@ -10,10 +10,11 @@ namespace Deed.Application.Capitals.Queries.GetAll;
 
 internal sealed class GetAllCapitalsQueryHandler(
     IUser user,
-    ICapitalRepository repository
-) : IQueryHandler<GetAllCapitalsQuery, IEnumerable<CapitalResponse>>
+    ICapitalRepository repository) : IQueryHandler<GetAllCapitalsQuery, IEnumerable<CapitalResponse>>
 {
-    public async Task<Result<IEnumerable<CapitalResponse>>> Handle(GetAllCapitalsQuery query, CancellationToken cancellationToken)
+    public async Task<Result<IEnumerable<CapitalResponse>>> Handle(
+        GetAllCapitalsQuery query,
+        CancellationToken cancellationToken)
     {
         var summaries = await repository
             .GetSummariesAsync(new CapitalsByQueryParamsSpecification(user?.Id, query.SearchTerm, query.SortBy, query.SortDirection, query.FilterBy), cancellationToken)
@@ -22,7 +23,10 @@ internal sealed class GetAllCapitalsQueryHandler(
         return Result.Success(SortByTotals(summaries.ToResponses(), query.SortBy, query.SortDirection));
     }
 
-    private static IEnumerable<CapitalResponse> SortByTotals(IEnumerable<CapitalResponse> capitals, string? sortBy, string? sortDirection)
+    private static IEnumerable<CapitalResponse> SortByTotals(
+        IEnumerable<CapitalResponse> capitals,
+        string? sortBy,
+        string? sortDirection)
     {
         Func<CapitalResponse, decimal>? keySelector = sortBy switch
         {

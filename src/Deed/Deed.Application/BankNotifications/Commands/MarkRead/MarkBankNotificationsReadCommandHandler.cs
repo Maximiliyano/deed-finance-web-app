@@ -10,7 +10,9 @@ internal sealed class MarkBankNotificationsReadCommandHandler(
     IBankNotificationRepository repository)
     : ICommandHandler<MarkBankNotificationsReadCommand>
 {
-    public async Task<Result> Handle(MarkBankNotificationsReadCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        MarkBankNotificationsReadCommand command,
+        CancellationToken cancellationToken)
     {
         var ids = command.Ids is { Count: > 0 } ? command.Ids : null;
 

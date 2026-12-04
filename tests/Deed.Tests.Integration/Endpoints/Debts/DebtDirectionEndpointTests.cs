@@ -118,7 +118,9 @@ public sealed class DebtDirectionEndpointTests(DeedApiFactory factory) : Integra
         seen.Should().BeEmpty();
     }
 
-    private static object UpdateBody(DebtResponse debt, int payInto)
+    private static object UpdateBody(
+        DebtResponse debt,
+        int payInto)
         => new
         {
             item = debt.Item,
@@ -133,7 +135,11 @@ public sealed class DebtDirectionEndpointTests(DeedApiFactory factory) : Integra
             payFromCapitalId = payInto
         };
 
-    private static async Task<int> CreateAsync(HttpClient client, string? direction, int capitalId, decimal amount)
+    private static async Task<int> CreateAsync(
+        HttpClient client,
+        string? direction,
+        int capitalId,
+        decimal amount)
     {
         HttpResponseMessage response = await client.PostAsJsonAsync("/api/debts", Body(direction, capitalId, amount));
         response.EnsureSuccessStatusCode();
@@ -141,7 +147,10 @@ public sealed class DebtDirectionEndpointTests(DeedApiFactory factory) : Integra
         return await response.Content.ReadFromJsonAsync<int>();
     }
 
-    private static object Body(string? direction, int capitalId, decimal amount)
+    private static object Body(
+        string? direction,
+        int capitalId,
+        decimal amount)
         => new
         {
             item = $"Debt_{Guid.NewGuid():N}"[..12],

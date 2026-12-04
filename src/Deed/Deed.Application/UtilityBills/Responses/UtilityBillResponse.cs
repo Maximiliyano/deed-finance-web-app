@@ -19,5 +19,4 @@ public sealed record UtilityBillResponse(
     decimal? UnitPrice = null,
     string? Unit = null,
     decimal? PreviousReading = null,
-    decimal? PaidMeterReading = null
-);
+    decimal? PaidMeterReading = null);

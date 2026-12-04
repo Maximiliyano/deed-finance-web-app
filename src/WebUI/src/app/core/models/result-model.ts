@@ -1,5 +1,5 @@
-import { Error } from "./error-model";
+import { Error } from './error-model';
 
 export interface Result {
-    errors: Error[];
+  errors: Error[];
 }

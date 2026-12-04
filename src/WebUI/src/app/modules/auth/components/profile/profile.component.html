@@ -254,6 +254,26 @@
           </div>
         }
 
+        @if (bankConnections().length > 0) {
+          <label class="toggle-row">
+            <span class="toggle-info">
+              <span class="toggle-label">AI category suggestions</span>
+              <span class="toggle-hint"
+                >For bank transactions that no rule or keyword recognises, the merchant name, bank category code and
+                direction are sent to an AI service to suggest a category. Amounts, accounts and your name are never
+                sent, person-to-person transfers are skipped, and a suggestion is only shown, never applied for
+                you.</span
+              >
+            </span>
+            <input
+              type="checkbox"
+              class="checkbox"
+              [checked]="aiSuggestions()"
+              (change)="setAiSuggestions($any($event.target).checked)"
+            />
+          </label>
+        }
+
         <div class="bank-add">
           <span class="bank-add-title">Add a bank</span>
           <div class="bank-add-options">

@@ -1,5 +1,13 @@
 const OPERATORS = /[+*/()]|.-/;
 
+export const normalizeExpression = (raw: string): string =>
+  raw
+    .replace(/,/g, '.')
+    .replace(/[×xX]/g, '*')
+    .replace(/[÷:]/g, '/')
+    .replace(/[−–—]/g, '-')
+    .replace(/[^\d.+\-*/() ]/g, '');
+
 export const hasOperator = (source: string): boolean => OPERATORS.test(source.replace(/\s+/g, ''));
 
 export const evaluateExpression = (source: string): number | null => {

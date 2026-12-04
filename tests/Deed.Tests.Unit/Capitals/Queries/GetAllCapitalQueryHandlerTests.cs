@@ -74,7 +74,10 @@ public sealed class GetAllCapitalQueryHandlerTests
     [InlineData(SortKeysConstants.Incomes, "asc", new[] { 1, 2, 3 })]
     [InlineData(SortKeysConstants.TransfersIn, "desc", new[] { 3, 2, 1 })]
     [InlineData(SortKeysConstants.TransfersOut, "asc", new[] { 3, 1, 2 })]
-    public async Task Handle_ShouldSortByTotals_InMemory(string sortBy, string? sortDirection, int[] expectedIds)
+    public async Task Handle_ShouldSortByTotals_InMemory(
+        string sortBy,
+        string? sortDirection,
+        int[] expectedIds)
     {
         // Arrange
         var summaries = new List<CapitalSummary>
@@ -98,7 +101,9 @@ public sealed class GetAllCapitalQueryHandlerTests
     [InlineData("name", "asc")]
     [InlineData("balance", "desc")]
     [InlineData(null, null)]
-    public async Task Handle_ShouldKeepDatabaseOrder_ForNonTotalSortKeys(string? sortBy, string? sortDirection)
+    public async Task Handle_ShouldKeepDatabaseOrder_ForNonTotalSortKeys(
+        string? sortBy,
+        string? sortDirection)
     {
         // Arrange
         var summaries = new List<CapitalSummary>
@@ -117,6 +122,11 @@ public sealed class GetAllCapitalQueryHandlerTests
         result.Value.Select(c => c.Id).Should().Equal(2, 1);
     }
 
-    private static CapitalSummary Summary(int id, decimal income = 0m, decimal expense = 0m, decimal transferIn = 0m, decimal transferOut = 0m) =>
+    private static CapitalSummary Summary(
+        int id,
+        decimal income = 0m,
+        decimal expense = 0m,
+        decimal transferIn = 0m,
+        decimal transferOut = 0m) =>
         new(new Capital(id) { Name = $"Capital {id}", Balance = 100m, Currency = CurrencyType.UAH }, income, expense, transferIn, transferOut);
 }

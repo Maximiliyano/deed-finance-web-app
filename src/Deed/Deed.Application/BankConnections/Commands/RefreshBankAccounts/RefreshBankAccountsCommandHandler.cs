@@ -5,10 +5,14 @@ using Deed.Domain.Results;
 
 namespace Deed.Application.BankConnections.Commands.RefreshBankAccounts;
 
-internal sealed class RefreshBankAccountsCommandHandler(IUser user, IBankAccountRefreshService refreshService)
+internal sealed class RefreshBankAccountsCommandHandler(
+    IUser user,
+    IBankAccountRefreshService refreshService)
     : ICommandHandler<RefreshBankAccountsCommand, int>
 {
-    public async Task<Result<int>> Handle(RefreshBankAccountsCommand command, CancellationToken cancellationToken)
+    public async Task<Result<int>> Handle(
+        RefreshBankAccountsCommand command,
+        CancellationToken cancellationToken)
     {
         var refreshed = await refreshService.RefreshUserAsync(user.Id, cancellationToken).ConfigureAwait(false);
 

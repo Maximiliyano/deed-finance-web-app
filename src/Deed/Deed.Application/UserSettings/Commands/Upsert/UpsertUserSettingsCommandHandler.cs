@@ -14,7 +14,9 @@ internal sealed class UpsertUserSettingsCommandHandler(
     IUser user)
     : ICommandHandler<UpsertUserSettingsCommand>
 {
-    public async Task<Result> Handle(UpsertUserSettingsCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        UpsertUserSettingsCommand command,
+        CancellationToken cancellationToken)
     {
         var existing = await repository.GetAsync(user.Id, cancellationToken).ConfigureAwait(false);
 
@@ -44,6 +46,7 @@ internal sealed class UpsertUserSettingsCommandHandler(
             existing.TimeZoneId = UserSettingsExtensions.NormalizeTimeZone(command.TimeZoneId);
             existing.EmailNotificationsEnabled = command.EmailNotificationsEnabled;
             existing.BankAlertsEmailEnabled = command.BankAlertsEmailEnabled;
+            existing.AiCategorySuggestionsEnabled = command.AiCategorySuggestionsEnabled;
 
             if (!user.IsImpersonating)
             {
@@ -60,7 +63,9 @@ internal sealed class UpsertUserSettingsCommandHandler(
         return Result.Success();
     }
 
-    private bool HasNoChanges(UpsertUserSettingsCommand command, UserSettingsEntity existing) =>
+    private bool HasNoChanges(
+        UpsertUserSettingsCommand command,
+        UserSettingsEntity existing) =>
         existing.Currency == Enum.Parse<CurrencyType>(command.Currency) &&
         existing.Theme == Enum.Parse<ThemeType>(command.Theme) &&
         existing.BalanceReminderEnabled == command.BalanceReminderEnabled &&
@@ -74,5 +79,6 @@ internal sealed class UpsertUserSettingsCommandHandler(
         existing.TimeZoneId == UserSettingsExtensions.NormalizeTimeZone(command.TimeZoneId) &&
         existing.EmailNotificationsEnabled == command.EmailNotificationsEnabled &&
         existing.BankAlertsEmailEnabled == command.BankAlertsEmailEnabled &&
+        existing.AiCategorySuggestionsEnabled == command.AiCategorySuggestionsEnabled &&
         (user.IsImpersonating || existing.Email == user.Email);
 }

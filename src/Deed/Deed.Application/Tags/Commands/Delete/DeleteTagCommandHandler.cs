@@ -8,10 +8,11 @@ namespace Deed.Application.Tags.Commands.Delete;
 
 internal sealed class DeleteTagCommandHandler(
     ITagRepository tagRepository,
-    IUnitOfWork unitOfWork
-) : ICommandHandler<DeleteTagCommand>
+    IUnitOfWork unitOfWork) : ICommandHandler<DeleteTagCommand>
 {
-    public async Task<Result> Handle(DeleteTagCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        DeleteTagCommand command,
+        CancellationToken cancellationToken)
     {
         var tag = await tagRepository.GetAsync(new TagByIdSpecification(command.Id), cancellationToken);
 

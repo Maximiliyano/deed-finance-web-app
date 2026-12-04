@@ -7,10 +7,14 @@ using Deed.Domain.Results;
 
 namespace Deed.Application.Capitals.Commands.PatchIncludeInTotal;
 
-internal sealed class PatchCapitalIncludeInTotalCommandHandler(ICapitalRepository repository, IUser user)
+internal sealed class PatchCapitalIncludeInTotalCommandHandler(
+    ICapitalRepository repository,
+    IUser user)
     : ICommandHandler<PatchCapitalIncludeInTotalCommand>
 {
-    public async Task<Result> Handle(PatchCapitalIncludeInTotalCommand request, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        PatchCapitalIncludeInTotalCommand request,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNullOrEmpty(user.Id);
 

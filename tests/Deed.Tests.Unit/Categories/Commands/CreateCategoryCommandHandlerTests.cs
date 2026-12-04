@@ -49,7 +49,9 @@ public sealed class CreateCategoryCommandHandlerTests
     [InlineData(" #ef4444 ", "#EF4444")]
     [InlineData("", null)]
     [InlineData(null, null)]
-    public async Task Handle_ShouldStoreNormalizedColor(string? color, string? expected)
+    public async Task Handle_ShouldStoreNormalizedColor(
+        string? color,
+        string? expected)
     {
         // Arrange
         var command = new CreateCategoryCommand("Food", CategoryType.Expenses, 0m, null, color);
@@ -66,7 +68,9 @@ public sealed class CreateCategoryCommandHandlerTests
     [InlineData(" fa-cart-shopping ", "fa-cart-shopping")]
     [InlineData("", null)]
     [InlineData(null, null)]
-    public async Task Handle_ShouldStoreNormalizedIcon(string? icon, string? expected)
+    public async Task Handle_ShouldStoreNormalizedIcon(
+        string? icon,
+        string? expected)
     {
         // Arrange
         var command = new CreateCategoryCommand("Food", CategoryType.Expenses, 0m, icon);

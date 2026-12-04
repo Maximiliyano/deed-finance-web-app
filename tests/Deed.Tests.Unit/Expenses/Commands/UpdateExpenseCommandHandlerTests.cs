@@ -86,8 +86,7 @@ public sealed class UpdateExpenseCommandHandlerTests
         int? categoryId,
         double? amount,
         string? purpose,
-        string[]? tagNamesArray
-        )
+        string[]? tagNamesArray)
     {
         // Arrange
         List<string>? tagNames = tagNamesArray?.ToList();
@@ -341,7 +340,9 @@ public sealed class UpdateExpenseCommandHandlerTests
         matches(new Capital(9) { Name = "x", Balance = 0, Currency = CurrencyType.UAH, CreatedBy = "someone-else" }).Should().BeFalse();
     }
 
-    private static Expense CreateExpense(decimal amount, decimal capitalBalance) => new(1)
+    private static Expense CreateExpense(
+        decimal amount,
+        decimal capitalBalance) => new(1)
     {
         Amount = amount,
         PaymentDate = DateTimeOffset.UtcNow,

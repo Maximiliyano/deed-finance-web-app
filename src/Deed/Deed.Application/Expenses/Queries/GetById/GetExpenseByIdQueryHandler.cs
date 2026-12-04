@@ -8,10 +8,14 @@ using Deed.Domain.Results;
 
 namespace Deed.Application.Expenses.Queries.GetById;
 
-internal sealed class GetExpenseByIdQueryHandler(IExpenseRepository repository, IUser user)
+internal sealed class GetExpenseByIdQueryHandler(
+    IExpenseRepository repository,
+    IUser user)
     : IQueryHandler<GetExpenseByIdQuery, ExpenseResponse>
 {
-    public async Task<Result<ExpenseResponse>> Handle(GetExpenseByIdQuery query, CancellationToken cancellationToken)
+    public async Task<Result<ExpenseResponse>> Handle(
+        GetExpenseByIdQuery query,
+        CancellationToken cancellationToken)
     {
         var expense = await repository.GetAsync(new ExpenseByIdSpecification(query.Id, user.Id), cancellationToken).ConfigureAwait(false);
 

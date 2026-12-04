@@ -14,7 +14,9 @@ internal sealed class DeleteExpenseCommandHandler(
     IUser user)
     : ICommandHandler<DeleteExpenseCommand>
 {
-    public async Task<Result> Handle(DeleteExpenseCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        DeleteExpenseCommand command,
+        CancellationToken cancellationToken)
     {
         var expense = await expenseRepository.GetAsync(new ExpenseByIdSpecification(command.Id, user.Id, includeCapital: true), cancellationToken).ConfigureAwait(false);
 

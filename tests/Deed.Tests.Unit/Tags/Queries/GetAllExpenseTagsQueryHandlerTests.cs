@@ -40,7 +40,9 @@ public sealed class GetAllExpenseTagsQueryHandlerTests
         matches(NewExpenseTag("food", createdBy: "someone-else")).Should().BeFalse();
     }
 
-    private static ExpenseTag NewExpenseTag(string tagName, string createdBy) => new()
+    private static ExpenseTag NewExpenseTag(
+        string tagName,
+        string createdBy) => new()
     {
         Tag = new Tag { Name = tagName },
         Expense = new Expense { Amount = 1m, PaymentDate = DateTimeOffset.UtcNow, CategoryId = 1, CapitalId = 1, CreatedBy = createdBy }

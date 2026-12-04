@@ -33,7 +33,11 @@ public sealed class ReminderDigestService(
     private const string SummarySubject = "Deed — Your financial summary";
     private const string UtilityBillsSubject = "Deed — Utility bills to pay";
 
-    public async Task<bool> SendAsync(UserSettingsEntity settings, ReminderDigestRequest request, DateTimeOffset now, CancellationToken cancellationToken = default)
+    public async Task<bool> SendAsync(
+        UserSettingsEntity settings,
+        ReminderDigestRequest request,
+        DateTimeOffset now,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(request);
@@ -80,7 +84,11 @@ public sealed class ReminderDigestService(
         return true;
     }
 
-    private async Task<DigestBalance> BuildBalanceAsync(string createdBy, CurrencyConverter converter, CurrencyType currency, CancellationToken cancellationToken)
+    private async Task<DigestBalance> BuildBalanceAsync(
+        string createdBy,
+        CurrencyConverter converter,
+        CurrencyType currency,
+        CancellationToken cancellationToken)
     {
         var capitals = (await capitalRepository
             .GetAllAsync(new CapitalsByQueryParamsSpecification(createdBy), cancellationToken)
@@ -93,7 +101,13 @@ public sealed class ReminderDigestService(
             [.. capitals.Select(c => new DigestCapital(c.Name, c.Balance, c.Currency))]);
     }
 
-    private async Task<DigestActivity> BuildActivityAsync(string createdBy, CurrencyConverter converter, CurrencyType currency, DateTimeOffset since, DateTimeOffset now, CancellationToken cancellationToken)
+    private async Task<DigestActivity> BuildActivityAsync(
+        string createdBy,
+        CurrencyConverter converter,
+        CurrencyType currency,
+        DateTimeOffset since,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
     {
         var expenses = await expenseRepository
             .GetTotalsByCategoryAsync(createdBy, null, since, now, cancellationToken)
@@ -118,7 +132,11 @@ public sealed class ReminderDigestService(
             topExpenses);
     }
 
-    private async Task<DigestBank?> BuildBankAsync(string createdBy, DateTimeOffset since, TimeZoneInfo zone, CancellationToken cancellationToken)
+    private async Task<DigestBank?> BuildBankAsync(
+        string createdBy,
+        DateTimeOffset since,
+        TimeZoneInfo zone,
+        CancellationToken cancellationToken)
     {
         var connections = await bankConnectionRepository
             .GetAllAsync(new BankConnectionByUserSpecification(createdBy), cancellationToken)
@@ -155,7 +173,11 @@ public sealed class ReminderDigestService(
         return new DigestBank(Math.Max(total, notifications.Count), totals, latest);
     }
 
-    private async Task<DigestUtilityBills?> BuildUtilityBillsAsync(string createdBy, DateTimeOffset now, TimeZoneInfo zone, CancellationToken cancellationToken)
+    private async Task<DigestUtilityBills?> BuildUtilityBillsAsync(
+        string createdBy,
+        DateTimeOffset now,
+        TimeZoneInfo zone,
+        CancellationToken cancellationToken)
     {
         var bills = await utilityBillRepository
             .GetAllAsync(new ActiveUtilityBillsWithPaymentsSpecification(createdBy, now), cancellationToken)
@@ -174,7 +196,9 @@ public sealed class ReminderDigestService(
         return due.Count == 0 ? null : new DigestUtilityBills(due, UtilityBillDueCalculator.ReminderDays);
     }
 
-    private async Task<DigestDebts?> BuildDebtsAsync(string createdBy, CancellationToken cancellationToken)
+    private async Task<DigestDebts?> BuildDebtsAsync(
+        string createdBy,
+        CancellationToken cancellationToken)
     {
         var debts = (await debtRepository
             .GetAllAsync(new UnpaidDebtsByUserSpecification(createdBy), cancellationToken)

@@ -8,7 +8,9 @@ namespace Deed.Infrastructure.Persistence.Repositories;
 internal sealed class TransferRepository(IDeedDbContext context)
     : GeneralRepository<Transfer>(context), ITransferRepository
 {
-    public async Task<IReadOnlySet<string>> GetBankExternalIdsAsync(int capitalId, CancellationToken cancellationToken = default) =>
+    public async Task<IReadOnlySet<string>> GetBankExternalIdsAsync(
+        int capitalId,
+        CancellationToken cancellationToken = default) =>
         (await DbContext.Transfers
             .IgnoreQueryFilters()
             .Where(t => (t.SourceCapitalId == capitalId || t.DestinationCapitalId == capitalId) && t.BankExternalId != null)

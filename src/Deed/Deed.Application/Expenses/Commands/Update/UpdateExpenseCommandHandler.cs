@@ -18,7 +18,9 @@ internal sealed class UpdateExpenseCommandHandler(
     IUser user)
     : ICommandHandler<UpdateExpenseCommand>
 {
-    public async Task<Result> Handle(UpdateExpenseCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        UpdateExpenseCommand command,
+        CancellationToken cancellationToken)
     {
         var expense = await expenseRepository.GetAsync(new ExpenseByIdSpecification(command.Id, user.Id, includeCapital: true, includeCategory: true, includeTags: true, enableTracking: true), cancellationToken).ConfigureAwait(false);
 
@@ -126,11 +128,16 @@ internal sealed class UpdateExpenseCommandHandler(
         return Result.Success();
     }
 
-    private static bool ChangesBankFacts(UpdateExpenseCommand command, Expense expense) =>
+    private static bool ChangesBankFacts(
+        UpdateExpenseCommand command,
+        Expense expense) =>
         command.CapitalId is not null && command.CapitalId != expense.CapitalId ||
         command.Amount is not null && command.Amount != expense.Amount;
 
-    private static bool HasNoChanges(UpdateExpenseCommand command, Expense expense, bool ignoreDate) =>
+    private static bool HasNoChanges(
+        UpdateExpenseCommand command,
+        Expense expense,
+        bool ignoreDate) =>
         (command.CategoryId is null || command.CategoryId == expense.CategoryId) &&
         (command.CapitalId is null || command.CapitalId == expense.CapitalId) &&
         (command.Amount is null || command.Amount == expense.Amount) &&

@@ -1,7 +1,6 @@
 import { computed, signal } from '@angular/core';
 import { QueryTimeRange } from './query-time-range';
-
-export type PeriodFilter = 'day' | 'month' | 'year' | 'custom';
+import { PeriodFilter } from './period-filter';
 
 const DAY_MS = 86_400_000;
 

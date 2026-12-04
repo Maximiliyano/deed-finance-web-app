@@ -2,7 +2,9 @@ namespace Deed.Domain.Results;
 
 public class Result
 {
-    protected Result(bool isSuccess, IList<Error> errors)
+    protected Result(
+        bool isSuccess,
+        IList<Error> errors)
     {
         if (isSuccess && errors.Any(x => x != Error.None) ||
             !isSuccess && errors.Any(x => x == Error.None))
@@ -30,19 +32,4 @@ public class Result
 
     public static Result<TValue> Failure<TValue>(IList<Error> errors) => new(default!, false, errors);
 
-}
-
-public class Result<TValue> : Result
-{
-    protected internal Result(TValue value, bool isSuccess, IList<Error> errors)
-        : base(isSuccess, errors)
-    {
-        Value = value;
-    }
-
-    public static implicit operator Result<TValue>(TValue value) => Success(value);
-
-    public static new Result<TValue> Failure(IList<Error> errors) => new(default!, false, errors);
-
-    public TValue Value { get; }
 }

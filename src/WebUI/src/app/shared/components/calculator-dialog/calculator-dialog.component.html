@@ -1,0 +1,53 @@
+<div class="dialog-header">
+  <h2 class="dialog-title">Calculator</h2>
+</div>
+
+<div class="dialog-body calc">
+  <div class="calc-screen">
+    <input
+      #display
+      class="calc-display"
+      type="text"
+      inputmode="none"
+      autocomplete="off"
+      spellcheck="false"
+      aria-label="Expression"
+      placeholder="0"
+      [value]="expression()"
+      (input)="onInput($event)"
+      (keydown.enter)="onEnter($event)"
+    />
+    <span class="calc-result" aria-live="polite">
+      @if (result() !== null && showsSteps()) {
+        = {{ result() | number: '1.2-2' }} {{ currency }}
+      } @else {
+        &nbsp;
+      }
+    </span>
+  </div>
+
+  <div class="calc-keys" role="group" aria-label="Calculator keys">
+    @for (row of rows; track $index) {
+      @for (key of row; track key.value) {
+        <button
+          type="button"
+          class="calc-key"
+          [class.calc-key-operator]="key.kind === 'operator'"
+          [class.calc-key-action]="key.kind === 'action'"
+          [class.calc-key-equals]="key.kind === 'equals'"
+          [attr.aria-label]="key.aria ?? key.label"
+          (click)="press(key)"
+        >
+          {{ key.label }}
+        </button>
+      }
+    }
+  </div>
+</div>
+
+<div class="dialog-footer">
+  <button type="button" class="btn btn-secondary btn-sm" (click)="cancel()">Cancel</button>
+  <button type="button" class="btn btn-primary btn-sm" [disabled]="!canUse()" (click)="confirm()">
+    Use {{ result() !== null && canUse() ? (result() | number: '1.2-2') : 'result' }}
+  </button>
+</div>

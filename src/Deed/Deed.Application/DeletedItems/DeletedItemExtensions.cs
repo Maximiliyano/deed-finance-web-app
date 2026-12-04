@@ -9,10 +9,14 @@ internal static class DeletedItemExtensions
     private const string In = "In";
     private const string Out = "Out";
 
-    public static DeletedItemResponse ToDeletedItem(this Capital capital, int retentionMonths)
+    public static DeletedItemResponse ToDeletedItem(
+        this Capital capital,
+        int retentionMonths)
         => Create(DeletedItemKind.Capital, capital, retentionMonths, capital.Name, null, capital.Balance, capital.Currency.ToString(), null, null);
 
-    public static DeletedItemResponse ToDeletedItem(this Expense expense, int retentionMonths)
+    public static DeletedItemResponse ToDeletedItem(
+        this Expense expense,
+        int retentionMonths)
         => Create(
             DeletedItemKind.Expense,
             expense,
@@ -24,7 +28,9 @@ internal static class DeletedItemExtensions
             Out,
             DeletedItemRules.BlockedBy(expense));
 
-    public static DeletedItemResponse ToDeletedItem(this Income income, int retentionMonths)
+    public static DeletedItemResponse ToDeletedItem(
+        this Income income,
+        int retentionMonths)
         => Create(
             DeletedItemKind.Income,
             income,
@@ -36,7 +42,9 @@ internal static class DeletedItemExtensions
             In,
             DeletedItemRules.BlockedBy(income));
 
-    public static DeletedItemResponse ToDeletedItem(this Transfer transfer, int retentionMonths)
+    public static DeletedItemResponse ToDeletedItem(
+        this Transfer transfer,
+        int retentionMonths)
         => Create(
             DeletedItemKind.Transfer,
             transfer,
@@ -48,10 +56,14 @@ internal static class DeletedItemExtensions
             null,
             DeletedItemRules.BlockedBy(transfer));
 
-    public static DeletedItemResponse ToDeletedItem(this Goal goal, int retentionMonths)
+    public static DeletedItemResponse ToDeletedItem(
+        this Goal goal,
+        int retentionMonths)
         => Create(DeletedItemKind.Goal, goal, retentionMonths, goal.Title, goal.Note, goal.TargetAmount, goal.Currency.ToString(), null, null);
 
-    public static DeletedItemResponse ToDeletedItem(this Debt debt, int retentionMonths)
+    public static DeletedItemResponse ToDeletedItem(
+        this Debt debt,
+        int retentionMonths)
         => Create(
             DeletedItemKind.Debt,
             debt,
@@ -63,7 +75,9 @@ internal static class DeletedItemExtensions
             null,
             null);
 
-    public static DeletedItemResponse ToDeletedItem(this BudgetEstimation estimation, int retentionMonths)
+    public static DeletedItemResponse ToDeletedItem(
+        this BudgetEstimation estimation,
+        int retentionMonths)
         => Create(
             DeletedItemKind.BudgetEstimation,
             estimation,
@@ -75,7 +89,9 @@ internal static class DeletedItemExtensions
             null,
             null);
 
-    public static DeletedItemResponse ToDeletedItem(this UtilityBill bill, int retentionMonths)
+    public static DeletedItemResponse ToDeletedItem(
+        this UtilityBill bill,
+        int retentionMonths)
         => Create(
             DeletedItemKind.UtilityBill,
             bill,
@@ -114,6 +130,8 @@ internal static class DeletedItemExtensions
             blocked?.Message);
     }
 
-    private static string? Join(string? first, string? second)
+    private static string? Join(
+        string? first,
+        string? second)
         => string.Join(" · ", new[] { first, second }.Where(part => !string.IsNullOrWhiteSpace(part)));
 }

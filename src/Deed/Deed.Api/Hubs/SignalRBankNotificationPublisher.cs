@@ -7,6 +7,9 @@ namespace Deed.Api.Hubs;
 internal sealed class SignalRBankNotificationPublisher(IHubContext<BankNotificationsHub> hub)
     : IBankNotificationPublisher
 {
-    public Task PublishAsync(string userId, IReadOnlyList<BankNotificationResponse> notifications, CancellationToken cancellationToken)
+    public Task PublishAsync(
+        string userId,
+        IReadOnlyList<BankNotificationResponse> notifications,
+        CancellationToken cancellationToken)
         => hub.Clients.User(userId).SendAsync(BankNotificationsHub.ReceiveMethod, notifications, cancellationToken);
 }

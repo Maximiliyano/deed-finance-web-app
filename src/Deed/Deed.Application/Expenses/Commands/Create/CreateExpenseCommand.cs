@@ -8,5 +8,4 @@ public sealed record CreateExpenseCommand(
     decimal Amount,
     DateTimeOffset PaymentDate,
     string? Purpose,
-    List<string> TagNames
-) : ICommand<int>;
+    List<string> TagNames) : ICommand<int>;

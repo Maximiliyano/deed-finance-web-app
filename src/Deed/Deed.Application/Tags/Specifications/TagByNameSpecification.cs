@@ -5,7 +5,9 @@ namespace Deed.Application.Tags.Specifications;
 
 internal sealed class TagByNameSpecification : BaseSpecification<Tag>
 {
-    public TagByNameSpecification(string name, bool tracking = false)
+    public TagByNameSpecification(
+        string name,
+        bool tracking = false)
         : base(et => StringComparer.CurrentCultureIgnoreCase.Compare(et.Name, name) == 0)
     {
         Tracking = tracking;

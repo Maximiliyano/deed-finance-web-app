@@ -13,7 +13,9 @@ internal sealed class GetIncomeByIdQueryHandler(
     IUser user)
     : IQueryHandler<GetIncomeByIdQuery, IncomeResponse>
 {
-    public async Task<Result<IncomeResponse>> Handle(GetIncomeByIdQuery query, CancellationToken cancellationToken)
+    public async Task<Result<IncomeResponse>> Handle(
+        GetIncomeByIdQuery query,
+        CancellationToken cancellationToken)
     {
         var income = await repository.GetAsync(new IncomeByIdSpecification(query.Id, user.Id), cancellationToken).ConfigureAwait(false);
 

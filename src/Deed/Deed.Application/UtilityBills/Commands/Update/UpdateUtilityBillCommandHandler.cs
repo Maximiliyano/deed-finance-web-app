@@ -16,7 +16,9 @@ internal sealed class UpdateUtilityBillCommandHandler(
     IUser user)
     : ICommandHandler<UpdateUtilityBillCommand>
 {
-    public async Task<Result> Handle(UpdateUtilityBillCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        UpdateUtilityBillCommand command,
+        CancellationToken cancellationToken)
     {
         var bill = await repository
             .GetAsync(new UtilityBillByIdSpecification(command.Id, user.Id), cancellationToken)
@@ -51,7 +53,9 @@ internal sealed class UpdateUtilityBillCommandHandler(
         return Result.Success();
     }
 
-    private static bool HasNoChanges(UpdateUtilityBillCommand command, UtilityBill bill) =>
+    private static bool HasNoChanges(
+        UpdateUtilityBillCommand command,
+        UtilityBill bill) =>
         bill.Name == command.Name.Trim() &&
         bill.EstimatedAmount == command.EstimatedAmount &&
         bill.Currency == Enum.Parse<CurrencyType>(command.Currency) &&

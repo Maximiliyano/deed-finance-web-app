@@ -190,7 +190,9 @@ public sealed class BankLinkingEndpointTests(DeedApiFactory factory)
     private static decimal UniqueAmount()
         => 1000m + Random.Shared.Next(1, 800_000) / 100m;
 
-    private async Task<List<int>> SetOtherCategoriesDeletedAsync(bool deleted, List<int> originals)
+    private async Task<List<int>> SetOtherCategoriesDeletedAsync(
+        bool deleted,
+        List<int> originals)
     {
         using IServiceScope scope = CreateDbScope();
         DeedDbContext db = scope.ServiceProvider.GetRequiredService<DeedDbContext>();
@@ -223,7 +225,9 @@ public sealed class BankLinkingEndpointTests(DeedApiFactory factory)
         return originals;
     }
 
-    private async Task<int> SeedConnectionAsync(string userId, string iban)
+    private async Task<int> SeedConnectionAsync(
+        string userId,
+        string iban)
     {
         using IServiceScope scope = CreateDbScope();
         DeedDbContext db = scope.ServiceProvider.GetRequiredService<DeedDbContext>();
@@ -246,7 +250,15 @@ public sealed class BankLinkingEndpointTests(DeedApiFactory factory)
         return connection.Id;
     }
 
-    private async Task SeedStagedAsync(string userId, int connectionId, string externalId, BankTransactionDirection direction, decimal amount, DateTimeOffset at, string counterparty, BankTransactionType type)
+    private async Task SeedStagedAsync(
+        string userId,
+        int connectionId,
+        string externalId,
+        BankTransactionDirection direction,
+        decimal amount,
+        DateTimeOffset at,
+        string counterparty,
+        BankTransactionType type)
     {
         using IServiceScope scope = CreateDbScope();
         DeedDbContext db = scope.ServiceProvider.GetRequiredService<DeedDbContext>();

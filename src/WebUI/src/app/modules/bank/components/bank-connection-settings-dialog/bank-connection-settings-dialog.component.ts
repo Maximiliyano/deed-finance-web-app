@@ -8,7 +8,8 @@ import { PopupMessageService } from '../../../../shared/services/popup-message.s
 import { SharedModule } from '../../../../shared/shared.module';
 import { CapitalResponse } from '../../../capital/models/capital-response';
 import { CapitalService } from '../../../capital/services/capital.service';
-import { BankCapitalGeneration, BankConnection } from '../../models/bank.model';
+import { BankCapitalGeneration } from '../../models/bank-capital-generation';
+import { BankConnection } from '../../models/bank-connection';
 import { BankConnectionService } from '../../services/bank-connection.service';
 
 @Component({

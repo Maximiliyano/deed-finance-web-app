@@ -201,7 +201,10 @@ public sealed class BankConnectionConnectorTests
         await _trigger.Received(1).TriggerAsync(Arg.Any<CancellationToken>());
     }
 
-    private static BankConnectionDraft Draft(BankProvider provider, string? accountId, IReadOnlyCollection<BankTransaction> history)
+    private static BankConnectionDraft Draft(
+        BankProvider provider,
+        string? accountId,
+        IReadOnlyCollection<BankTransaction> history)
         => new(provider, "secret", Iban, accountId, "Default", null, "uah", history, Now.AddDays(-30), false, null);
 
     private static BankTransaction Transaction(string id)

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { SharedModule } from '../../../../shared/shared.module';
-import { PeriodFilter, PeriodState } from '../../models/period-state';
+import { PeriodState } from '../../models/period-state';
+import { PeriodFilter } from '../../models/period-filter';
 
 const pad = (value: number): string => String(value).padStart(2, '0');
 const toDateInput = (date: Date): string => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;

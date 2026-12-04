@@ -4,9 +4,13 @@ namespace Deed.Domain.Repositories;
 
 public interface IIncomeRepository
 {
-    Task<IEnumerable<Income>> GetAllAsync(ISpecification<Income> specification, CancellationToken cancellationToken = default);
+    Task<IEnumerable<Income>> GetAllAsync(
+        ISpecification<Income> specification,
+        CancellationToken cancellationToken = default);
 
-    Task<Income?> GetAsync(ISpecification<Income> specification, CancellationToken cancellationToken = default);
+    Task<Income?> GetAsync(
+        ISpecification<Income> specification,
+        CancellationToken cancellationToken = default);
 
     void Create(Income income);
 
@@ -14,9 +18,18 @@ public interface IIncomeRepository
 
     void Delete(Income income);
 
-    Task<int> CountAsync(ISpecification<Income> specification, CancellationToken cancellationToken = default);
+    Task<int> CountAsync(
+        ISpecification<Income> specification,
+        CancellationToken cancellationToken = default);
 
-    Task<IReadOnlySet<string>> GetBankExternalIdsAsync(int capitalId, CancellationToken cancellationToken = default);
+    Task<IReadOnlySet<string>> GetBankExternalIdsAsync(
+        int capitalId,
+        CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<CategoryAmount>> GetTotalsByCategoryAsync(string createdBy, IReadOnlyCollection<int>? capitalIds, DateTimeOffset? periodStart, DateTimeOffset? periodEnd, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<CategoryAmount>> GetTotalsByCategoryAsync(
+        string createdBy,
+        IReadOnlyCollection<int>? capitalIds,
+        DateTimeOffset? periodStart,
+        DateTimeOffset? periodEnd,
+        CancellationToken cancellationToken = default);
 }

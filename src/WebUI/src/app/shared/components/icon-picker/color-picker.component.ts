@@ -11,7 +11,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { DialogService } from '../dialogs/services/dialog.service';
 import { CATEGORY_COLORS } from './category-colors';
-import { ColorPickerDialogComponent, ColorPickerResult } from './color-picker-dialog.component';
+import { ColorPickerDialogComponent } from './color-picker-dialog.component';
+import { ColorPickerResult } from './color-picker-result';
 
 @Component({
   selector: 'app-color-picker',

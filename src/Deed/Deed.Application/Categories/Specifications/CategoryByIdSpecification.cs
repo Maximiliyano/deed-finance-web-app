@@ -6,7 +6,12 @@ namespace Deed.Application.Categories.Specifications;
 internal sealed class CategoryByIdSpecification
     : BaseSpecification<Category>
 {
-    public CategoryByIdSpecification(int id, bool includeExpenses = false, bool includeIncomes = false, bool ignoreQueryFilter = false, bool tracking = false)
+    public CategoryByIdSpecification(
+        int id,
+        bool includeExpenses = false,
+        bool includeIncomes = false,
+        bool ignoreQueryFilter = false,
+        bool tracking = false)
         : base(c => c.Id == id)
     {
         if (includeIncomes)

@@ -4,9 +4,13 @@ namespace Deed.Domain.Repositories;
 
 public interface IGoalRepository
 {
-    Task<IEnumerable<Goal>> GetAllAsync(ISpecification<Goal> specification, CancellationToken cancellationToken = default);
+    Task<IEnumerable<Goal>> GetAllAsync(
+        ISpecification<Goal> specification,
+        CancellationToken cancellationToken = default);
 
-    Task<Goal?> GetAsync(ISpecification<Goal> specification, CancellationToken cancellationToken = default);
+    Task<Goal?> GetAsync(
+        ISpecification<Goal> specification,
+        CancellationToken cancellationToken = default);
 
     void Create(Goal goal);
 
@@ -14,9 +18,16 @@ public interface IGoalRepository
 
     void Delete(Goal goal);
 
-    Task<bool> AnyAsync(ISpecification<Goal> specification, CancellationToken cancellationToken = default);
+    Task<bool> AnyAsync(
+        ISpecification<Goal> specification,
+        CancellationToken cancellationToken = default);
 
-    Task<int> CountAsync(ISpecification<Goal> specification, CancellationToken cancellationToken = default);
+    Task<int> CountAsync(
+        ISpecification<Goal> specification,
+        CancellationToken cancellationToken = default);
 
-    Task UpdateOrderIndexesAsync(IList<(int Id, int OrderIndex)> goals, string createdBy, CancellationToken cancellationToken = default);
+    Task UpdateOrderIndexesAsync(
+        IList<(int Id, int OrderIndex)> goals,
+        string createdBy,
+        CancellationToken cancellationToken = default);
 }

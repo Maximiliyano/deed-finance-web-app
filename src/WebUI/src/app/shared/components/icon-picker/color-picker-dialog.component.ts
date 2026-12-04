@@ -2,10 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { DIALOG_DATA } from '../dialogs/models/dialog-consts';
 import { DialogRef } from '../dialogs/models/dialog-ref';
 import { CATEGORY_COLORS } from './category-colors';
-
-export interface ColorPickerResult {
-  color: string | null;
-}
+import { ColorPickerResult } from './color-picker-result';
 
 @Component({
   selector: 'app-color-picker-dialog',

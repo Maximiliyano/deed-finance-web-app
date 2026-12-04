@@ -257,7 +257,9 @@ public sealed class BankTransferImporterTests
         _transfers.DidNotReceive().Create(Arg.Any<Transfer>());
     }
 
-    private void ReturnCapitals(Capital first, Capital second)
+    private void ReturnCapitals(
+        Capital first,
+        Capital second)
         => _capitals.GetAsync(Arg.Any<ISpecification<Capital>>(), Arg.Any<CancellationToken>()).Returns(first, second);
 
     private static BankNotification Notification(

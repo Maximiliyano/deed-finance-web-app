@@ -1,5 +1,6 @@
 using Deed.Application.Auth;
 using Deed.Application.BankConnections.Specifications;
+using Deed.Application.BankNotifications.Ai;
 using Deed.Application.BankNotifications.Import;
 using Deed.Application.BankNotifications.Queries.GetAll;
 using Deed.Application.BankNotifications.Specifications;
@@ -19,6 +20,7 @@ public sealed class GetBankNotificationsQueryHandlerTests
     private readonly IBankNotificationRepository _repositoryMock = Substitute.For<IBankNotificationRepository>();
     private readonly IBankConnectionRepository _connectionsMock = Substitute.For<IBankConnectionRepository>();
     private readonly IBankCategorySuggester _suggesterMock = Substitute.For<IBankCategorySuggester>();
+    private readonly IAiCategorySuggestion _aiMock = Substitute.For<IAiCategorySuggestion>();
 
     private readonly GetBankNotificationsQueryHandler _handler;
 
@@ -36,7 +38,7 @@ public sealed class GetBankNotificationsQueryHandlerTests
             .GetAllAsync(Arg.Any<BankNotificationsByUserSpecification>(), Arg.Any<CancellationToken>())
             .Returns(new List<BankNotification>());
 
-        _handler = new GetBankNotificationsQueryHandler(_userMock, _repositoryMock, _connectionsMock, _suggesterMock);
+        _handler = new GetBankNotificationsQueryHandler(_userMock, _repositoryMock, _connectionsMock, _suggesterMock, _aiMock);
     }
 
     [Fact]
@@ -94,6 +96,63 @@ public sealed class GetBankNotificationsQueryHandlerTests
         result.Value.Items[0].BalanceAfter.Should().Be(99.5m);
         result.Value.Items[1].SuggestedCategoryId.Should().BeNull();
         await _suggesterMock.DidNotReceive().SuggestAsync(imported, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_PendingRowWithoutAKeywordSuggestion_GetsTheAiSuggestionMarkedAsSuch()
+    {
+        // Arrange
+        var pending = Notification(1);
+        pending.ImportStatus = BankImportStatus.Pending;
+        _repositoryMock
+            .GetAllAsync(Arg.Any<BankNotificationsByUserSpecification>(), Arg.Any<CancellationToken>())
+            .Returns(new List<BankNotification> { pending });
+        _suggesterMock.SuggestAsync(pending, Arg.Any<CancellationToken>()).Returns((BankCategorySuggestion?)null);
+        _aiMock.SuggestAsync(pending, Arg.Any<CancellationToken>()).Returns(new BankCategorySuggestion(2, "Cafes"));
+
+        // Act
+        var result = await _handler.Handle(new GetBankNotificationsQuery(), CancellationToken.None);
+
+        // Assert
+        result.Value.Items[0].SuggestedCategoryId.Should().Be(2);
+        result.Value.Items[0].SuggestedByAi.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Handle_KeywordSuggestionFound_NeverAsksTheAiAndIsNotMarkedAsAi()
+    {
+        // Arrange
+        var pending = Notification(1);
+        pending.ImportStatus = BankImportStatus.Pending;
+        _repositoryMock
+            .GetAllAsync(Arg.Any<BankNotificationsByUserSpecification>(), Arg.Any<CancellationToken>())
+            .Returns(new List<BankNotification> { pending });
+        _suggesterMock.SuggestAsync(pending, Arg.Any<CancellationToken>()).Returns(new BankCategorySuggestion(1, "Groceries"));
+
+        // Act
+        var result = await _handler.Handle(new GetBankNotificationsQuery(), CancellationToken.None);
+
+        // Assert
+        result.Value.Items[0].SuggestedByAi.Should().BeFalse();
+        await _aiMock.DidNotReceive().SuggestAsync(Arg.Any<BankNotification>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_ImportedRow_NeverAsksTheAi()
+    {
+        // Arrange
+        var imported = Notification(1);
+        imported.ImportStatus = BankImportStatus.Imported;
+        _repositoryMock
+            .GetAllAsync(Arg.Any<BankNotificationsByUserSpecification>(), Arg.Any<CancellationToken>())
+            .Returns(new List<BankNotification> { imported });
+
+        // Act
+        var result = await _handler.Handle(new GetBankNotificationsQuery(), CancellationToken.None);
+
+        // Assert
+        result.Value.Items[0].SuggestedByAi.Should().BeFalse();
+        await _aiMock.DidNotReceive().SuggestAsync(Arg.Any<BankNotification>(), Arg.Any<CancellationToken>());
     }
 
     private static BankNotification Notification(int? connectionId)

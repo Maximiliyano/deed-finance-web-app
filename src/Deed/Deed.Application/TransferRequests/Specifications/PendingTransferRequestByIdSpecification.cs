@@ -6,7 +6,10 @@ namespace Deed.Application.TransferRequests.Specifications;
 
 internal sealed class PendingTransferRequestByIdSpecification : BaseSpecification<TransferRequest>
 {
-    public PendingTransferRequestByIdSpecification(int id, string userId, bool asRecipient)
+    public PendingTransferRequestByIdSpecification(
+        int id,
+        string userId,
+        bool asRecipient)
         : base(r => r.Id == id
             && r.Status == TransferRequestStatus.Pending
             && (asRecipient ? r.RecipientUserId == userId : r.CreatedBy == userId))

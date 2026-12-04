@@ -1,4 +1,4 @@
-import { DebtDirection } from './debt.model';
+import { DebtDirection } from './debt-direction';
 
 export interface CreateDebtRequest {
   item: string;

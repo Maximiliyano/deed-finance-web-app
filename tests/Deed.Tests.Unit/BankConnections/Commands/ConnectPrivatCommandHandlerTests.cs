@@ -205,7 +205,9 @@ public sealed class ConnectPrivatCommandHandlerTests
     [Theory]
     [InlineData(null, "Business")]
     [InlineData(" FOP ", "FOP")]
-    public async Task Handle_NewConnection_UsesDefaultOrProvidedLabel(string? label, string expected)
+    public async Task Handle_NewConnection_UsesDefaultOrProvidedLabel(
+        string? label,
+        string expected)
     {
         // Arrange
         ReturnBankSuccess();
@@ -242,7 +244,9 @@ public sealed class ConnectPrivatCommandHandlerTests
     [Theory]
     [InlineData(null, null)]
     [InlineData(" uah ", "UAH")]
-    public async Task Handle_NewConnection_StoresTheAccountCurrency(string? currency, string? expected)
+    public async Task Handle_NewConnection_StoresTheAccountCurrency(
+        string? currency,
+        string? expected)
     {
         // Arrange
         ReturnBankSuccess();

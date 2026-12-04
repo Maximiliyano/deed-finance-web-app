@@ -12,5 +12,3 @@ public sealed record DashboardSummaryResponse(
     decimal TotalBudgetInDefaultCurrency,
     IReadOnlyList<CategoryAmountResponse> IncomesByCategory,
     IReadOnlyList<CategoryAmountResponse> ExpensesByCategory);
-
-public sealed record CategoryAmountResponse(int CategoryId, string Name, decimal Amount, decimal Percentage);

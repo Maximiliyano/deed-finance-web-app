@@ -1,4 +1,4 @@
-export type ScheduleFrequency = 'daily' | 'weekly' | 'monthly';
+import { ScheduleFrequency } from './schedule-frequency';
 
 export interface Schedule {
   frequency: ScheduleFrequency;

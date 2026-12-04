@@ -12,7 +12,9 @@ public sealed class IpAddressMaskerTests
     [InlineData("::ffff:203.0.113.57", "203.0.113.x")]
     [InlineData("2001:db8:85a3:8d3:1319:8a2e:370:7348", "2001:db8:85a3::")]
     [InlineData("2001:db8:85a3::1", "2001:db8:85a3::")]
-    public void Mask_ValidAddress_HidesTheHostPart(string value, string expected)
+    public void Mask_ValidAddress_HidesTheHostPart(
+        string value,
+        string expected)
     {
         // Arrange
 

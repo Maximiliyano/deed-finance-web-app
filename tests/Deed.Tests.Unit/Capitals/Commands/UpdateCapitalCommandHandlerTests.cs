@@ -76,7 +76,11 @@ public sealed class UpdateCapitalCommandHandlerTests
     [InlineData(null, null, CurrencyType.UAH, null)]
     [InlineData(null, null, null, false)]
     [InlineData("Updated Name", null, CurrencyType.USD, null)]
-    public async Task Handle_ShouldUpdateCapitalSuccessfully(string? name, double? balance, CurrencyType? currency, bool? includeInTotal)
+    public async Task Handle_ShouldUpdateCapitalSuccessfully(
+        string? name,
+        double? balance,
+        CurrencyType? currency,
+        bool? includeInTotal)
     {
         // Arrange
         const string oldName = "Old Name";

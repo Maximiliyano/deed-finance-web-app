@@ -6,7 +6,11 @@ namespace Deed.Application.BankConnections.Specifications;
 
 internal sealed class FormerBankConnectionsSpecification : BaseSpecification<BankConnection>
 {
-    public FormerBankConnectionsSpecification(string createdBy, BankProvider provider, string accountIban, int currentConnectionId)
+    public FormerBankConnectionsSpecification(
+        string createdBy,
+        BankProvider provider,
+        string accountIban,
+        int currentConnectionId)
         : base(c => c.CreatedBy == createdBy
             && c.Provider == provider
             && c.AccountIban == accountIban

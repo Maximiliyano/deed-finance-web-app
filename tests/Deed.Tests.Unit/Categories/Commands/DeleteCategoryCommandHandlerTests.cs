@@ -26,7 +26,9 @@ public sealed class DeleteCategoryCommandHandlerTests
     [Theory]
     [InlineData(CategoryType.Incomes, "IncomesWithHighAmountOfDollars")]
     [InlineData(CategoryType.Expenses, "E")]
-    public async Task Handle_ShouldDeleteCategory_ReturnSuccess(CategoryType type, string name)
+    public async Task Handle_ShouldDeleteCategory_ReturnSuccess(
+        CategoryType type,
+        string name)
     {
         // Arrange
         var category = new Category(1)

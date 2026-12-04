@@ -15,7 +15,10 @@ internal sealed class ActingAsMiddleware(
 
     private static readonly PathString AuthPath = new("/api/auth");
 
-    public async Task InvokeAsync(HttpContext context, IUser user, IUserDirectoryRepository directory)
+    public async Task InvokeAsync(
+        HttpContext context,
+        IUser user,
+        IUserDirectoryRepository directory)
     {
         var header = context.Request.Headers[AuthConstants.ActingAsHeader].ToString().Trim();
 
@@ -61,6 +64,8 @@ internal sealed class ActingAsMiddleware(
         await next(context);
     }
 
-    private static Task RejectAsync(HttpContext context, Error error)
+    private static Task RejectAsync(
+        HttpContext context,
+        Error error)
         => ResultExtensions.ToProblemDetails([error]).ExecuteAsync(context);
 }

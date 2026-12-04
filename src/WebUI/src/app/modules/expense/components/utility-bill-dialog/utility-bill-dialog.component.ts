@@ -6,17 +6,12 @@ import { DialogRef } from '../../../../shared/components/dialogs/models/dialog-r
 import { DIALOG_DATA } from '../../../../shared/components/dialogs/models/dialog-consts';
 import { CapitalResponse } from '../../../capital/models/capital-response';
 import { CategoryResponse } from '../../../category/models/category-model';
-import { CreateUtilityBillRequest, UtilityBillResponse } from '../../models/utility-bill';
+import { CreateUtilityBillRequest } from '../../models/create-utility-bill-request';
 import { CURRENCIES } from '../../../../core/types/currency-type';
 import { NumericInputDirective } from '../../../../shared/directives/numeric-input.directive';
+import { UtilityBillDialogData } from './utility-bill-dialog-data';
 
 const DEFAULT_CATEGORY_NAME = 'housing';
-
-export interface UtilityBillDialogData {
-  bill?: UtilityBillResponse;
-  capitals: CapitalResponse[];
-  categories: CategoryResponse[];
-}
 
 @Component({
   selector: 'app-utility-bill-dialog',

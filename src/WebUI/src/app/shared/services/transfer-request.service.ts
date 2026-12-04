@@ -2,28 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, Observable, tap } from 'rxjs';
 import { CapitalService } from '../../modules/capital/services/capital.service';
-
-export interface CreateTransferRequest {
-  recipientUserId: string;
-  sourceCapitalId: number;
-  amount: number;
-  note: string | null;
-}
-
-export interface TransferRequestItem {
-  id: number;
-  counterparty: string | null;
-  amount: number;
-  currency: string;
-  note: string | null;
-  sourceCapitalId: number | null;
-  createdAt: string;
-}
-
-export interface TransferRequests {
-  incoming: TransferRequestItem[];
-  outgoing: TransferRequestItem[];
-}
+import { CreateTransferRequest } from './create-transfer-request';
+import { TransferRequests } from './transfer-requests';
 
 @Injectable({ providedIn: 'root' })
 export class TransferRequestService {

@@ -95,7 +95,9 @@ internal sealed class BankBackfillService(
         return imported;
     }
 
-    private async Task<int> BackfillConnectionAsync(BankConnection connection, CancellationToken cancellationToken)
+    private async Task<int> BackfillConnectionAsync(
+        BankConnection connection,
+        CancellationToken cancellationToken)
     {
         if (connection.BackfillCursor is not { } cursor || connection.BackfillFrom is not { } floor || cursor <= floor)
         {
@@ -220,7 +222,10 @@ internal sealed class BankBackfillService(
         return staged;
     }
 
-    private async Task<bool> HasNoOlderHistoryAsync(BankConnection connection, DateTimeOffset start, CancellationToken cancellationToken)
+    private async Task<bool> HasNoOlderHistoryAsync(
+        BankConnection connection,
+        DateTimeOffset start,
+        CancellationToken cancellationToken)
     {
         var now = dateTimeProvider.UtcNow;
 
@@ -231,7 +236,9 @@ internal sealed class BankBackfillService(
         return start < (oldest ?? now) - SilenceLimit;
     }
 
-    private async Task FinishBackfillAsync(BankConnection connection, CancellationToken cancellationToken)
+    private async Task FinishBackfillAsync(
+        BankConnection connection,
+        CancellationToken cancellationToken)
     {
         connection.BackfillFrom = null;
         connection.BackfillCursor = null;

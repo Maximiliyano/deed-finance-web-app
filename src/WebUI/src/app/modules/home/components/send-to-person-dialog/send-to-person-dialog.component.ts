@@ -5,14 +5,10 @@ import { DIALOG_DATA } from '../../../../shared/components/dialogs/models/dialog
 import { DialogRef } from '../../../../shared/components/dialogs/models/dialog-ref';
 import { UserPickerComponent } from '../../../../shared/components/user-picker/user-picker.component';
 import { NumericInputDirective } from '../../../../shared/directives/numeric-input.directive';
-import { CreateTransferRequest } from '../../../../shared/services/transfer-request.service';
-import { UserSearchResult } from '../../../../shared/services/user-search.service';
+import { CreateTransferRequest } from '../../../../shared/services/create-transfer-request';
+import { UserSearchResult } from '../../../../shared/services/user-search-result';
 import { CapitalResponse } from '../../../capital/models/capital-response';
-
-export interface SendToPersonDialogData {
-  capitals: CapitalResponse[];
-  sourceCapitalId?: number | null;
-}
+import { SendToPersonDialogData } from './send-to-person-dialog-data';
 
 const MAX_NOTE_LENGTH = 255;
 

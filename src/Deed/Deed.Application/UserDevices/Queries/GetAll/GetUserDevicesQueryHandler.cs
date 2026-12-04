@@ -12,7 +12,9 @@ internal sealed class GetUserDevicesQueryHandler(
     IUserDeviceRepository repository)
     : IQueryHandler<GetUserDevicesQuery, IReadOnlyList<UserDeviceResponse>>
 {
-    public async Task<Result<IReadOnlyList<UserDeviceResponse>>> Handle(GetUserDevicesQuery query, CancellationToken cancellationToken)
+    public async Task<Result<IReadOnlyList<UserDeviceResponse>>> Handle(
+        GetUserDevicesQuery query,
+        CancellationToken cancellationToken)
     {
         var devices = await repository
             .GetAllAsync(new UserDevicesByUserSpecification(user.Id), cancellationToken)

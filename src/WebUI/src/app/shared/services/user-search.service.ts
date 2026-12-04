@@ -2,11 +2,7 @@ import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { SKIP_ERROR_TOAST } from '../../core/interceptors/error.interceptor';
-
-export interface UserSearchResult {
-  userId: string;
-  label: string;
-}
+import { UserSearchResult } from './user-search-result';
 
 @Injectable({ providedIn: 'root' })
 export class UserSearchService {

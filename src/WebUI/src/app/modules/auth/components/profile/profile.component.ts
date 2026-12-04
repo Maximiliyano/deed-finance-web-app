@@ -24,15 +24,17 @@ import { User } from '../../models/user';
 import { UserSettingsService } from '../../../home/services/user-settings.service';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { CURRENCIES, CURRENCY_DEFAULT } from '../../../../core/types/currency-type';
-import { UserSettings } from '../../../home/models/user-settings.model';
-import { BankAccount, BankConnection, BankProvider } from '../../../bank/models/bank.model';
+import { UserSettings } from '../../../home/models/user-settings';
+import { BankAccount } from '../../../bank/models/bank-account';
+import { BankConnection } from '../../../bank/models/bank-connection';
+import { BankProvider } from '../../../bank/models/bank-provider';
 import { BankAccountService } from '../../../bank/services/bank-account.service';
 import { CapitalService } from '../../../capital/services/capital.service';
 import { formatMoney } from '../../../bank/utils/bank-format';
 import { applyMotionMode, readMotionMode } from '../../../../shared/utils/motion';
 import { BankConnectionService } from '../../../bank/services/bank-connection.service';
 import { BankRuleService } from '../../../bank/services/bank-rule.service';
-import { BankRule } from '../../../bank/models/bank.model';
+import { BankRule } from '../../../bank/models/bank-rule';
 import { CategoryService } from '../../../category/services/category.service';
 import { BankConnectionSettingsDialogComponent } from '../../../bank/components/bank-connection-settings-dialog/bank-connection-settings-dialog.component';
 import { ConnectMonobankDialogComponent } from '../../../bank/components/connect-monobank-dialog/connect-monobank-dialog.component';
@@ -112,6 +114,7 @@ export class ProfileComponent implements OnInit {
   );
   readonly syncing = signal(false);
   readonly motionFull = signal(readMotionMode() === 'full');
+  readonly aiSuggestions = signal(false);
   readonly refreshing = signal(false);
   readonly connectingId = signal<number | null>(null);
   user: User | null;
@@ -161,6 +164,7 @@ export class ProfileComponent implements OnInit {
               emailNotificationsEnabled: settings.emailNotificationsEnabled ?? false,
               bankAlertsEmailEnabled: settings.bankAlertsEmailEnabled ?? false
             });
+            this.aiSuggestions.set(settings.aiCategorySuggestionsEnabled ?? false);
             this.alignTimeZone(settings);
             this.cdr.markForCheck();
           }
@@ -370,6 +374,23 @@ export class ProfileComponent implements OnInit {
   setMotion(full: boolean): void {
     applyMotionMode(full ? 'full' : 'system');
     this.motionFull.set(full);
+  }
+
+  setAiSuggestions(enabled: boolean): void {
+    const previous = this.aiSuggestions();
+
+    this.aiSuggestions.set(enabled);
+    this.userSettingsService
+      .patch({ aiCategorySuggestionsEnabled: enabled })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () =>
+          this.popupMessageService.success(enabled ? 'AI suggestions turned on' : 'AI suggestions turned off'),
+        error: () => {
+          this.aiSuggestions.set(previous);
+          this.popupMessageService.error('Failed to save the setting');
+        }
+      });
   }
 
   saveCurrency(): void {

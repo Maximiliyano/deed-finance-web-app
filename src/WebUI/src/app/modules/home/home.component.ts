@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { NavItem } from '../../core/layout/header/header.component';
+import { NavItem } from '../../core/layout/header/nav-item';
 import { SharedModule } from '../../shared/shared.module';
 import { BudgetPlannerComponent } from './components/budget-planner/budget-planner.component';
 import { CapitalsPanelComponent } from './components/capitals-panel/capitals-panel.component';

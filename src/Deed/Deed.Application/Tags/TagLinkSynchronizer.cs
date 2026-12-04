@@ -9,7 +9,9 @@ internal static class TagLinkSynchronizer
     public static List<string> Normalize(IEnumerable<string> names) =>
         [.. names.Select(n => n.Trim()).Where(n => n.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase)];
 
-    public static bool HasSameTags<TLink>(IEnumerable<TLink> links, IReadOnlyCollection<string> desired)
+    public static bool HasSameTags<TLink>(
+        IEnumerable<TLink> links,
+        IReadOnlyCollection<string> desired)
         where TLink : ITagLink
         => links
             .Where(l => !l.IsDeleted)

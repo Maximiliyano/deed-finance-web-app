@@ -5,7 +5,8 @@ import { EMPTY, catchError, finalize } from 'rxjs';
 import { MoveButtonsComponent } from '../../../../shared/components/move-buttons/move-buttons.component';
 import { PanelStateComponent } from '../../../../shared/components/panel-state/panel-state.component';
 import { DialogService } from '../../../../shared/components/dialogs/services/dialog.service';
-import { SortOption, SortToolbarComponent } from '../../../../shared/components/sort-toolbar/sort-toolbar.component';
+import { SortToolbarComponent } from '../../../../shared/components/sort-toolbar/sort-toolbar.component';
+import { SortOption } from '../../../../shared/components/sort-toolbar/sort-option';
 import { PopupMessageService } from '../../../../shared/services/popup-message.service';
 import { SectionLoadingService } from '../../../../shared/services/section-loading.service';
 import { SharedModule } from '../../../../shared/shared.module';
@@ -13,16 +14,18 @@ import { convertCurrency } from '../../../../shared/utils/currency-conversion.ut
 import { BudgetEstimationService } from '../../services/budget-estimation.service';
 import { Goal } from '../../models/goal.model';
 import { DashboardStore } from '../../services/dashboard-store.service';
-import { GoalService, UpdateGoalRequest } from '../../services/goal.service';
+import { GoalService } from '../../services/goal.service';
+import { UpdateGoalRequest } from '../../services/update-goal-request';
 import { QuickAddService } from '../../services/quick-add.service';
-import { GoalDialogComponent, GoalDialogData } from '../goal-dialog/goal-dialog.component';
+import { GoalDialogComponent } from '../goal-dialog/goal-dialog.component';
+import { GoalDialogData } from '../goal-dialog/goal-dialog-data';
 import { createReorderMode } from '../reorder/reorder-mode';
-import { GoalTip, allocateGoal, summarizeBudget, toTip } from './goal-allocation';
+import { allocateGoal, summarizeBudget, toTip } from './goal-allocation';
+import { GoalTip } from './goal-tip';
+import { GoalSort } from './goal-sort';
 
 const ESTIMATION_PREFIX = 'Goal: ';
 const ESTIMATION_NAME_MAX = 64;
-
-type GoalSort = 'custom' | 'progress-desc' | 'progress-asc' | 'name';
 
 @Component({
   selector: 'app-goals-panel',

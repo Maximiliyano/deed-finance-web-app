@@ -15,7 +15,9 @@ internal sealed class GetAllCategoryQueryHandler(
     IOptions<MemoryCacheSettings> settings)
     : IQueryHandler<GetAllCategoryQuery, IEnumerable<CategoryResponse>>
 {
-    public async Task<Result<IEnumerable<CategoryResponse>>> Handle(GetAllCategoryQuery query, CancellationToken cancellationToken)
+    public async Task<Result<IEnumerable<CategoryResponse>>> Handle(
+        GetAllCategoryQuery query,
+        CancellationToken cancellationToken)
     {
         var cacheKey = CacheKeys.Category(query.Type, query.IncludeDeleted);
 

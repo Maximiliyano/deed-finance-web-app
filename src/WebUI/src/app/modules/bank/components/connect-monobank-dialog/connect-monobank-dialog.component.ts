@@ -6,7 +6,7 @@ import { DIALOG_DATA } from '../../../../shared/components/dialogs/models/dialog
 import { DialogRef } from '../../../../shared/components/dialogs/models/dialog-ref';
 import { PopupMessageService } from '../../../../shared/services/popup-message.service';
 import { SharedModule } from '../../../../shared/shared.module';
-import { MonobankAccount } from '../../models/bank.model';
+import { MonobankAccount } from '../../models/monobank-account';
 import { BankConnectionService } from '../../services/bank-connection.service';
 
 const DEFAULT_LABEL = 'Monobank';

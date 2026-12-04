@@ -8,10 +8,14 @@ using Deed.Domain.Results;
 
 namespace Deed.Application.Capitals.Queries.GetReferences;
 
-internal sealed class GetCapitalReferencesQueryHandler(ICapitalRepository repository, IUser user)
+internal sealed class GetCapitalReferencesQueryHandler(
+    ICapitalRepository repository,
+    IUser user)
     : IQueryHandler<GetCapitalReferencesQuery, CapitalReferencesResponse>
 {
-    public async Task<Result<CapitalReferencesResponse>> Handle(GetCapitalReferencesQuery query, CancellationToken cancellationToken)
+    public async Task<Result<CapitalReferencesResponse>> Handle(
+        GetCapitalReferencesQuery query,
+        CancellationToken cancellationToken)
     {
         if (!await repository.AnyAsync(new CapitalByIdSpecification(query.Id, user.Id), cancellationToken).ConfigureAwait(false))
         {

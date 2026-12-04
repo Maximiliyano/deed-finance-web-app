@@ -8,10 +8,14 @@ using Deed.Domain.Results;
 
 namespace Deed.Application.TransferRequests.Queries.GetAll;
 
-internal sealed class GetTransferRequestsQueryHandler(IUser user, ITransferRequestRepository repository)
+internal sealed class GetTransferRequestsQueryHandler(
+    IUser user,
+    ITransferRequestRepository repository)
     : IQueryHandler<GetTransferRequestsQuery, TransferRequestsResponse>
 {
-    public async Task<Result<TransferRequestsResponse>> Handle(GetTransferRequestsQuery query, CancellationToken cancellationToken)
+    public async Task<Result<TransferRequestsResponse>> Handle(
+        GetTransferRequestsQuery query,
+        CancellationToken cancellationToken)
     {
         var incoming = await repository
             .GetAllAsync(new PendingTransferRequestsSpecification(user.Id, incoming: true), cancellationToken)
@@ -26,7 +30,10 @@ internal sealed class GetTransferRequestsQueryHandler(IUser user, ITransferReque
             [.. outgoing.Select(r => ToResponse(r, r.RecipientLabel, includeSource: true))]));
     }
 
-    private static TransferRequestResponse ToResponse(TransferRequest request, string? counterparty, bool includeSource)
+    private static TransferRequestResponse ToResponse(
+        TransferRequest request,
+        string? counterparty,
+        bool includeSource)
         => new(
             request.Id,
             counterparty,

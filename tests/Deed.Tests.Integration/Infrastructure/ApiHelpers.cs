@@ -8,7 +8,11 @@ namespace Deed.Tests.Integration.Infrastructure;
 
 internal static class ApiHelpers
 {
-    internal static async Task<int> CreateCapitalAsync(HttpClient client, string currency, decimal balance, string? name = null)
+    internal static async Task<int> CreateCapitalAsync(
+        HttpClient client,
+        string currency,
+        decimal balance,
+        string? name = null)
     {
         CreateCapitalRequest request = new(name ?? $"Cap_{Guid.NewGuid().ToString("N")[..8]}", balance, currency, true, false);
 
@@ -19,7 +23,9 @@ internal static class ApiHelpers
         return await response.Content.ReadFromJsonAsync<int>();
     }
 
-    internal static async Task<CapitalResponse> GetCapitalAsync(HttpClient client, int id)
+    internal static async Task<CapitalResponse> GetCapitalAsync(
+        HttpClient client,
+        int id)
     {
         CapitalResponse? capital = await client.GetFromJsonAsync<CapitalResponse>($"/api/capitals/{id}");
 
@@ -53,7 +59,9 @@ internal static class ApiHelpers
         return requests ?? throw new InvalidOperationException("Transfer requests were not returned.");
     }
 
-    internal static async Task SaveSettingsAsync(HttpClient client, string currency = "UAH")
+    internal static async Task SaveSettingsAsync(
+        HttpClient client,
+        string currency = "UAH")
     {
         HttpResponseMessage response = await client.PutAsJsonAsync("/api/user-settings", new
         {
@@ -70,7 +78,12 @@ internal static class ApiHelpers
         response.EnsureSuccessStatusCode();
     }
 
-    internal static async Task<int> SendTransferAsync(HttpClient client, string recipientUserId, int sourceCapitalId, decimal amount, string? note = null)
+    internal static async Task<int> SendTransferAsync(
+        HttpClient client,
+        string recipientUserId,
+        int sourceCapitalId,
+        decimal amount,
+        string? note = null)
     {
         HttpResponseMessage response = await client.PostAsJsonAsync("/api/transfer-requests", new
         {

@@ -13,7 +13,9 @@ internal sealed class DeleteCategoryCommandHandler(
     ICacheService cache)
     : ICommandHandler<DeleteCategoryCommand>
 {
-    public async Task<Result> Handle(DeleteCategoryCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        DeleteCategoryCommand command,
+        CancellationToken cancellationToken)
     {
         var category = await repository.GetAsync(new CategoryByIdSpecification(command.Id, tracking: true), cancellationToken).ConfigureAwait(false);
 

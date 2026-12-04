@@ -4,7 +4,9 @@ namespace Deed.Domain.Repositories;
 
 public interface IUserSettingsRepository
 {
-    Task<UserSettings?> GetAsync(string createdBy, CancellationToken cancellationToken = default);
+    Task<UserSettings?> GetAsync(
+        string createdBy,
+        CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<UserSettings>> GetAllWithRemindersEnabledAsync(CancellationToken cancellationToken = default);
 

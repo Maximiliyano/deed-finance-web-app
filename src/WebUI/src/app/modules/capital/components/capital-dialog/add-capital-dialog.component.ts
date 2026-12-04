@@ -9,11 +9,11 @@ import { DialogRef } from '../../../../shared/components/dialogs/models/dialog-r
 import { FormComponent } from '../../../../shared/components/forms/form.component';
 
 @Component({
-    selector: 'app-add-capital-dialog',
-    templateUrl: './add-capital-dialog.component.html',
-    standalone: true,
-    imports: [FormComponent],
-    changeDetection: ChangeDetectionStrategy.OnPush
+  selector: 'app-add-capital-dialog',
+  templateUrl: './add-capital-dialog.component.html',
+  standalone: true,
+  imports: [FormComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AddCapitalDialogComponent implements OnInit {
   private readonly dialogRef = inject<DialogRef<AddCapitalRequest | null>>(DialogRef);
@@ -26,7 +26,7 @@ export class AddCapitalDialogComponent implements OnInit {
     this.initForm();
     this.initFields();
   }
-
+
   private initForm(): void {
     this.form = new FormGroup({
       Name: new FormControl('', [Validators.required, Validators.minLength(1), Validators.maxLength(24)]),
@@ -63,7 +63,7 @@ export class AddCapitalDialogComponent implements OnInit {
         label: 'Only for savings',
         controlName: 'OnlyForSavings',
         input: { type: 'checkbox' }
-      },
+      }
     ];
   }
 

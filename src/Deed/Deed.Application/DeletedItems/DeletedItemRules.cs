@@ -22,7 +22,9 @@ internal static class DeletedItemRules
     public static Error? CategoryBlock(Category? category)
         => category is { IsDeleted: true } ? DomainErrors.DeletedItem.CategoryDeleted(category.Name) : null;
 
-    public static bool IsRestorable<TEntity>([NotNullWhen(true)] TEntity? entity, DateTimeOffset since)
+    public static bool IsRestorable<TEntity>(
+        [NotNullWhen(true)] TEntity? entity,
+        DateTimeOffset since)
         where TEntity : class, ISoftDeletableEntity
         => entity is { IsDeleted: true, DeletedAt: { } deletedAt } && deletedAt >= since;
 

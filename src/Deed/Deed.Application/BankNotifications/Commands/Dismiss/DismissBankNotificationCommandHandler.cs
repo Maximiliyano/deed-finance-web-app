@@ -14,7 +14,9 @@ internal sealed class DismissBankNotificationCommandHandler(
     IUnitOfWork unitOfWork)
     : ICommandHandler<DismissBankNotificationCommand>
 {
-    public async Task<Result> Handle(DismissBankNotificationCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        DismissBankNotificationCommand command,
+        CancellationToken cancellationToken)
     {
         var notification = await repository
             .GetAsync(new BankNotificationsByUserSpecification(user.Id, ids: [command.Id], tracking: true), cancellationToken)

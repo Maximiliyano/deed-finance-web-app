@@ -16,5 +16,3 @@ internal sealed class AcceptRequest : IEndpoint
             .WithTags(nameof(TransferRequests));
     }
 }
-
-internal sealed record AcceptTransferRequestBody(int CapitalId);

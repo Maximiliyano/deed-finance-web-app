@@ -15,7 +15,9 @@ internal sealed class ReceiveMonobankWebhookCommandHandler(
     IBankTransactionSyncService syncService)
     : ICommandHandler<ReceiveMonobankWebhookCommand>
 {
-    public async Task<Result> Handle(ReceiveMonobankWebhookCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        ReceiveMonobankWebhookCommand command,
+        CancellationToken cancellationToken)
     {
         var connections = (await repository
             .GetAllAsync(new MonobankConnectionsByWebhookKeySpecification(command.Key), cancellationToken)

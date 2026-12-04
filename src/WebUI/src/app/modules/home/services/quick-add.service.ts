@@ -4,19 +4,22 @@ import { CategoryType } from '../../../core/types/category-type';
 import { DialogService } from '../../../shared/components/dialogs/services/dialog.service';
 import { PopupMessageService } from '../../../shared/services/popup-message.service';
 import { TransferRequestService } from '../../../shared/services/transfer-request.service';
-import { TransferResponse, TransferService } from '../../../shared/services/transfer.service';
-import {
-  SendToPersonDialogComponent,
-  SendToPersonDialogData
-} from '../components/send-to-person-dialog/send-to-person-dialog.component';
+import { TransferService } from '../../../shared/services/transfer.service';
+import { TransferResponse } from '../../../shared/services/transfer-response';
+import { SendToPersonDialogComponent } from '../components/send-to-person-dialog/send-to-person-dialog.component';
+import { SendToPersonDialogData } from '../components/send-to-person-dialog/send-to-person-dialog-data';
 import { AddCapitalDialogComponent } from '../../capital/components/capital-dialog/add-capital-dialog.component';
 import { AddCapitalRequest } from '../../capital/models/add-capital-request';
-import { DebtDialogComponent, DebtDialogData } from '../components/debt-dialog/debt-dialog.component';
-import { FundGoalDialogComponent, FundGoalDialogData } from '../components/fund-goal-dialog/fund-goal-dialog.component';
-import { GoalDialogComponent, GoalDialogData } from '../components/goal-dialog/goal-dialog.component';
+import { DebtDialogComponent } from '../components/debt-dialog/debt-dialog.component';
+import { DebtDialogData } from '../components/debt-dialog/debt-dialog-data';
+import { FundGoalDialogComponent } from '../components/fund-goal-dialog/fund-goal-dialog.component';
+import { FundGoalDialogData } from '../components/fund-goal-dialog/fund-goal-dialog-data';
+import { GoalDialogComponent } from '../components/goal-dialog/goal-dialog.component';
+import { GoalDialogData } from '../components/goal-dialog/goal-dialog-data';
 import { DebtForm } from '../models/debt-form';
 import { DebtService } from './debt.service';
-import { FundGoalRequest, GoalService } from './goal.service';
+import { GoalService } from './goal.service';
+import { FundGoalRequest } from './fund-goal-request';
 import { Goal } from '../models/goal.model';
 import { CapitalResponse } from '../../capital/models/capital-response';
 import { CapitalService } from '../../capital/services/capital.service';
@@ -25,20 +28,13 @@ import { CategoriesDialogComponent } from '../../category/category-details-dialo
 import { CategoryService } from '../../category/services/category.service';
 import { ExpenseService } from '../../expense/services/expense.service';
 import { IncomeService } from '../../incomes/services/income.service';
-import {
-  QuickTransactionDialogComponent,
-  QuickTransactionPrefill
-} from '../components/quick-transaction-dialog/quick-transaction-dialog.component';
-import { TransferDialogComponent, TransferDialogData } from '../components/transfer-dialog/transfer-dialog.component';
+import { QuickTransactionDialogComponent } from '../components/quick-transaction-dialog/quick-transaction-dialog.component';
+import { QuickTransactionPrefill } from '../components/quick-transaction-dialog/quick-transaction-prefill';
+import { TransferDialogComponent } from '../components/transfer-dialog/transfer-dialog.component';
+import { TransferDialogData } from '../components/transfer-dialog/transfer-dialog-data';
 import { DashboardStore } from './dashboard-store.service';
-
-export type QuickKind = 'expense' | 'income';
-
-interface QuickDefaults {
-  capitalId?: number;
-  expenseCategoryId?: number;
-  incomeCategoryId?: number;
-}
+import { QuickDefaults } from './quick-defaults';
+import { QuickKind } from './quick-kind';
 
 const DEFAULTS_KEY = 'deed-quick-defaults';
 const NO_FILTER = { searchTerm: null, sortBy: null, sortDirection: null, filterBy: null };

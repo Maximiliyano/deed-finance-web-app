@@ -90,7 +90,9 @@ public sealed class SessionRejectionMiddlewareTests
         logs.Should().BeEmpty();
     }
 
-    private static HttpRequestMessage CreateRequest(IHost host, DateTimeOffset expiresUtc)
+    private static HttpRequestMessage CreateRequest(
+        IHost host,
+        DateTimeOffset expiresUtc)
     {
         var options = host.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
             .Get(CookieAuthenticationDefaults.AuthenticationScheme);
@@ -122,29 +124,5 @@ public sealed class SessionRejectionMiddlewareTests
         await host.StartAsync();
 
         return host;
-    }
-
-    private sealed class CapturingLoggerProvider(List<(LogLevel Level, string Message)> logs) : ILoggerProvider
-    {
-        public ILogger CreateLogger(string categoryName) => new CapturingLogger(categoryName, logs);
-
-        public void Dispose()
-        {
-        }
-    }
-
-    private sealed class CapturingLogger(string category, List<(LogLevel Level, string Message)> logs) : ILogger
-    {
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-
-        public bool IsEnabled(LogLevel logLevel) => true;
-
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
-        {
-            if (category.Contains(nameof(SessionRejectionMiddleware), StringComparison.Ordinal))
-            {
-                logs.Add((logLevel, formatter(state, exception)));
-            }
-        }
     }
 }

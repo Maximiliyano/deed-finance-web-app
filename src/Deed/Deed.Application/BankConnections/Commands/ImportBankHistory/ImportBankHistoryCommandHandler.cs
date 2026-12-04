@@ -15,7 +15,9 @@ internal sealed class ImportBankHistoryCommandHandler(
     IBankBackfillTrigger backfillTrigger)
     : ICommandHandler<ImportBankHistoryCommand, BankHistoryImportResponse>
 {
-    public async Task<Result<BankHistoryImportResponse>> Handle(ImportBankHistoryCommand command, CancellationToken cancellationToken)
+    public async Task<Result<BankHistoryImportResponse>> Handle(
+        ImportBankHistoryCommand command,
+        CancellationToken cancellationToken)
     {
         var now = dateTimeProvider.UtcNow;
         var to = command.To is { } requested && requested < now ? requested : now;

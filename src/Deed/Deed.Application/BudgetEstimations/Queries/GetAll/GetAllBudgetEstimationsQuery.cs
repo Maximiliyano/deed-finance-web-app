@@ -3,5 +3,7 @@ using Deed.Application.BudgetEstimations.Responses;
 
 namespace Deed.Application.BudgetEstimations.Queries.GetAll;
 
-public sealed record GetAllBudgetEstimationsQuery(DateTime PeriodStart, DateTime PeriodEnd)
+public sealed record GetAllBudgetEstimationsQuery(
+    DateTime PeriodStart,
+    DateTime PeriodEnd)
     : IQuery<IEnumerable<BudgetEstimationResponse>>;

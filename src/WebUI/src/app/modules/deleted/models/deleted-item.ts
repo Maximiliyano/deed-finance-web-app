@@ -1,5 +1,4 @@
-export type DeletedKind =
-  'Capital' | 'Expense' | 'Income' | 'Transfer' | 'Goal' | 'Debt' | 'BudgetEstimation' | 'UtilityBill';
+import { DeletedKind } from './deleted-kind';
 
 export interface DeletedItem {
   kind: DeletedKind;
@@ -12,13 +11,4 @@ export interface DeletedItem {
   deletedAt: string;
   expiresAt: string;
   restoreBlockedReason: string | null;
-}
-
-export interface DeletedItemsResponse {
-  retentionMonths: number;
-  items: DeletedItem[];
-}
-
-export interface RestoreResult {
-  restored: number;
 }

@@ -46,7 +46,10 @@
 
     <div class="form-row amount-row">
       <div class="form-group">
-        <label for="budgetAmount" class="form-label">Budget amount</label>
+        <div class="label-with-action">
+          <label for="budgetAmount" class="form-label">Budget amount</label>
+          <app-calculator-button [control]="form.controls['budgetAmount']" [currency]="form.value.budgetCurrency" />
+        </div>
         <input id="budgetAmount" appNumeric="calc" class="input" formControlName="budgetAmount" />
       </div>
       <div class="form-group">

@@ -7,12 +7,16 @@ using Deed.Domain.Results;
 
 namespace Deed.Application.Users.Queries.Search;
 
-internal sealed class SearchUsersQueryHandler(IUser user, IUserDirectoryRepository directory)
+internal sealed class SearchUsersQueryHandler(
+    IUser user,
+    IUserDirectoryRepository directory)
     : IQueryHandler<SearchUsersQuery, IReadOnlyList<UserSearchResponse>>
 {
     internal const int MaxResults = 10;
 
-    public async Task<Result<IReadOnlyList<UserSearchResponse>>> Handle(SearchUsersQuery query, CancellationToken cancellationToken)
+    public async Task<Result<IReadOnlyList<UserSearchResponse>>> Handle(
+        SearchUsersQuery query,
+        CancellationToken cancellationToken)
     {
         var entries = await directory
             .SearchByEmailAsync(query.Term.Trim(), user.Id, MaxResults, cancellationToken)

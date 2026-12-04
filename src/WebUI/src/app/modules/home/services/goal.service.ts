@@ -3,31 +3,9 @@ import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, catchError, tap, throwError } from 'rxjs';
 import { CapitalService } from '../../capital/services/capital.service';
 import { Goal } from '../models/goal.model';
-
-export interface CreateGoalRequest {
-  title: string;
-  targetAmount: number;
-  currency: string;
-  currentAmount: number;
-  deadline: string | null;
-  note: string | null;
-}
-
-export interface UpdateGoalRequest {
-  title: string;
-  targetAmount: number;
-  currency: string;
-  currentAmount: number;
-  deadline: string | null;
-  note: string | null;
-  isCompleted: boolean;
-}
-
-export interface FundGoalRequest {
-  capitalId: number;
-  amount: number;
-  goalAmount: number;
-}
+import { CreateGoalRequest } from './create-goal-request';
+import { FundGoalRequest } from './fund-goal-request';
+import { UpdateGoalRequest } from './update-goal-request';
 
 @Injectable({ providedIn: 'root' })
 export class GoalService {

@@ -5,5 +5,8 @@ namespace Deed.Application.BankNotifications.Import;
 
 public interface IBankDebtImporter
 {
-    Task<Result> ImportAsync(BankConnection connection, BankNotification notification, CancellationToken cancellationToken);
+    Task<Result> ImportAsync(
+        BankConnection connection,
+        BankNotification notification,
+        CancellationToken cancellationToken);
 }

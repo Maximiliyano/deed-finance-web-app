@@ -5,10 +5,14 @@ namespace Deed.Application.Statements;
 
 internal static partial class StatementValues
 {
-    internal static bool TryParseAmount(string text, out decimal value, out string? currency)
+    private const double MinSerialDate = 20000;
+    private const double MaxSerialDate = 80000;
+
+    internal static bool TryParseAmount(
+        string text,
+        out decimal value)
     {
         value = 0m;
-        currency = FindCurrency(text);
 
         var cleaned = text
             .Replace('\u2212', '-')
@@ -45,37 +49,46 @@ internal static partial class StatementValues
         return true;
     }
 
-    internal static bool TryParseDate(string text, out DateTimeOffset value)
+    internal static bool TryParseDate(
+        string text,
+        out DateTimeOffset value)
     {
         value = default;
+
+        if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var serial) && serial is > MinSerialDate and < MaxSerialDate)
+        {
+            value = new DateTimeOffset(DateTime.SpecifyKind(DateTime.FromOADate(serial), DateTimeKind.Utc));
+
+            return true;
+        }
+
         var match = DatePattern().Match(text);
+
+        if (!match.Success)
+        {
+            return false;
+        }
+
         int day;
         int month;
         int year;
 
-        if (match.Success)
+        if (match.Groups["iy"].Success)
         {
-            if (match.Groups["iy"].Success)
-            {
-                year = int.Parse(match.Groups["iy"].Value, CultureInfo.InvariantCulture);
-                month = int.Parse(match.Groups["im"].Value, CultureInfo.InvariantCulture);
-                day = int.Parse(match.Groups["id"].Value, CultureInfo.InvariantCulture);
-            }
-            else
-            {
-                day = int.Parse(match.Groups["d"].Value, CultureInfo.InvariantCulture);
-                month = int.Parse(match.Groups["m"].Value, CultureInfo.InvariantCulture);
-                year = int.Parse(match.Groups["y"].Value, CultureInfo.InvariantCulture);
-
-                if (year < 100)
-                {
-                    year += 2000;
-                }
-            }
+            year = int.Parse(match.Groups["iy"].Value, CultureInfo.InvariantCulture);
+            month = int.Parse(match.Groups["im"].Value, CultureInfo.InvariantCulture);
+            day = int.Parse(match.Groups["id"].Value, CultureInfo.InvariantCulture);
         }
         else
         {
-            return false;
+            day = int.Parse(match.Groups["d"].Value, CultureInfo.InvariantCulture);
+            month = int.Parse(match.Groups["m"].Value, CultureInfo.InvariantCulture);
+            year = int.Parse(match.Groups["y"].Value, CultureInfo.InvariantCulture);
+
+            if (year < 100)
+            {
+                year += 2000;
+            }
         }
 
         if (year is < 2000 or > 2100 || month is < 1 or > 12 || day < 1 || day > DateTime.DaysInMonth(year, month))
@@ -105,77 +118,43 @@ internal static partial class StatementValues
         return true;
     }
 
-    internal static bool TryParseTime(string text, out TimeSpan value)
+    internal static string? NormalizeCurrency(string? text)
     {
-        value = default;
-        var time = TimePattern().Match(text);
+        var trimmed = text?.Trim();
 
-        if (!time.Success)
+        if (string.IsNullOrEmpty(trimmed))
         {
-            return false;
+            return null;
         }
 
-        var hour = int.Parse(time.Groups["h"].Value, CultureInfo.InvariantCulture);
-        var minute = int.Parse(time.Groups["mi"].Value, CultureInfo.InvariantCulture);
-        var second = time.Groups["s"].Success ? int.Parse(time.Groups["s"].Value, CultureInfo.InvariantCulture) : 0;
-
-        if (hour > 23 || minute > 59 || second > 59)
-        {
-            return false;
-        }
-
-        value = new TimeSpan(hour, minute, second);
-
-        return true;
-    }
-
-    internal static bool IsDateToken(string text) => DateTokenPattern().IsMatch(text);
-
-    internal static bool IsTimeToken(string text) => TimeTokenPattern().IsMatch(text);
-
-    internal static IReadOnlyList<decimal> FindAmounts(string text)
-        => [.. MoneyPattern().Matches(text)
-            .Select(m => TryParseAmount(m.Value, out var number, out _) ? (decimal?)number : null)
-            .Where(n => n is not null)
-            .Select(n => n!.Value)];
-
-    internal static string? FindIban(string text)
-    {
-        var match = IbanPattern().Match(text);
-
-        return match.Success ? match.Value : null;
-    }
-
-    internal static string? FindCurrency(string text)
-    {
-        var code = CurrencyCodePattern().Match(text);
+        var code = CurrencyCodePattern().Match(trimmed);
 
         if (code.Success)
         {
             return code.Value.ToUpperInvariant();
         }
 
-        if (text.Contains('₴', StringComparison.Ordinal) || text.Contains("грн", StringComparison.OrdinalIgnoreCase))
+        if (trimmed.Contains('₴', StringComparison.Ordinal) || trimmed.Contains("грн", StringComparison.OrdinalIgnoreCase))
         {
             return "UAH";
         }
 
-        if (text.Contains('$', StringComparison.Ordinal))
+        if (trimmed.Contains('$', StringComparison.Ordinal))
         {
             return "USD";
         }
 
-        if (text.Contains('€', StringComparison.Ordinal))
+        if (trimmed.Contains('€', StringComparison.Ordinal))
         {
             return "EUR";
         }
 
-        if (text.Contains("zł", StringComparison.OrdinalIgnoreCase))
+        if (trimmed.Contains("zł", StringComparison.OrdinalIgnoreCase))
         {
             return "PLN";
         }
 
-        return text.Contains("kč", StringComparison.OrdinalIgnoreCase) ? "CZK" : null;
+        return trimmed.Contains("kč", StringComparison.OrdinalIgnoreCase) ? "CZK" : trimmed.ToUpperInvariant();
     }
 
     private static string NormalizeSeparators(string number)
@@ -215,18 +194,6 @@ internal static partial class StatementValues
 
     [GeneratedRegex(@"(?<![\d.])(?<h>\d{1,2}):(?<mi>\d{2})(?::(?<s>\d{2}))?(?![\d])", RegexOptions.None, 250)]
     private static partial Regex TimePattern();
-
-    [GeneratedRegex(@"[+\-\u2212\u2013\u2014]?\s?\d[\d\s\u00A0\u202F]*[.,]\d{2}(?!\d)", RegexOptions.None, 250)]
-    private static partial Regex MoneyPattern();
-
-    [GeneratedRegex(@"^(?:\d{4}-\d{2}-\d{2}|\d{1,2}[./-]\d{1,2}[./-](?:\d{4}|\d{2}))$", RegexOptions.None, 250)]
-    private static partial Regex DateTokenPattern();
-
-    [GeneratedRegex(@"^\d{1,2}:\d{2}(?::\d{2})?$", RegexOptions.None, 250)]
-    private static partial Regex TimeTokenPattern();
-
-    [GeneratedRegex(@"\bUA\d{27}\b", RegexOptions.None, 250)]
-    private static partial Regex IbanPattern();
 
     [GeneratedRegex(@"\b(?:UAH|USD|EUR|PLN|CZK)\b", RegexOptions.IgnoreCase, 250)]
     private static partial Regex CurrencyCodePattern();

@@ -468,7 +468,13 @@ public sealed class BankTransactionImporterTests
     private void ReturnRules(params BankRule[] rules)
         => _rules.GetByUserAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(rules.ToList());
 
-    private static BankNotification Notification(BankTransactionDirection direction, decimal amount, string currency = "UAH", DateTimeOffset? createdAt = null, string counterparty = "Silpo", string purpose = "Groceries")
+    private static BankNotification Notification(
+        BankTransactionDirection direction,
+        decimal amount,
+        string currency = "UAH",
+        DateTimeOffset? createdAt = null,
+        string counterparty = "Silpo",
+        string purpose = "Groceries")
         => new()
         {
             CreatedAt = createdAt ?? default,

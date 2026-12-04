@@ -8,5 +8,7 @@ public interface IExchangeRepository
 
     void UpdateRange(IEnumerable<Exchange> entities);
 
-    Task<IEnumerable<Exchange>> GetAllAsync(ISpecification<Exchange> specification, CancellationToken cancellationToken = default);
+    Task<IEnumerable<Exchange>> GetAllAsync(
+        ISpecification<Exchange> specification,
+        CancellationToken cancellationToken = default);
 }

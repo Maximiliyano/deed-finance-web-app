@@ -362,7 +362,13 @@ public sealed class BankWebhookEndpointTests(DeedApiFactory factory)
 
     private static string NewAccount() => $"acc{Guid.NewGuid():N}"[..20];
 
-    private static string Event(string account, string id, long amount, long? balance = null, int mcc = 5411, string description = "Silpo")
+    private static string Event(
+        string account,
+        string id,
+        long amount,
+        long? balance = null,
+        int mcc = 5411,
+        string description = "Silpo")
         => JsonSerializer.Serialize(new
         {
             type = "StatementItem",
@@ -382,7 +388,9 @@ public sealed class BankWebhookEndpointTests(DeedApiFactory factory)
             }
         });
 
-    private Task<HttpResponseMessage> PostAsync(string? key, string json)
+    private Task<HttpResponseMessage> PostAsync(
+        string? key,
+        string json)
         => Client.PostAsync(
             key is null ? Route : $"{Route}?key={key}",
             new StringContent(json, Encoding.UTF8, "application/json"));

@@ -2,13 +2,11 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { QueryTimeRange } from '../../home/models/query-time-range';
-import {
-  BankProvider,
-  BankSummary,
-  BankSummaryPeriod,
-  BankTransactionsPage,
-  BankTransactionType
-} from '../models/bank.model';
+import { BankProvider } from '../models/bank-provider';
+import { BankSummary } from '../models/bank-summary';
+import { BankSummaryPeriod } from '../models/bank-summary-period';
+import { BankTransactionsPage } from '../models/bank-transactions-page';
+import { BankTransactionType } from '../models/bank-transaction-type';
 
 @Injectable({ providedIn: 'root' })
 export class BankTransactionService {

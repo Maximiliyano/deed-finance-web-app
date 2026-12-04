@@ -12,7 +12,9 @@ public sealed class UpdateCategoriesCommandHandler(
     IUnitOfWork unitOfWork,
     ICacheService cache) : ICommandHandler<UpdateCategoriesCommand>
 {
-    public async Task<Result> Handle(UpdateCategoriesCommand request, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        UpdateCategoriesCommand request,
+        CancellationToken cancellationToken)
     {
         var ids = request.Requests.Select(r => r.Id).ToList();
         var categories = await repository.GetAllAsync(new CategoriesByQuerySpecification(ids, tracking: true), cancellationToken).ConfigureAwait(false);

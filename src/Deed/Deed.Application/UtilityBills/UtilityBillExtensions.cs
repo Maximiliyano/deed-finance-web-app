@@ -7,7 +7,10 @@ namespace Deed.Application.UtilityBills;
 
 internal static class UtilityBillExtensions
 {
-    internal static UtilityBillResponse ToResponse(this UtilityBill bill, DateTimeOffset? nowOverride = null, decimal? previousReading = null)
+    internal static UtilityBillResponse ToResponse(
+        this UtilityBill bill,
+        DateTimeOffset? nowOverride = null,
+        decimal? previousReading = null)
     {
         var now = nowOverride ?? DateTimeOffset.UtcNow;
         var monthStart = new DateTimeOffset(now.Year, now.Month, 1, 0, 0, 0, TimeSpan.Zero);
@@ -49,7 +52,9 @@ internal static class UtilityBillExtensions
             nowOverride,
             previousReadings is not null && previousReadings.TryGetValue(b.Id, out var reading) ? reading : null));
 
-    internal static string? NormalizeUnit(decimal? unitPrice, string? unit)
+    internal static string? NormalizeUnit(
+        decimal? unitPrice,
+        string? unit)
         => unitPrice is null || string.IsNullOrWhiteSpace(unit) ? null : unit.Trim();
 
     internal static UtilityBill ToEntity(this CreateUtilityBillCommand cmd)

@@ -1,17 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { DIALOG_DATA } from '../../../../shared/components/dialogs/models/dialog-consts';
 import { DialogRef } from '../../../../shared/components/dialogs/models/dialog-ref';
-
-export type QuickAction = 'expense' | 'income' | 'transfer' | 'capital' | 'debt' | 'goal';
-
-export interface QuickActionItem {
-  id: QuickAction;
-  title: string;
-  hint: string;
-  icon: string;
-  color: string;
-  requiresAuth?: boolean;
-}
+import { QuickAction } from './quick-action';
+import { QuickActionItem } from './quick-action-item';
 
 export const QUICK_ACTIONS: QuickActionItem[] = [
   {

@@ -8,7 +8,9 @@ namespace Deed.Application.AdminUsers.Queries.GetAll;
 internal sealed class GetAdminUsersQueryHandler(IUserDirectoryRepository repository)
     : IQueryHandler<GetAdminUsersQuery, AdminUsersPageResponse>
 {
-    public async Task<Result<AdminUsersPageResponse>> Handle(GetAdminUsersQuery query, CancellationToken cancellationToken)
+    public async Task<Result<AdminUsersPageResponse>> Handle(
+        GetAdminUsersQuery query,
+        CancellationToken cancellationToken)
     {
         var page = await repository
             .GetPageAsync(query.Search, (query.Page - 1) * query.PageSize, query.PageSize, cancellationToken)

@@ -12,7 +12,9 @@ public sealed class EmailMaskerTests
     [InlineData("ab@example.com", "a***@example.com")]
     [InlineData("noatsign", "no***")]
     [InlineData("x", "x")]
-    public void Mask_HidesTheRestOfTheLocalPart(string email, string expected)
+    public void Mask_HidesTheRestOfTheLocalPart(
+        string email,
+        string expected)
     {
         // Arrange
 

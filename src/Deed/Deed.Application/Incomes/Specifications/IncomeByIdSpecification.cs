@@ -6,7 +6,11 @@ namespace Deed.Application.Incomes.Specifications;
 
 internal sealed class IncomeByIdSpecification : BaseSpecification<Income>
 {
-    public IncomeByIdSpecification(int id, string? createdBy = null, bool includeTags = false, bool enableTracking = false)
+    public IncomeByIdSpecification(
+        int id,
+        string? createdBy = null,
+        bool includeTags = false,
+        bool enableTracking = false)
         : base(BuildCriteria(id, createdBy, includeTags))
     {
         AddInclude(i => i.Capital!);
@@ -24,7 +28,10 @@ internal sealed class IncomeByIdSpecification : BaseSpecification<Income>
         }
     }
 
-    private static System.Linq.Expressions.Expression<Func<Income, bool>> BuildCriteria(int id, string? createdBy, bool filtersIgnored)
+    private static System.Linq.Expressions.Expression<Func<Income, bool>> BuildCriteria(
+        int id,
+        string? createdBy,
+        bool filtersIgnored)
         => filtersIgnored
             ? i => i.Id == id && !i.IsDeleted && (createdBy == null || i.CreatedBy == createdBy)
             : i => i.Id == id && (createdBy == null || i.CreatedBy == createdBy);

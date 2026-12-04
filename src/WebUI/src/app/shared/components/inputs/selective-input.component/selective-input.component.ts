@@ -17,23 +17,23 @@ import { Tag } from '../../../../modules/expense/models/tag';
       multi: true
     }
   ],
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule]
 })
 export class SelectiveInputComponent implements ControlValueAccessor, OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   @Input() suggestions: Tag[] = [];
   @Input() placeholder = 'Add tag...';
-  
+
   filteredSuggestions: Tag[] = [];
   inputCtrl = new FormControl('');
   selectedTags: string[] = [];
   showDropdown = false;
   inputValue = '';
-  
+
   private onChange: (value: string[]) => void = () => {};
   private onTouched: () => void = () => {};
-  
+
   ngOnInit(): void {
     this.inputCtrl.valueChanges
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
@@ -46,9 +46,8 @@ export class SelectiveInputComponent implements ControlValueAccessor, OnInit {
   private filterSuggestions(): void {
     const term = this.inputValue.toLowerCase();
 
-    this.filteredSuggestions = this.suggestions.filter(tag =>
-      tag.name.toLowerCase().includes(term) &&
-      !this.selectedTags.some(name => name === tag.name)
+    this.filteredSuggestions = this.suggestions.filter(
+      tag => tag.name.toLowerCase().includes(term) && !this.selectedTags.some(name => name === tag.name)
     );
 
     this.showDropdown = this.filteredSuggestions.length > 0;
@@ -81,7 +80,7 @@ export class SelectiveInputComponent implements ControlValueAccessor, OnInit {
     if (this.selectedTags.includes(tagName)) return;
 
     this.selectedTags = [...this.selectedTags, tagName];
-    
+
     this.inputCtrl.reset();
     this.onChange(this.selectedTags);
     this.filterSuggestions();

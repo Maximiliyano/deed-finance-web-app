@@ -4,14 +4,12 @@ import { HttpTransportType, HubConnection, HubConnectionBuilder, LogLevel } from
 import { EMPTY, Observable, Subscription, catchError, filter, fromEvent, switchMap, tap, timer } from 'rxjs';
 import { SKIP_ERROR_TOAST } from '../../../core/interceptors/error.interceptor';
 import { PopupMessageService } from '../../../shared/services/popup-message.service';
-import {
-  BANK_TYPE_LABELS,
-  BankNotification,
-  BankNotifications,
-  ImportAsCategoryRequest,
-  ImportAsDebtRequest,
-  ImportAsTransferRequest
-} from '../models/bank.model';
+import { BANK_TYPE_LABELS } from '../models/bank.model';
+import { BankNotification } from '../models/bank-notification';
+import { BankNotifications } from '../models/bank-notifications';
+import { ImportAsCategoryRequest } from '../models/import-as-category-request';
+import { ImportAsDebtRequest } from '../models/import-as-debt-request';
+import { ImportAsTransferRequest } from '../models/import-as-transfer-request';
 
 const HUB_URL = '/api/hubs/notifications';
 const HUB_EVENT = 'bankNotifications';

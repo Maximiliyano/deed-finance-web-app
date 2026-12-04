@@ -9,5 +9,4 @@ public sealed record GoalResponse(
     DateTimeOffset? Deadline,
     string? Note,
     bool IsCompleted,
-    int OrderIndex
-);
+    int OrderIndex);

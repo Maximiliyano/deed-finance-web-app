@@ -19,7 +19,9 @@ internal sealed class CreateExpenseCommandHandler(
     IUnitOfWork unitOfWork)
     : ICommandHandler<CreateExpenseCommand, int>
 {
-    public async Task<Result<int>> Handle(CreateExpenseCommand command, CancellationToken cancellationToken)
+    public async Task<Result<int>> Handle(
+        CreateExpenseCommand command,
+        CancellationToken cancellationToken)
     {
         if (!user.IsAuthenticated)
         {

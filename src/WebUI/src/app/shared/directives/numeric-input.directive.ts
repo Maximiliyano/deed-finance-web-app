@@ -1,6 +1,6 @@
 import { DestroyRef, Directive, ElementRef, HostListener, Renderer2, forwardRef, inject, input } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
-import { evaluateExpression, hasOperator } from '../utils/calculator';
+import { evaluateExpression, hasOperator, normalizeExpression } from '../utils/calculator';
 
 @Directive({
   selector: 'input[appNumeric]',
@@ -141,11 +141,7 @@ export class NumericInputDirective implements ControlValueAccessor {
 
   private sanitize(raw: string): string {
     if (this.calc()) {
-      return raw
-        .replace(/,/g, '.')
-        .replace(/[×xX]/g, '*')
-        .replace(/[÷:]/g, '/')
-        .replace(/[^\d.+\-*/() ]/g, '');
+      return normalizeExpression(raw);
     }
 
     const normalized = raw.replace(/,/g, '.');

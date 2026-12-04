@@ -25,7 +25,9 @@ public sealed class UserAgentParserTests
     [InlineData("Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 EdgA/120.0.2210.84", "Edge 120 on Android")]
     [InlineData("Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36", "Chrome 120 on ChromeOS")]
     [InlineData("Mozilla/5.0 (Windows NT 10.0) Gecko/20100101 Firefox/", "Firefox on Windows")]
-    public void Describe_KnownUserAgent_ReturnsBrowserAndSystem(string userAgent, string expected)
+    public void Describe_KnownUserAgent_ReturnsBrowserAndSystem(
+        string userAgent,
+        string expected)
     {
         // Arrange
 

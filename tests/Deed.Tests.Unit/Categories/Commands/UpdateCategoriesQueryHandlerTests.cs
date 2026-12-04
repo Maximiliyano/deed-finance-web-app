@@ -80,7 +80,10 @@ public sealed class UpdateCategoriesQueryHandlerTests
     [InlineData("New Category", CategoryType.Expenses, null)]
     [InlineData("New Category", CategoryType.Incomes, 0.0)]
     [InlineData(null, null, null)]
-    public async Task Handle_ShouldUpdateCategorySuccessfully(string? name, CategoryType? type, double? monthlyLimit)
+    public async Task Handle_ShouldUpdateCategorySuccessfully(
+        string? name,
+        CategoryType? type,
+        double? monthlyLimit)
     {
         // Arrange
         const int id = 1;
@@ -123,7 +126,9 @@ public sealed class UpdateCategoriesQueryHandlerTests
     [InlineData(" #3b82f6 ", "#3B82F6")]
     [InlineData(null, null)]
     [InlineData("", null)]
-    public async Task Handle_ShouldSetOrClearColor(string? color, string? expected)
+    public async Task Handle_ShouldSetOrClearColor(
+        string? color,
+        string? expected)
     {
         // Arrange
         var category = new Category(1) { Name = "Test", Type = CategoryType.Expenses, Color = "#ef4444" };
@@ -148,7 +153,9 @@ public sealed class UpdateCategoriesQueryHandlerTests
     [InlineData(" fa-house ", "fa-house")]
     [InlineData(null, null)]
     [InlineData("", null)]
-    public async Task Handle_ShouldSetOrClearIcon(string? icon, string? expected)
+    public async Task Handle_ShouldSetOrClearIcon(
+        string? icon,
+        string? expected)
     {
         // Arrange
         var category = new Category(1) { Name = "Test", Type = CategoryType.Expenses, Icon = "fa-car" };

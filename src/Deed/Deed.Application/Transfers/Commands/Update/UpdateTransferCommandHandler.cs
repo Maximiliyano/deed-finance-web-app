@@ -17,7 +17,9 @@ internal sealed class UpdateTransferCommandHandler(
     IUser user)
     : ICommandHandler<UpdateTransferCommand>
 {
-    public async Task<Result> Handle(UpdateTransferCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        UpdateTransferCommand command,
+        CancellationToken cancellationToken)
     {
         if (command.SourceCapitalId == command.DestinationCapitalId)
         {
@@ -97,7 +99,9 @@ internal sealed class UpdateTransferCommandHandler(
         return Result.Success();
     }
 
-    private static bool HasNoChanges(UpdateTransferCommand command, Transfer transfer) =>
+    private static bool HasNoChanges(
+        UpdateTransferCommand command,
+        Transfer transfer) =>
         transfer.SourceCapitalId == command.SourceCapitalId &&
         transfer.DestinationCapitalId == command.DestinationCapitalId &&
         transfer.Amount == command.Amount &&

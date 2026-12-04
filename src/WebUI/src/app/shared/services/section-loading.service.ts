@@ -1,17 +1,6 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, Observable, map } from 'rxjs';
-
-export type SectionKey =
-  | 'settings'
-  | 'capitals'
-  | 'budgetEstimations'
-  | 'goals'
-  | 'debts'
-  | 'expenses'
-  | 'incomes'
-  | 'transfers'
-  | 'exchanges'
-  | 'categories';
+import { SectionKey } from './section-key';
 
 const URL_TO_SECTION: [RegExp, SectionKey][] = [
   [/\/api\/user-settings/, 'settings'],
@@ -23,7 +12,7 @@ const URL_TO_SECTION: [RegExp, SectionKey][] = [
   [/\/api\/incomes/, 'incomes'],
   [/\/api\/transfers/, 'transfers'],
   [/\/api\/exchanges/, 'exchanges'],
-  [/\/api\/categories/, 'categories'],
+  [/\/api\/categories/, 'categories']
 ];
 
 @Injectable({ providedIn: 'root' })

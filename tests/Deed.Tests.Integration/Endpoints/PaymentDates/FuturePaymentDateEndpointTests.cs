@@ -15,7 +15,9 @@ public sealed class FuturePaymentDateEndpointTests(DeedApiFactory factory)
 
     private static string PastDate => DateTimeOffset.UtcNow.AddDays(-10).ToString("O");
 
-    private static async Task<int> CreateCategoryAsync(HttpClient client, int type)
+    private static async Task<int> CreateCategoryAsync(
+        HttpClient client,
+        int type)
     {
         HttpResponseMessage response = await client.PostAsJsonAsync("/api/categories", new
         {
@@ -27,7 +29,9 @@ public sealed class FuturePaymentDateEndpointTests(DeedApiFactory factory)
         return await response.Content.ReadFromJsonAsync<int>();
     }
 
-    private static async Task<List<IncomeResponse>> ListIncomesAsync(HttpClient client, int capitalId)
+    private static async Task<List<IncomeResponse>> ListIncomesAsync(
+        HttpClient client,
+        int capitalId)
     {
         HttpResponseMessage response = await client.GetAsync("/api/incomes");
 
@@ -42,7 +46,9 @@ public sealed class FuturePaymentDateEndpointTests(DeedApiFactory factory)
         return body?.Incomes.Where(i => i.CapitalId == capitalId).ToList() ?? [];
     }
 
-    private static async Task<List<ExpenseResponse>> ListExpensesAsync(HttpClient client, int capitalId)
+    private static async Task<List<ExpenseResponse>> ListExpensesAsync(
+        HttpClient client,
+        int capitalId)
     {
         HttpResponseMessage response = await client.GetAsync($"/api/expenses?capitalId={capitalId}");
 
@@ -57,7 +63,11 @@ public sealed class FuturePaymentDateEndpointTests(DeedApiFactory factory)
         return body?.SelectMany(c => c.Expenses).Where(e => e.CapitalId == capitalId).ToList() ?? [];
     }
 
-    private static Task<HttpResponseMessage> PostIncomeAsync(HttpClient client, int capitalId, int categoryId, string paymentDate) =>
+    private static Task<HttpResponseMessage> PostIncomeAsync(
+        HttpClient client,
+        int capitalId,
+        int categoryId,
+        string paymentDate) =>
         client.PostAsJsonAsync("/api/incomes", new
         {
             capitalId,

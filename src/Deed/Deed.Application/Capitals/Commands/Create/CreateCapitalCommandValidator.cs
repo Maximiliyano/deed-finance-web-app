@@ -11,7 +11,9 @@ namespace Deed.Application.Capitals.Commands.Create;
 
 internal sealed class CreateCapitalCommandValidator : AbstractValidator<CreateCapitalCommand>
 {
-    public CreateCapitalCommandValidator(ICapitalRepository repository, IUser user)
+    public CreateCapitalCommandValidator(
+        ICapitalRepository repository,
+        IUser user)
     {
         RuleFor(c => c.Name)
             .MustAsync(async (name, ct) => !await repository

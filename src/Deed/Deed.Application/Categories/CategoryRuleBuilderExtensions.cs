@@ -65,6 +65,8 @@ internal static partial class CategoryRuleBuilderExtensions
         }
     }
 
-    private static void AddFailure<T>(ValidationContext<T> context, Error error) =>
+    private static void AddFailure<T>(
+        ValidationContext<T> context,
+        Error error) =>
         context.AddFailure(new ValidationFailure(context.PropertyPath, error.Message) { ErrorCode = error.Code });
 }

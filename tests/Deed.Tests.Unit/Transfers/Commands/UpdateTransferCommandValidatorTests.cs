@@ -40,7 +40,9 @@ public sealed class UpdateTransferCommandValidatorTests
     [InlineData(0, 2)]
     [InlineData(1, 0)]
     [InlineData(-1, 2)]
-    public async Task Validate_InvalidCapitalIds_FailsValidation(int source, int destination)
+    public async Task Validate_InvalidCapitalIds_FailsValidation(
+        int source,
+        int destination)
     {
         var command = ValidCommand with { SourceCapitalId = source, DestinationCapitalId = destination };
         var result = await _validator.TestValidateAsync(command);

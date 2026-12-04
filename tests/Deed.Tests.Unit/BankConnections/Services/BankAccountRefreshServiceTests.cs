@@ -166,15 +166,22 @@ public sealed class BankAccountRefreshServiceTests
             .GetAllAsync(Arg.Any<ActiveBankConnectionsSpecification>(), Arg.Any<CancellationToken>())
             .Returns(connections);
 
-    private void ReturnAccounts(string token, params PrivatAccount[] accounts)
+    private void ReturnAccounts(
+        string token,
+        params PrivatAccount[] accounts)
         => _bankMock
             .GetAccountsAsync(token, Arg.Any<CancellationToken>())
             .Returns(Result.Success<IReadOnlyList<PrivatAccount>>(accounts));
 
-    private static PrivatAccount Account(string iban, decimal balance)
+    private static PrivatAccount Account(
+        string iban,
+        decimal balance)
         => new(iban, "UAH", null, balance);
 
-    private static BankConnection Connection(int id, string encryptedToken, string iban)
+    private static BankConnection Connection(
+        int id,
+        string encryptedToken,
+        string iban)
         => new(id)
         {
             Provider = BankProvider.PrivatAutoclient,

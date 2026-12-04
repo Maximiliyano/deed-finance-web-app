@@ -1,7 +1,9 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, Observable, tap } from 'rxjs';
-import { DeletedItem, DeletedItemsResponse, RestoreResult } from '../models/deleted-item';
+import { DeletedItem } from '../models/deleted-item';
+import { DeletedItemsResponse } from '../models/deleted-items-response';
+import { RestoreResult } from '../models/restore-result';
 
 @Injectable({ providedIn: 'root' })
 export class DeletedItemService {

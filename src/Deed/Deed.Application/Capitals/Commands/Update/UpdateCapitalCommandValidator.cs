@@ -11,7 +11,9 @@ namespace Deed.Application.Capitals.Commands.Update;
 
 internal sealed class UpdateCapitalCommandValidator : AbstractValidator<UpdateCapitalCommand>
 {
-    public UpdateCapitalCommandValidator(ICapitalRepository repository, IUser user)
+    public UpdateCapitalCommandValidator(
+        ICapitalRepository repository,
+        IUser user)
     {
         RuleFor(c => c.Balance)
             .GreaterThanOrEqualTo(ValidationConstants.ZeroValue);

@@ -6,17 +6,10 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { DialogRef } from '../../../../shared/components/dialogs/models/dialog-ref';
 import { DIALOG_DATA } from '../../../../shared/components/dialogs/models/dialog-consts';
 import { NumericInputDirective } from '../../../../shared/directives/numeric-input.directive';
-import { Exchange } from '../../../../core/models/exchange-model';
 import { convertCurrency, formatExchangeRate } from '../../../../shared/utils/currency-conversion.util';
 import { CapitalResponse } from '../../../capital/models/capital-response';
-import { Goal } from '../../models/goal.model';
-import { FundGoalRequest } from '../../services/goal.service';
-
-export interface FundGoalDialogData {
-  goal: Goal;
-  capitals: CapitalResponse[];
-  exchanges: Exchange[];
-}
+import { FundGoalRequest } from '../../services/fund-goal-request';
+import { FundGoalDialogData } from './fund-goal-dialog-data';
 
 const MIN_AMOUNT = 0.01;
 const CENTS = 100;

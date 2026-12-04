@@ -9,5 +9,4 @@ public sealed record UserResponse(
     string? Fullname,
     IReadOnlyCollection<string> Roles,
     Uri? PictureUrl,
-    UserSettingsResponse? Settings
-);
+    UserSettingsResponse? Settings);

@@ -7,7 +7,9 @@ using Deed.Domain.Results;
 
 namespace Deed.Application.Debts.Queries.GetAll;
 
-internal sealed class GetAllDebtsQueryHandler(IDebtRepository repository, IUser user)
+internal sealed class GetAllDebtsQueryHandler(
+    IDebtRepository repository,
+    IUser user)
     : IQueryHandler<GetAllDebtsQuery, IEnumerable<DebtResponse>>
 {
     public async Task<Result<IEnumerable<DebtResponse>>> Handle(

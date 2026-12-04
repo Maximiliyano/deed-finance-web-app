@@ -4,9 +4,13 @@ namespace Deed.Domain.Repositories;
 
 public interface IBudgetEstimationRepository
 {
-    Task<IEnumerable<BudgetEstimation>> GetAllAsync(ISpecification<BudgetEstimation> specification, CancellationToken cancellationToken = default);
+    Task<IEnumerable<BudgetEstimation>> GetAllAsync(
+        ISpecification<BudgetEstimation> specification,
+        CancellationToken cancellationToken = default);
 
-    Task<BudgetEstimation?> GetAsync(ISpecification<BudgetEstimation> specification, CancellationToken cancellationToken = default);
+    Task<BudgetEstimation?> GetAsync(
+        ISpecification<BudgetEstimation> specification,
+        CancellationToken cancellationToken = default);
 
     void Create(BudgetEstimation estimation);
 
@@ -14,9 +18,16 @@ public interface IBudgetEstimationRepository
 
     void Delete(BudgetEstimation estimation);
 
-    Task<bool> AnyAsync(ISpecification<BudgetEstimation> specification, CancellationToken cancellationToken = default);
+    Task<bool> AnyAsync(
+        ISpecification<BudgetEstimation> specification,
+        CancellationToken cancellationToken = default);
 
-    Task<int> CountAsync(ISpecification<BudgetEstimation> specification, CancellationToken cancellationToken = default);
+    Task<int> CountAsync(
+        ISpecification<BudgetEstimation> specification,
+        CancellationToken cancellationToken = default);
 
-    Task UpdateOrderIndexesAsync(IList<(int Id, int OrderIndex)> estimations, string createdBy, CancellationToken cancellationToken = default);
+    Task UpdateOrderIndexesAsync(
+        IList<(int Id, int OrderIndex)> estimations,
+        string createdBy,
+        CancellationToken cancellationToken = default);
 }

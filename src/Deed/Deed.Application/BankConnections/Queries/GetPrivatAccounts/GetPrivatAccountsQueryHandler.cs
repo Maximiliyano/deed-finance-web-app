@@ -7,6 +7,8 @@ namespace Deed.Application.BankConnections.Queries.GetPrivatAccounts;
 internal sealed class GetPrivatAccountsQueryHandler(IPrivatAutoclientService bank)
     : IQueryHandler<GetPrivatAccountsQuery, IReadOnlyList<PrivatAccount>>
 {
-    public Task<Result<IReadOnlyList<PrivatAccount>>> Handle(GetPrivatAccountsQuery query, CancellationToken cancellationToken)
+    public Task<Result<IReadOnlyList<PrivatAccount>>> Handle(
+        GetPrivatAccountsQuery query,
+        CancellationToken cancellationToken)
         => bank.GetAccountsAsync(query.Token.Trim(), cancellationToken);
 }

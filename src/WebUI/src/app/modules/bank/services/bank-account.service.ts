@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, Observable, switchMap, tap } from 'rxjs';
-import { BankAccount } from '../models/bank.model';
+import { BankAccount } from '../models/bank-account';
 
 @Injectable({ providedIn: 'root' })
 export class BankAccountService {

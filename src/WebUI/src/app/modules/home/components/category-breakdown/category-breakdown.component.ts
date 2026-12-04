@@ -2,7 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, effect, input, output, si
 import { DragDropModule } from '@angular/cdk/drag-drop';
 import { MoveButtonsComponent } from '../../../../shared/components/move-buttons/move-buttons.component';
 import { SharedModule } from '../../../../shared/shared.module';
-import { BreakdownGroup, BreakdownItem, ReorderEvent } from './category-breakdown.model';
+import { BreakdownGroup } from './breakdown-group';
+import { BreakdownItem } from './breakdown-item';
+import { ReorderEvent } from './reorder-event';
 
 const PERCENT = 100;
 const LIMIT_WARNING_PERCENT = 80;

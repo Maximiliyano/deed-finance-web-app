@@ -2,5 +2,4 @@
 
 public sealed record CapitalOrder(
     int Id,
-    int OrderIndex
-);
+    int OrderIndex);

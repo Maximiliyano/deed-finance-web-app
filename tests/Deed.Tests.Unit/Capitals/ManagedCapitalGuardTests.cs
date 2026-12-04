@@ -219,7 +219,9 @@ public sealed class ManagedCapitalGuardTests
     [Theory]
     [InlineData(1, 2)]
     [InlineData(2, 1)]
-    public async Task CreateTransfer_TouchingManaged_Fails(int sourceId, int destinationId)
+    public async Task CreateTransfer_TouchingManaged_Fails(
+        int sourceId,
+        int destinationId)
     {
         // Arrange
         ReturnCapitalsById();

@@ -159,7 +159,10 @@ public sealed class ReminderDigestJobTests
         await _digest.DidNotReceive().SendAsync(Arg.Any<UserSettingsEntity>(), Arg.Any<ReminderDigestRequest>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
     }
 
-    private static UserSettingsEntity Settings(string cron, bool enabled, bool summary = true)
+    private static UserSettingsEntity Settings(
+        string cron,
+        bool enabled,
+        bool summary = true)
         => new()
         {
             Email = "user@test.com",

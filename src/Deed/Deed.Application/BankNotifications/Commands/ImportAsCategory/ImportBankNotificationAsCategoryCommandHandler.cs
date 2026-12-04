@@ -28,7 +28,9 @@ internal sealed class ImportBankNotificationAsCategoryCommandHandler(
     IUnitOfWork unitOfWork)
     : ICommandHandler<ImportBankNotificationAsCategoryCommand, int>
 {
-    public async Task<Result<int>> Handle(ImportBankNotificationAsCategoryCommand command, CancellationToken cancellationToken)
+    public async Task<Result<int>> Handle(
+        ImportBankNotificationAsCategoryCommand command,
+        CancellationToken cancellationToken)
     {
         var notification = await notificationRepository
             .GetAsync(new BankNotificationsByUserSpecification(user.Id, ids: [command.Id], tracking: true), cancellationToken)
@@ -110,7 +112,11 @@ internal sealed class ImportBankNotificationAsCategoryCommandHandler(
         return Result.Success(changed);
     }
 
-    private async Task<Result> ApplyAsync(BankConnection connection, BankNotification notification, int categoryId, CancellationToken cancellationToken)
+    private async Task<Result> ApplyAsync(
+        BankConnection connection,
+        BankNotification notification,
+        int categoryId,
+        CancellationToken cancellationToken)
     {
         if (notification.ImportStatus == BankImportStatus.Pending)
         {

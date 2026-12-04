@@ -17,7 +17,7 @@ internal static class BankNotificationPublishing
     {
         try
         {
-            await publisher.PublishAsync(createdBy, await notifications.ToResponsesAsync(suggester, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+            await publisher.PublishAsync(createdBy, await notifications.ToResponsesAsync(suggester, null, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

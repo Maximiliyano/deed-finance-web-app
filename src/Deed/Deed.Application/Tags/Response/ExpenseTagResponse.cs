@@ -2,5 +2,4 @@
 
 public sealed record ExpenseTagResponse(
     int TagId,
-    string Name
-);
+    string Name);

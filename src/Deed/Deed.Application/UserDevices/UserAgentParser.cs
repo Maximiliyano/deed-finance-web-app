@@ -61,7 +61,10 @@ public static class UserAgentParser
             : null;
     }
 
-    private static string WithVersion(string name, string userAgent, int start)
+    private static string WithVersion(
+        string name,
+        string userAgent,
+        int start)
     {
         var end = start;
 
@@ -103,6 +106,8 @@ public static class UserAgentParser
         return Has(userAgent, "Linux") || Has(userAgent, "X11") ? "Linux" : null;
     }
 
-    private static bool Has(string userAgent, string token) =>
+    private static bool Has(
+        string userAgent,
+        string token) =>
         userAgent.Contains(token, StringComparison.Ordinal);
 }

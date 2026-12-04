@@ -30,7 +30,9 @@ internal sealed class RecordUserDeviceCommandHandler(
 
     private static readonly TimeSpan NotificationTimeout = TimeSpan.FromSeconds(5);
 
-    public async Task<Result> Handle(RecordUserDeviceCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        RecordUserDeviceCommand command,
+        CancellationToken cancellationToken)
     {
         var deviceKey = UserDeviceKey.HashOrNull(command.DeviceId);
 
@@ -93,7 +95,11 @@ internal sealed class RecordUserDeviceCommandHandler(
         return Result.Success();
     }
 
-    private async Task NotifyAsync(string label, string? ipAddress, DateTimeOffset now, CancellationToken cancellationToken)
+    private async Task NotifyAsync(
+        string label,
+        string? ipAddress,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
     {
         try
         {
@@ -126,7 +132,9 @@ internal sealed class RecordUserDeviceCommandHandler(
         }
     }
 
-    private static string Truncate(string? value, int maxLength)
+    private static string Truncate(
+        string? value,
+        int maxLength)
     {
         var text = value?.Trim() ?? string.Empty;
 

@@ -16,7 +16,9 @@ internal sealed class UpdateBudgetEstimationCommandHandler(
     IUser user)
     : ICommandHandler<UpdateBudgetEstimationCommand>
 {
-    public async Task<Result> Handle(UpdateBudgetEstimationCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        UpdateBudgetEstimationCommand command,
+        CancellationToken cancellationToken)
     {
         var estimation = await repository
             .GetAsync(new BudgetEstimationByIdSpecification(command.Id, user.Id), cancellationToken)
@@ -43,7 +45,9 @@ internal sealed class UpdateBudgetEstimationCommandHandler(
         return Result.Success();
     }
 
-    private static bool HasNoChanges(UpdateBudgetEstimationCommand command, BudgetEstimation estimation) =>
+    private static bool HasNoChanges(
+        UpdateBudgetEstimationCommand command,
+        BudgetEstimation estimation) =>
         estimation.Description == command.Description.Trim() &&
         estimation.BudgetAmount == command.BudgetAmount &&
         estimation.BudgetCurrency == Enum.Parse<CurrencyType>(command.BudgetCurrency) &&

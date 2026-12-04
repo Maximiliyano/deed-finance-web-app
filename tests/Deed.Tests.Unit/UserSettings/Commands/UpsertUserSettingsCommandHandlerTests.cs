@@ -47,6 +47,31 @@ public sealed class UpsertUserSettingsCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_AiSuggestionsFlag_IsStoredOnCreateAndChangedOnUpdate()
+    {
+        // Arrange
+        var created = new UpsertUserSettingsCommand(nameof(CurrencyType.UAH), false, null, false, null, false, null, false, AiCategorySuggestionsEnabled: true);
+        _repositoryMock.GetAsync("testuser", Arg.Any<CancellationToken>()).Returns((DomainUserSettings?)null);
+
+        // Act
+        await _handler.Handle(created, CancellationToken.None);
+
+        // Assert
+        _repositoryMock.Received(1).Create(Arg.Is<DomainUserSettings>(s => s.AiCategorySuggestionsEnabled));
+
+        // Arrange
+        var existing = new DomainUserSettings(1) { Currency = CurrencyType.UAH, AiCategorySuggestionsEnabled = true };
+        _repositoryMock.GetAsync("testuser", Arg.Any<CancellationToken>()).Returns(existing);
+
+        // Act
+        await _handler.Handle(created with { AiCategorySuggestionsEnabled = false }, CancellationToken.None);
+
+        // Assert
+        existing.AiCategorySuggestionsEnabled.Should().BeFalse();
+        _repositoryMock.Received(1).Update(existing);
+    }
+
+    [Fact]
     public async Task Handle_WhenSettingsExist_UpdatesExisting()
     {
         // Arrange

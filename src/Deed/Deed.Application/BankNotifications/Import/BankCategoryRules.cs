@@ -129,28 +129,3 @@ internal static class BankCategoryRules
         [BankCategoryConcept.Other] = [["other", "others", "misc", "miscellaneous", "інше", "інші", "різне", "прочее", "другое"]]
     };
 }
-
-internal readonly record struct MccRange(int From, int To, BankCategoryConcept Concept);
-
-internal sealed record KeywordRule(BankCategoryConcept Concept, IReadOnlyList<KeywordNeedle> Needles)
-{
-    internal static KeywordRule Create(BankCategoryConcept concept, params string[] keywords)
-        => new(concept, [.. keywords.Select(KeywordNeedle.Create)]);
-
-    internal bool Matches(string normalizedText)
-        => Needles.Any(n => n.Matches(normalizedText));
-}
-
-internal readonly record struct KeywordNeedle(string Value, bool Prefix)
-{
-    internal static KeywordNeedle Create(string keyword)
-    {
-        var prefix = keyword.EndsWith('*');
-        var normalized = BankCategoryResolver.Normalize(prefix ? keyword[..^1] : keyword);
-
-        return new KeywordNeedle(prefix ? normalized.TrimEnd() : normalized, prefix);
-    }
-
-    internal bool Matches(string normalizedText)
-        => normalizedText.Contains(Value, StringComparison.Ordinal);
-}

@@ -17,7 +17,9 @@ internal sealed class ConnectMonobankCommandHandler(
     private const int HistoryDays = 30;
     private const int MaxIbanLength = 34;
 
-    public async Task<Result> Handle(ConnectMonobankCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        ConnectMonobankCommand command,
+        CancellationToken cancellationToken)
     {
         var token = command.Token.Trim();
         var accountId = command.AccountId.Trim();

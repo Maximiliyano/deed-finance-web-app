@@ -9,10 +9,11 @@ namespace Deed.Application.Capitals.Queries.GetPeriodTotals;
 
 internal sealed class GetCapitalPeriodTotalsQueryHandler(
     IUser user,
-    ICapitalRepository repository
-) : IQueryHandler<GetCapitalPeriodTotalsQuery, IEnumerable<CapitalPeriodTotalsResponse>>
+    ICapitalRepository repository) : IQueryHandler<GetCapitalPeriodTotalsQuery, IEnumerable<CapitalPeriodTotalsResponse>>
 {
-    public async Task<Result<IEnumerable<CapitalPeriodTotalsResponse>>> Handle(GetCapitalPeriodTotalsQuery query, CancellationToken cancellationToken)
+    public async Task<Result<IEnumerable<CapitalPeriodTotalsResponse>>> Handle(
+        GetCapitalPeriodTotalsQuery query,
+        CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrEmpty(user.Id);
 

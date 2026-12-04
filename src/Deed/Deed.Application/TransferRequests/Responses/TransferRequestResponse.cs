@@ -8,7 +8,3 @@ public sealed record TransferRequestResponse(
     string? Note,
     int? SourceCapitalId,
     DateTimeOffset CreatedAt);
-
-public sealed record TransferRequestsResponse(
-    IReadOnlyList<TransferRequestResponse> Incoming,
-    IReadOnlyList<TransferRequestResponse> Outgoing);

@@ -15,7 +15,9 @@ public sealed class UtilityBillDueCalculatorTests
     [InlineData(15, 5)]
     [InlineData(8, -2)]
     [InlineData(1, -9)]
-    public void Classify_UnpaidBillInsideReminderWindow_ReturnsDaysLeft(int dueDay, int expectedDaysLeft)
+    public void Classify_UnpaidBillInsideReminderWindow_ReturnsDaysLeft(
+        int dueDay,
+        int expectedDaysLeft)
     {
         // Arrange
         var bill = Bill(dueDay);

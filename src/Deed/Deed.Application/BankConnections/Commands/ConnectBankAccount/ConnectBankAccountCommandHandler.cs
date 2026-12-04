@@ -24,7 +24,9 @@ internal sealed class ConnectBankAccountCommandHandler(
     private const int MaxLabelLength = 64;
     private const int FullHistoryDays = 3650;
 
-    public async Task<Result> Handle(ConnectBankAccountCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        ConnectBankAccountCommand command,
+        CancellationToken cancellationToken)
     {
         var account = await accountRepository
             .GetAsync(new BankAccountByIdSpecification(command.Id, user.Id), cancellationToken)
@@ -82,7 +84,9 @@ internal sealed class ConnectBankAccountCommandHandler(
         return completed;
     }
 
-    private static string DefaultLabel(BankConnection source, BankAccount account)
+    private static string DefaultLabel(
+        BankConnection source,
+        BankAccount account)
     {
         var label = $"{(string.IsNullOrWhiteSpace(account.Name) ? source.Label : account.Name)} {account.Iban[^4..]}";
 

@@ -5,7 +5,9 @@ namespace Deed.Application.UserDevices;
 
 internal static class UserDeviceExtensions
 {
-    internal static UserDeviceResponse ToResponse(this UserDevice device, string? currentKey) =>
+    internal static UserDeviceResponse ToResponse(
+        this UserDevice device,
+        string? currentKey) =>
         new(
             device.Id,
             device.Label,

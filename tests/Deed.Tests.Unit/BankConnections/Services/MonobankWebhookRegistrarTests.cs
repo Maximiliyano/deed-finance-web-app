@@ -143,7 +143,9 @@ public sealed class MonobankWebhookRegistrarTests
     [InlineData(5, 5)]
     [InlineData(0, 1)]
     [InlineData(-4, 1)]
-    public void FallbackSyncInterval_IsAtLeastOneMinute(int minutes, int expected)
+    public void FallbackSyncInterval_IsAtLeastOneMinute(
+        int minutes,
+        int expected)
     {
         // Arrange
         var registrar = Create("https://deed.example", minutes);
@@ -158,7 +160,9 @@ public sealed class MonobankWebhookRegistrarTests
     public static TheoryData<Error> Failures()
         => new() { DomainErrors.Bank.TokenInvalid, DomainErrors.Bank.RateLimited, DomainErrors.HttpClient.Execution };
 
-    private MonobankWebhookRegistrar Create(string? publicBase, int fallbackMinutes = 30)
+    private MonobankWebhookRegistrar Create(
+        string? publicBase,
+        int fallbackMinutes = 30)
         => new(
             _bankMock,
             _repositoryMock,

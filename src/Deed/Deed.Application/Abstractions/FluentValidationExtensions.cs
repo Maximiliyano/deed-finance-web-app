@@ -7,7 +7,8 @@ namespace Deed.Application.Abstractions;
 public static class FluentValidationExtensions
 {
     public static IRuleBuilderOptions<T, TProperty> WithError<T, TProperty>(
-        this IRuleBuilderOptions<T, TProperty> ruleBuilder, Error error)
+        this IRuleBuilderOptions<T, TProperty> ruleBuilder,
+        Error error)
     {
         if (error is null)
         {

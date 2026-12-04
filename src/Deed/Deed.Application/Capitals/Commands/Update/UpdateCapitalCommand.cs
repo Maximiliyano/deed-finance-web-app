@@ -8,5 +8,4 @@ public sealed record UpdateCapitalCommand(
     decimal? Balance = null,
     string? Currency = null,
     bool? IncludeInTotal = null,
-    bool? OnlyForSavings = null
-) : ICommand;
+    bool? OnlyForSavings = null) : ICommand;

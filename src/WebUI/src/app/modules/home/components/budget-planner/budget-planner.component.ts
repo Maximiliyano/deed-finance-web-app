@@ -24,19 +24,16 @@ import { BudgetEstimationService } from '../../services/budget-estimation.servic
 import { DashboardStore } from '../../services/dashboard-store.service';
 import { GoalService } from '../../services/goal.service';
 import { Goal } from '../../models/goal.model';
-import {
-  BudgetEstimationDialogComponent,
-  BudgetEstimationDialogData
-} from '../budget-estimation-dialog/budget-estimation-dialog.component';
+import { BudgetEstimationDialogComponent } from '../budget-estimation-dialog/budget-estimation-dialog.component';
+import { BudgetEstimationDialogData } from '../budget-estimation-dialog/budget-estimation-dialog-data';
 import { BudgetChartsComponent } from './budget-charts/budget-charts.component';
 import { BUDGET_BAR_COLORS } from './budget-planner.constants';
 import { PeriodBarComponent } from '../period-bar/period-bar.component';
 import { createReorderMode } from '../reorder/reorder-mode';
+import { EstimationSort } from './estimation-sort';
 
 const ENDING_SOON_MS = 86_400_000;
 const ENDING_PROMPTED_KEY = 'deed-budget-ending-prompted';
-
-type EstimationSort ='custom' | 'amount-asc' | 'amount-desc' | 'name';
 
 function sortEstimations(items: readonly BudgetEstimation[], by: EstimationSort): BudgetEstimation[] {
   const sorted = [...items];
@@ -128,8 +125,7 @@ export class BudgetPlannerComponent implements OnInit {
     const start = new Date(period.periodStart).getTime();
     const end = new Date(period.periodEnd).getTime();
     const ended = end <= now;
-    const endingSoon =
-      !ended && start <= now && end - now <= ENDING_SOON_MS && this.store.plan.filter() !== 'day';
+    const endingSoon = !ended && start <= now && end - now <= ENDING_SOON_MS && this.store.plan.filter() !== 'day';
 
     if (!ended && !endingSoon) return;
 
@@ -158,29 +154,32 @@ export class BudgetPlannerComponent implements OnInit {
       }
     });
 
-    ref.afterClosed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((answer: boolean | 'secondary' | undefined) => {
-      if (!answer) return;
+    ref.afterClosed$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((answer: boolean | 'secondary' | undefined) => {
+        if (!answer) return;
 
-      const cancelled = answer === 'secondary';
+        const cancelled = answer === 'secondary';
 
-      forkJoin(
-        open.map(item =>
-          this.budgetEstimationService.update(item.id, {
-            description: item.description,
-            budgetAmount: item.budgetAmount,
-            budgetCurrency: item.budgetCurrency,
-            capitalId: item.capitalId,
-            isCompleted: !cancelled,
-            isCancelled: cancelled
-          })
+        forkJoin(
+          open.map(item =>
+            this.budgetEstimationService.update(item.id, {
+              description: item.description,
+              budgetAmount: item.budgetAmount,
+              budgetCurrency: item.budgetCurrency,
+              capitalId: item.capitalId,
+              isCompleted: !cancelled,
+              isCancelled: cancelled
+            })
+          )
         )
-      )
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({
-          next: () => this.popup.success(cancelled ? "Estimations marked as won't be completed" : 'Estimations completed'),
-          error: () => this.popup.error('Failed to update estimations')
-        });
-    });
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: () =>
+              this.popup.success(cancelled ? "Estimations marked as won't be completed" : 'Estimations completed'),
+            error: () => this.popup.error('Failed to update estimations')
+          });
+      });
   }
 
   private wasPrompted(key: string): boolean {
@@ -252,7 +251,9 @@ export class BudgetPlannerComponent implements OnInit {
     const cached = this.goals();
     const goals$ = cached.length ? of(cached) : this.goalService.load().pipe(catchError(() => of([] as Goal[])));
 
-    goals$.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(goals => this.showEstimationDialog(undefined, goals));
+    goals$
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe(goals => this.showEstimationDialog(undefined, goals));
   }
 
   private showEstimationDialog(estimation: BudgetEstimation | undefined, goals: Goal[]): void {
@@ -297,7 +298,10 @@ export class BudgetPlannerComponent implements OnInit {
         const create$: Observable<unknown> = dates.length
           ? from(dates).pipe(
               concatMap(plannedFor =>
-                this.budgetEstimationService.create({ ...request, plannedFor, repeatMonthly: false }, result.capital ?? null)
+                this.budgetEstimationService.create(
+                  { ...request, plannedFor, repeatMonthly: false },
+                  result.capital ?? null
+                )
               ),
               toArray()
             )

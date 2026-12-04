@@ -13,7 +13,9 @@ internal sealed class RemoveUserDeviceCommandHandler(
     IUnitOfWork unitOfWork)
     : ICommandHandler<RemoveUserDeviceCommand>
 {
-    public async Task<Result> Handle(RemoveUserDeviceCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        RemoveUserDeviceCommand command,
+        CancellationToken cancellationToken)
     {
         var device = await repository
             .GetAsync(new UserDeviceByIdSpecification(command.Id, user.Id), cancellationToken)

@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, catchError, of, switchMap, tap, throwError } from 'rxjs';
 import { CURRENCY_DEFAULT } from '../../../core/types/currency-type';
-import { UserSettings } from '../models/user-settings.model';
+import { UserSettings } from '../models/user-settings';
 
 @Injectable({ providedIn: 'root' })
 export class UserSettingsService {

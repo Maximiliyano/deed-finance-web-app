@@ -21,7 +21,8 @@ internal static class UserSettingsExtensions
             settings.BankAlertsEmailEnabled,
             settings.UtilityBillReminderEnabled,
             settings.UtilityBillReminderCron,
-            settings.TimeZoneId);
+            settings.TimeZoneId,
+            settings.AiCategorySuggestionsEnabled);
 
     internal static string? NormalizeTimeZone(string? timeZoneId)
         => string.IsNullOrWhiteSpace(timeZoneId) ? null : timeZoneId.Trim();
@@ -45,5 +46,6 @@ internal static class UserSettingsExtensions
             UtilityBillReminderEnabled = command.UtilityBillReminderEnabled,
             UtilityBillReminderCron = NormalizeCron(command.UtilityBillReminderCron),
             TimeZoneId = NormalizeTimeZone(command.TimeZoneId),
+            AiCategorySuggestionsEnabled = command.AiCategorySuggestionsEnabled,
         };
 }

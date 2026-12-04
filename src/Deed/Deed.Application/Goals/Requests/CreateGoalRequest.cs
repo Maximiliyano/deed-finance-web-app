@@ -6,5 +6,4 @@ public sealed record CreateGoalRequest(
     string Currency,
     decimal CurrentAmount,
     DateTimeOffset? Deadline,
-    string? Note
-);
+    string? Note);

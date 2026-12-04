@@ -1,5 +1,7 @@
 import { CURRENCY_SYMBOL } from '../../../core/types/currency-type';
-import { BANK_TYPE_LABELS, BankNotification, BankTransactionType } from '../models/bank.model';
+import { BANK_TYPE_LABELS } from '../models/bank.model';
+import { BankNotification } from '../models/bank-notification';
+import { BankTransactionType } from '../models/bank-transaction-type';
 
 const NUMBER_FORMAT = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -28,7 +30,9 @@ export const balanceText = (item: BankNotification): string | null =>
     : null;
 
 export const suggestedCategoryText = (item: BankNotification): string | null =>
-  item.importStatus === 'Pending' && item.suggestedCategoryName ? `Category: ${item.suggestedCategoryName}` : null;
+  item.importStatus === 'Pending' && item.suggestedCategoryName
+    ? `Category: ${item.suggestedCategoryName}${item.suggestedByAi ? ' (AI suggestion)' : ''}`
+    : null;
 
 export const hasClockTime = (isoDate: string): boolean => {
   const date = new Date(isoDate);

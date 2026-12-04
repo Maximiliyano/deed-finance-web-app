@@ -19,7 +19,9 @@ export class IncomeService {
 
   private range: QueryTimeRange | null = null;
 
-  setRange(range: QueryTimeRange | null): void { this.range = range; }
+  setRange(range: QueryTimeRange | null): void {
+    this.range = range;
+  }
 
   load(): Observable<IncomeResponse[]> {
     const params = withTimeRange(new HttpParams(), this.range);
@@ -30,7 +32,9 @@ export class IncomeService {
     );
   }
 
-  refresh(): void { this.load().subscribe(); }
+  refresh(): void {
+    this.load().subscribe();
+  }
 
   create(request: CreateIncomeRequest): Observable<number> {
     const tempId = -Date.now();
@@ -47,7 +51,7 @@ export class IncomeService {
 
     return this.http.post<number>(this.baseUrl, request).pipe(
       tap(realId => {
-        this.state$.next(this.state$.value.map(i => i.id === tempId ? { ...i, id: realId } : i));
+        this.state$.next(this.state$.value.map(i => (i.id === tempId ? { ...i, id: realId } : i)));
         this.refresh();
       }),
       catchError(err => {
@@ -57,15 +61,27 @@ export class IncomeService {
     );
   }
 
-  update(request: { id: number; categoryId?: number; amount?: number; purpose: string | null; paymentDate?: string }): Observable<void> {
+  update(request: {
+    id: number;
+    categoryId?: number;
+    amount?: number;
+    purpose: string | null;
+    paymentDate?: string;
+  }): Observable<void> {
     const previous = this.state$.value;
-    this.state$.next(previous.map(i => i.id === request.id
-      ? { ...i,
-          categoryId: request.categoryId ?? i.categoryId,
-          amount: request.amount ?? i.amount,
-          purpose: request.purpose !== undefined ? request.purpose : i.purpose,
-          paymentDate: request.paymentDate ? new Date(request.paymentDate) : i.paymentDate }
-      : i));
+    this.state$.next(
+      previous.map(i =>
+        i.id === request.id
+          ? {
+              ...i,
+              categoryId: request.categoryId ?? i.categoryId,
+              amount: request.amount ?? i.amount,
+              purpose: request.purpose !== undefined ? request.purpose : i.purpose,
+              paymentDate: request.paymentDate ? new Date(request.paymentDate) : i.paymentDate
+            }
+          : i
+      )
+    );
     return this.http.put<void>(this.baseUrl, request).pipe(
       catchError(err => {
         this.state$.next(previous);

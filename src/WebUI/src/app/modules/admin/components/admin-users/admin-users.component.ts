@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, debounceTime, of, switchMap, tap } from 'rxjs';
 import { ActingAsService } from '../../../../core/services/acting-as.service';
-import { AdminUser, AdminUsersPage } from '../../models/admin-user';
+import { AdminUser } from '../../models/admin-user';
+import { AdminUsersPage } from '../../models/admin-users-page';
 import { AdminUserService } from '../../services/admin-user.service';
 
 const PAGE_SIZE = 20;

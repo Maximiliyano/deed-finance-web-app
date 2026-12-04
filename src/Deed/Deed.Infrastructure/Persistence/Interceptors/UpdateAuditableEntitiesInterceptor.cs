@@ -9,7 +9,9 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace Deed.Infrastructure.Persistence.Interceptors;
 
-internal sealed class UpdateAuditableEntitiesInterceptor(IDateTimeProvider dateTimeProvider, IHttpContextAccessor accessor)
+internal sealed class UpdateAuditableEntitiesInterceptor(
+    IDateTimeProvider dateTimeProvider,
+    IHttpContextAccessor accessor)
     : SaveChangesInterceptor
 {
     public override ValueTask<InterceptionResult<int>> SavingChangesAsync(

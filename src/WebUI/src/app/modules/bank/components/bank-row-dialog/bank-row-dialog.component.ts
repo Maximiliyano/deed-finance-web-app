@@ -7,20 +7,11 @@ import { CategoryType } from '../../../../core/types/category-type';
 import { DIALOG_DATA } from '../../../../shared/components/dialogs/models/dialog-consts';
 import { DialogRef } from '../../../../shared/components/dialogs/models/dialog-ref';
 import { SharedModule } from '../../../../shared/shared.module';
-import { CapitalResponse } from '../../../capital/models/capital-response';
-import { CategoryResponse } from '../../../category/models/category-model';
-import { BankNotification } from '../../models/bank.model';
 import { BankNotificationService } from '../../services/bank-notification.service';
 import { BankRuleService } from '../../services/bank-rule.service';
 import { formatMoney } from '../../utils/bank-format';
-
-export interface BankRowDialogData {
-  notification: BankNotification;
-  capitals: CapitalResponse[];
-  categories: CategoryResponse[];
-}
-
-type Mode = 'account' | 'category' | 'debt';
+import { BankRowDialogData } from './bank-row-dialog-data';
+import { Mode } from './mode';
 
 @Component({
   selector: 'app-bank-row-dialog',

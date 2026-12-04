@@ -129,7 +129,10 @@ internal sealed class BankHistoryCapitalImporter(
         return true;
     }
 
-    private void CreateRecord(BankNotification notification, Capital capital, int categoryId)
+    private void CreateRecord(
+        BankNotification notification,
+        Capital capital,
+        int categoryId)
     {
         var purpose = BankTransactionImporter.BuildPurpose(notification);
 

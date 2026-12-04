@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, catchError, tap, throwError } from 'rxjs';
-import { Debt } from '../models/debt.model';
+import { Debt } from '../models/debt';
 import { CreateDebtRequest } from '../models/debt-request-create';
 import { UpdateDebtRequest } from '../models/debt-request-update';
 

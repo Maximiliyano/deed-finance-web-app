@@ -9,5 +9,4 @@ public sealed record CategoryResponse(
     decimal MonthlyLimit,
     bool IsDeleted,
     string? Icon,
-    string? Color
-);
+    string? Color);

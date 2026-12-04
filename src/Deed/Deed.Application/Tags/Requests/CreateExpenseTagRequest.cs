@@ -2,5 +2,4 @@
 
 public sealed record CreateExpenseTagRequest(
     int ExpenseId,
-    string Name
-);
+    string Name);

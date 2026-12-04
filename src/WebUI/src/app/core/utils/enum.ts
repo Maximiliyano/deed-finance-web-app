@@ -1,4 +1,4 @@
-import { Pipe, PipeTransform } from "@angular/core";
+import { Pipe, PipeTransform } from '@angular/core';
 
 export function enumToOptions<T extends object>(
   enumObj: T,
@@ -20,10 +20,7 @@ export function enumToOptions<T extends object>(
   standalone: false
 })
 export class EnumTextPipe implements PipeTransform {
-  transform<T extends string | number>(
-    value: T,
-    enumObj: Record<string, string | number>
-  ): string {
+  transform<T extends string | number>(value: T, enumObj: Record<string, string | number>): string {
     if (value === null || value === undefined) return '';
 
     const numericValue = Number(value);

@@ -15,7 +15,9 @@ internal sealed class GenerateBankConnectionCapitalCommandHandler(
     IBankConnectionCapitalGenerator generator)
     : ICommandHandler<GenerateBankConnectionCapitalCommand, BankCapitalGenerationResponse>
 {
-    public async Task<Result<BankCapitalGenerationResponse>> Handle(GenerateBankConnectionCapitalCommand command, CancellationToken cancellationToken)
+    public async Task<Result<BankCapitalGenerationResponse>> Handle(
+        GenerateBankConnectionCapitalCommand command,
+        CancellationToken cancellationToken)
     {
         var connection = await repository
             .GetAsync(new BankConnectionByIdSpecification(command.Id, user.Id, tracking: true), cancellationToken)

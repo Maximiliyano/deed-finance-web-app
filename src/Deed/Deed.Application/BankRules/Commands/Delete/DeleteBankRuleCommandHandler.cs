@@ -6,10 +6,15 @@ using Deed.Domain.Results;
 
 namespace Deed.Application.BankRules.Commands.Delete;
 
-internal sealed class DeleteBankRuleCommandHandler(IUser user, IBankRuleRepository repository, IUnitOfWork unitOfWork)
+internal sealed class DeleteBankRuleCommandHandler(
+    IUser user,
+    IBankRuleRepository repository,
+    IUnitOfWork unitOfWork)
     : ICommandHandler<DeleteBankRuleCommand>
 {
-    public async Task<Result> Handle(DeleteBankRuleCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        DeleteBankRuleCommand command,
+        CancellationToken cancellationToken)
     {
         var rule = await repository.GetAsync(command.Id, user.Id, cancellationToken).ConfigureAwait(false);
 

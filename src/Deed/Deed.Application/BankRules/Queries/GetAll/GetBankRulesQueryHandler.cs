@@ -6,10 +6,14 @@ using Deed.Domain.Results;
 
 namespace Deed.Application.BankRules.Queries.GetAll;
 
-internal sealed class GetBankRulesQueryHandler(IUser user, IBankRuleRepository repository)
+internal sealed class GetBankRulesQueryHandler(
+    IUser user,
+    IBankRuleRepository repository)
     : IQueryHandler<GetBankRulesQuery, IReadOnlyList<BankRuleResponse>>
 {
-    public async Task<Result<IReadOnlyList<BankRuleResponse>>> Handle(GetBankRulesQuery query, CancellationToken cancellationToken)
+    public async Task<Result<IReadOnlyList<BankRuleResponse>>> Handle(
+        GetBankRulesQuery query,
+        CancellationToken cancellationToken)
     {
         var rules = await repository.GetByUserAsync(user.Id, cancellationToken).ConfigureAwait(false);
 

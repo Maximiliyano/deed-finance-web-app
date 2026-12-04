@@ -25,7 +25,11 @@ public sealed class CreateTransferRequestCommandValidatorTests
     [InlineData("auth0|1", 0, 10, false)]
     [InlineData("auth0|1", 5, 0, false)]
     [InlineData("auth0|1", 5, -1, false)]
-    public void Validate_InvalidCommand_Fails(string recipient, int capitalId, decimal amount, bool expected)
+    public void Validate_InvalidCommand_Fails(
+        string recipient,
+        int capitalId,
+        decimal amount,
+        bool expected)
     {
         // Arrange
         var command = new CreateTransferRequestCommand(recipient, capitalId, amount, null);

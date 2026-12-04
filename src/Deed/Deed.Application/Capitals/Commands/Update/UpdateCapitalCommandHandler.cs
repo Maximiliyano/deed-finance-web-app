@@ -9,10 +9,15 @@ using Deed.Domain.Results;
 
 namespace Deed.Application.Capitals.Commands.Update;
 
-internal sealed class UpdateCapitalCommandHandler(ICapitalRepository repository, IUnitOfWork unitOfWork, IUser user)
+internal sealed class UpdateCapitalCommandHandler(
+    ICapitalRepository repository,
+    IUnitOfWork unitOfWork,
+    IUser user)
     : ICommandHandler<UpdateCapitalCommand>
 {
-    public async Task<Result> Handle(UpdateCapitalCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        UpdateCapitalCommand command,
+        CancellationToken cancellationToken)
     {
         var capital = await repository.GetAsync(new CapitalByIdSpecification(command.Id, user.Id), cancellationToken).ConfigureAwait(false);
 
@@ -44,7 +49,9 @@ internal sealed class UpdateCapitalCommandHandler(ICapitalRepository repository,
         return Result.Success();
     }
 
-    private static bool HasNoChanges(UpdateCapitalCommand command, Capital capital) =>
+    private static bool HasNoChanges(
+        UpdateCapitalCommand command,
+        Capital capital) =>
         (command.Name is null || command.Name.Trim() == capital.Name) &&
         (command.Balance is null || command.Balance == capital.Balance) &&
         (command.Currency is null || Enum.Parse<CurrencyType>(command.Currency) == capital.Currency) &&

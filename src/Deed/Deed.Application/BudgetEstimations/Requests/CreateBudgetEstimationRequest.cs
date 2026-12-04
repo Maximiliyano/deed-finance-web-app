@@ -7,5 +7,4 @@ public sealed record CreateBudgetEstimationRequest(
     int? CapitalId,
     DateTimeOffset? PlannedFor = null,
     bool RepeatMonthly = false,
-    int? GoalId = null
-);
+    int? GoalId = null);

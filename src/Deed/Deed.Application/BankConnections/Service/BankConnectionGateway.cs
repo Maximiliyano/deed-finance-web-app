@@ -22,7 +22,11 @@ internal sealed class BankConnectionGateway(
     public IBankStatementProvider? ProviderFor(BankConnection connection)
         => providers.FirstOrDefault(p => p.Provider == connection.Provider);
 
-    public async Task<bool> LearnCurrencyAsync(BankConnection connection, IBankStatementProvider provider, string secret, CancellationToken cancellationToken)
+    public async Task<bool> LearnCurrencyAsync(
+        BankConnection connection,
+        IBankStatementProvider provider,
+        string secret,
+        CancellationToken cancellationToken)
     {
         if (!string.IsNullOrWhiteSpace(connection.Currency) || provider is not IMonobankService monobank || connection.ProviderAccountId is null)
         {
@@ -53,7 +57,9 @@ internal sealed class BankConnectionGateway(
         return true;
     }
 
-    public async Task MarkTokenInvalidAsync(BankConnection connection, CancellationToken cancellationToken)
+    public async Task MarkTokenInvalidAsync(
+        BankConnection connection,
+        CancellationToken cancellationToken)
     {
         connection.Status = BankConnectionStatus.TokenInvalid;
         connection.BackfillFrom = null;
@@ -80,7 +86,10 @@ internal sealed class BankConnectionGateway(
         await BankNotificationPublishing.PublishSafelyAsync(publisher, suggester, connection.CreatedBy, [issue], cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task HandleFailureAsync(BankConnection connection, IList<Error> errors, CancellationToken cancellationToken)
+    public async Task HandleFailureAsync(
+        BankConnection connection,
+        IList<Error> errors,
+        CancellationToken cancellationToken)
     {
         if (errors.Contains(DomainErrors.Bank.TokenInvalid))
         {

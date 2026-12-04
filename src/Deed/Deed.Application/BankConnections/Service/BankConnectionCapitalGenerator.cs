@@ -30,7 +30,10 @@ internal sealed class BankConnectionCapitalGenerator(
 {
     private static readonly TimeSpan BalanceFreshness = TimeSpan.FromHours(1);
 
-    public async Task<Result<BankCapitalGenerationResponse>> GenerateAsync(BankConnection connection, decimal? knownBalance, CancellationToken cancellationToken)
+    public async Task<Result<BankCapitalGenerationResponse>> GenerateAsync(
+        BankConnection connection,
+        decimal? knownBalance,
+        CancellationToken cancellationToken)
     {
         var existing = await capitalRepository
             .GetAsync(new ManagedCapitalByConnectionSpecification(connection.Id, user.Id), cancellationToken)
@@ -106,7 +109,10 @@ internal sealed class BankConnectionCapitalGenerator(
         return Result.Success(new BankCapitalGenerationResponse(capital.Id, history.Imported));
     }
 
-    private async Task<Capital?> FindFormerCapitalAsync(BankConnection connection, CurrencyType currency, CancellationToken cancellationToken)
+    private async Task<Capital?> FindFormerCapitalAsync(
+        BankConnection connection,
+        CurrencyType currency,
+        CancellationToken cancellationToken)
     {
         var former = (await connectionRepository
             .GetAllAsync(new FormerBankConnectionsSpecification(user.Id, connection.Provider, connection.AccountIban, connection.Id), cancellationToken)
@@ -125,7 +131,9 @@ internal sealed class BankConnectionCapitalGenerator(
             .FirstOrDefault();
     }
 
-    private async Task<BankHistoryImportResult> ImportHistoryAsync(BankConnection connection, CancellationToken cancellationToken)
+    private async Task<BankHistoryImportResult> ImportHistoryAsync(
+        BankConnection connection,
+        CancellationToken cancellationToken)
     {
         try
         {
@@ -139,7 +147,9 @@ internal sealed class BankConnectionCapitalGenerator(
         }
     }
 
-    private async Task<BankAccount?> LoadPrivatAccountAsync(BankConnection connection, CancellationToken cancellationToken)
+    private async Task<BankAccount?> LoadPrivatAccountAsync(
+        BankConnection connection,
+        CancellationToken cancellationToken)
     {
         var account = await FindAccountAsync(connection, cancellationToken).ConfigureAwait(false);
 
@@ -153,13 +163,17 @@ internal sealed class BankConnectionCapitalGenerator(
         return await FindAccountAsync(connection, cancellationToken).ConfigureAwait(false) ?? account;
     }
 
-    private async Task<BankAccount?> FindAccountAsync(BankConnection connection, CancellationToken cancellationToken)
+    private async Task<BankAccount?> FindAccountAsync(
+        BankConnection connection,
+        CancellationToken cancellationToken)
         => (await accountRepository
             .GetAllAsync(new BankAccountsByUserSpecification(user.Id), cancellationToken)
             .ConfigureAwait(false))
             .FirstOrDefault(a => string.Equals(a.Iban, connection.AccountIban, StringComparison.OrdinalIgnoreCase));
 
-    private async Task<MonobankAccount?> LoadMonobankAccountAsync(BankConnection connection, CancellationToken cancellationToken)
+    private async Task<MonobankAccount?> LoadMonobankAccountAsync(
+        BankConnection connection,
+        CancellationToken cancellationToken)
     {
         var secret = tokenProtector.Unprotect(connection.EncryptedToken);
 
@@ -180,7 +194,9 @@ internal sealed class BankConnectionCapitalGenerator(
         return accounts.Value.FirstOrDefault(a => a.Id == connection.ProviderAccountId);
     }
 
-    private static bool TryParseCurrency(string? name, out CurrencyType currency)
+    private static bool TryParseCurrency(
+        string? name,
+        out CurrencyType currency)
         => Enum.TryParse(name?.Trim(), true, out currency) && currency != CurrencyType.None && Enum.IsDefined(currency);
 
     private static string CapitalName(BankConnection connection)

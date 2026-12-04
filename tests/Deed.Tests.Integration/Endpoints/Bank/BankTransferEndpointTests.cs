@@ -351,7 +351,7 @@ public sealed class BankTransferEndpointTests(DeedApiFactory factory)
 
         // Act
         int again = await SeedNotificationAsync(userId, connectionId, NewExternalId(), BankTransactionDirection.Outgoing, 40m, BankImportStatus.Imported, "Silpo");
-        await SeedExpenseAsync(userId, bankCapital, (await GetExternalIdAsync(again)), 40m, first);
+        await SeedExpenseAsync(userId, bankCapital, await GetExternalIdAsync(again), 40m, first);
         HttpResponseMessage recategorise = await user.PostAsJsonAsync($"/api/bank-notifications/{again}/as-category", new { categoryId = second, rememberRule = true });
 
         // Assert
@@ -724,7 +724,12 @@ public sealed class BankTransferEndpointTests(DeedApiFactory factory)
         (await ApiHelpers.GetCapitalAsync(user, bankCapital)).Balance.Should().Be(600m);
     }
 
-    private static object UpdateBody(DebtResponse debt, decimal? amount = null, string? note = null, bool isPaid = false, int? payInto = null)
+    private static object UpdateBody(
+        DebtResponse debt,
+        decimal? amount = null,
+        string? note = null,
+        bool isPaid = false,
+        int? payInto = null)
         => new
         {
             item = debt.Item,
@@ -762,7 +767,12 @@ public sealed class BankTransferEndpointTests(DeedApiFactory factory)
             .SingleAsync();
     }
 
-    private async Task SeedExpenseAsync(string userId, int capitalId, string externalId, decimal amount, int categoryId)
+    private async Task SeedExpenseAsync(
+        string userId,
+        int capitalId,
+        string externalId,
+        decimal amount,
+        int categoryId)
     {
         using IServiceScope scope = CreateDbScope();
         DeedDbContext db = scope.ServiceProvider.GetRequiredService<DeedDbContext>();
@@ -773,7 +783,11 @@ public sealed class BankTransferEndpointTests(DeedApiFactory factory)
 
     private static string NewExternalId() => $"mono:{Guid.NewGuid():N}"[..20];
 
-    private async Task<(int ConnectionId, int CapitalId)> SeedManagedConnectionAsync(string userId, decimal balance, string? webhookKey = null, string? account = null)
+    private async Task<(int ConnectionId, int CapitalId)> SeedManagedConnectionAsync(
+        string userId,
+        decimal balance,
+        string? webhookKey = null,
+        string? account = null)
     {
         HttpClient user = ClientFor(userId);
         int capitalId = await ApiHelpers.CreateCapitalAsync(user, "UAH", balance, $"Mono {Guid.NewGuid():N}"[..14]);
@@ -846,7 +860,11 @@ public sealed class BankTransferEndpointTests(DeedApiFactory factory)
         return notification.Id;
     }
 
-    private async Task SeedIncomeAsync(string userId, int capitalId, string externalId, decimal amount)
+    private async Task SeedIncomeAsync(
+        string userId,
+        int capitalId,
+        string externalId,
+        decimal amount)
     {
         using IServiceScope scope = CreateDbScope();
         DeedDbContext db = scope.ServiceProvider.GetRequiredService<DeedDbContext>();
@@ -856,7 +874,12 @@ public sealed class BankTransferEndpointTests(DeedApiFactory factory)
         await db.SaveChangesAsync();
     }
 
-    private Task<HttpResponseMessage> PostWebhookAsync(string key, string account, string id, long minorAmount, string counterparty = Counterparty)
+    private Task<HttpResponseMessage> PostWebhookAsync(
+        string key,
+        string account,
+        string id,
+        long minorAmount,
+        string counterparty = Counterparty)
     {
         string json = JsonSerializer.Serialize(new
         {

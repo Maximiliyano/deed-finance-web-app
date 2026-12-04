@@ -1,11 +1,6 @@
 import { Injectable, NgZone, inject } from '@angular/core';
-
-type PopupType = 'success' | 'warning' | 'error' | 'info';
-
-interface PopupAction {
-  label: string;
-  onClick: () => void;
-}
+import { PopupAction } from './popup-action';
+import { PopupType } from './popup-type';
 
 const ICONS: Record<PopupType, string> = {
   success: 'fa-circle-check',

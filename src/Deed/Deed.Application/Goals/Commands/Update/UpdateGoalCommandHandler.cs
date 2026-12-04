@@ -18,7 +18,9 @@ internal sealed class UpdateGoalCommandHandler(
     IUser user)
     : ICommandHandler<UpdateGoalCommand>
 {
-    public async Task<Result> Handle(UpdateGoalCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        UpdateGoalCommand command,
+        CancellationToken cancellationToken)
     {
         var goal = await repository
             .GetAsync(new GoalByIdSpecification(command.Id, user.Id), cancellationToken)
@@ -58,13 +60,17 @@ internal sealed class UpdateGoalCommandHandler(
         return Result.Success();
     }
 
-    private static bool PlanChanged(UpdateGoalCommand command, Goal goal) =>
+    private static bool PlanChanged(
+        UpdateGoalCommand command,
+        Goal goal) =>
         goal.TargetAmount != command.TargetAmount ||
         goal.Currency != Enum.Parse<CurrencyType>(command.Currency) ||
         goal.CurrentAmount != command.CurrentAmount ||
         goal.Deadline != command.Deadline;
 
-    private static bool HasNoChanges(UpdateGoalCommand command, Goal goal) =>
+    private static bool HasNoChanges(
+        UpdateGoalCommand command,
+        Goal goal) =>
         goal.Title == command.Title.Trim() &&
         goal.TargetAmount == command.TargetAmount &&
         goal.Currency == Enum.Parse<CurrencyType>(command.Currency) &&

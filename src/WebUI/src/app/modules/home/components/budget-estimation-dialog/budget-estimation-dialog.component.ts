@@ -3,35 +3,24 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DialogRef } from '../../../../shared/components/dialogs/models/dialog-ref';
+import { CalculatorButtonComponent } from '../../../../shared/components/calculator-button/calculator-button.component';
 import { NumericInputDirective } from '../../../../shared/directives/numeric-input.directive';
 import { DIALOG_DATA } from '../../../../shared/components/dialogs/models/dialog-consts';
-import { BudgetEstimation } from '../../models/budget-estimation';
 import { CapitalResponse } from '../../../capital/models/capital-response';
 import { BudgetEstimationForm } from '../../models/budget-estimation-form';
 import { CURRENCIES, CURRENCY_DEFAULT } from '../../../../core/types/currency-type';
 import { toDateInput } from '../../../../shared/utils/date.util';
 import { convertCurrency } from '../../../../shared/utils/currency-conversion.util';
-import { Exchange } from '../../../../core/models/exchange-model';
 import { Goal } from '../../models/goal.model';
 import { MAX_GOAL_MONTHS, goalMonthlyAmount, goalMonthlyDates } from './goal-monthly-plan';
-
-export interface BudgetEstimationDialogData {
-  estimation?: BudgetEstimation;
-  capitals: CapitalResponse[];
-  goals?: Goal[];
-  exchanges?: Exchange[];
-  mode?: 'edit' | 'copy';
-  defaultDate?: Date;
-  onDelete?: () => void;
-  onCopy?: () => void;
-}
+import { BudgetEstimationDialogData } from './budget-estimation-dialog-data';
 
 @Component({
   selector: 'app-budget-estimation-dialog',
   templateUrl: './budget-estimation-dialog.component.html',
   styleUrl: './budget-estimation-dialog.component.scss',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, NumericInputDirective],
+  imports: [CommonModule, ReactiveFormsModule, NumericInputDirective, CalculatorButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class BudgetEstimationDialogComponent implements OnInit {
@@ -72,15 +61,27 @@ export class BudgetEstimationDialogComponent implements OnInit {
       repeatMonthly: [this.isEdit ? (src?.repeatMonthly ?? false) : false]
     });
 
-    this.form.get('isCompleted')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(done => {
-      if (done) this.form.get('isCancelled')?.setValue(false, { emitEvent: false });
-    });
-    this.form.get('isCancelled')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(cancelled => {
-      if (cancelled) this.form.get('isCompleted')?.setValue(false, { emitEvent: false });
-    });
+    this.form
+      .get('isCompleted')
+      ?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(done => {
+        if (done) this.form.get('isCancelled')?.setValue(false, { emitEvent: false });
+      });
+    this.form
+      .get('isCancelled')
+      ?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(cancelled => {
+        if (cancelled) this.form.get('isCompleted')?.setValue(false, { emitEvent: false });
+      });
 
-    this.form.get('goalId')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.applyGoal(true));
-    this.form.get('plannedFor')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.applyGoal(false));
+    this.form
+      .get('goalId')
+      ?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.applyGoal(true));
+    this.form
+      .get('plannedFor')
+      ?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.applyGoal(false));
   }
 
   get showGoal(): boolean {

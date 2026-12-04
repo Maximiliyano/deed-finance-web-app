@@ -5,7 +5,9 @@ namespace Deed.Application.Debts.Specifications;
 
 internal sealed class DebtByBankExternalIdSpecification : BaseSpecification<Debt>
 {
-    public DebtByBankExternalIdSpecification(string createdBy, string externalId)
+    public DebtByBankExternalIdSpecification(
+        string createdBy,
+        string externalId)
         : base(d => d.CreatedBy == createdBy && d.BankExternalId == externalId)
     {
         Tracking = true;

@@ -1,4 +1,4 @@
-import { BankConnection } from '../models/bank.model';
+import { BankConnection } from '../models/bank-connection';
 
 export const isBackfilling = (connection: BankConnection): boolean =>
   connection.status === 'Active' &&

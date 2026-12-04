@@ -9,6 +9,8 @@ public sealed class MockHttpMessageHandler : DelegatingHandler
         _sendAsync = sendAsync;
     }
 
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    protected override Task<HttpResponseMessage> SendAsync(
+        HttpRequestMessage request,
+        CancellationToken cancellationToken)
         => _sendAsync(request, cancellationToken);
 }

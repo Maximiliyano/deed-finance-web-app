@@ -975,7 +975,9 @@ public sealed class BankTransactionSyncServiceTests
         _notificationsMock.Received(1).CreateRange(Arg.Is<IEnumerable<BankNotification>>(items => items.Single().Currency == "UAH"));
     }
 
-    private static BankTransaction Transaction(string id, DateTimeOffset occurredAt)
+    private static BankTransaction Transaction(
+        string id,
+        DateTimeOffset occurredAt)
         => new(id, BankTransactionDirection.Outgoing, 150m, "UAH", "John", "Rent", occurredAt);
 
     private void ReturnTransactions(params BankTransaction[] transactions)

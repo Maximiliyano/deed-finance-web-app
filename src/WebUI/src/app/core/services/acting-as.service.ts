@@ -1,9 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-
-export interface ActingTarget {
-  userId: string;
-  label: string;
-}
+import { ActingTarget } from './acting-target';
 
 const STORAGE_KEY = 'deed-acting-as';
 

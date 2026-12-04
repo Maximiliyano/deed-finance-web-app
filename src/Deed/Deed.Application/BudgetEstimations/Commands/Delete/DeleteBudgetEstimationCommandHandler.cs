@@ -14,7 +14,9 @@ internal sealed class DeleteBudgetEstimationCommandHandler(
     IUser user)
     : ICommandHandler<DeleteBudgetEstimationCommand>
 {
-    public async Task<Result> Handle(DeleteBudgetEstimationCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        DeleteBudgetEstimationCommand command,
+        CancellationToken cancellationToken)
     {
         var estimation = await repository
             .GetAsync(new BudgetEstimationByIdSpecification(command.Id, user.Id), cancellationToken)

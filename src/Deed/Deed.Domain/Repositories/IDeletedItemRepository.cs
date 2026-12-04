@@ -5,7 +5,11 @@ namespace Deed.Domain.Repositories;
 
 public interface IDeletedItemRepository
 {
-    Task<DeletedRecords> GetAsync(string createdBy, DateTimeOffset deletedSince, int perKindLimit, CancellationToken cancellationToken = default);
+    Task<DeletedRecords> GetAsync(
+        string createdBy,
+        DateTimeOffset deletedSince,
+        int perKindLimit,
+        CancellationToken cancellationToken = default);
 
     Task<TEntity?> GetAsync<TEntity>(
         int id,

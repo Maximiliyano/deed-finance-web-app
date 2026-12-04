@@ -236,7 +236,11 @@ public sealed class ImportBankNotificationAsCategoryCommandHandlerTests
         await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
-    private static BankNotification Row(int id, BankTransactionDirection direction, string counterparty, BankImportStatus status)
+    private static BankNotification Row(
+        int id,
+        BankTransactionDirection direction,
+        string counterparty,
+        BankImportStatus status)
         => new(id)
         {
             Kind = BankNotificationKind.Transaction,

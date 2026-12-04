@@ -10,7 +10,9 @@ public sealed class ConnectBankAccountCommandValidatorTests
     [Theory]
     [InlineData(1, null)]
     [InlineData(7, "Savings")]
-    public void Validate_ValidCommand_PassesValidation(int id, string? label)
+    public void Validate_ValidCommand_PassesValidation(
+        int id,
+        string? label)
     {
         // Arrange
         var command = new ConnectBankAccountCommand(id, label);

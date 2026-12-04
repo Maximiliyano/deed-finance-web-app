@@ -5,7 +5,9 @@ using Microsoft.Extensions.Options;
 
 namespace Deed.Api.Middlewares;
 
-internal sealed class ProxyKeyMiddleware(RequestDelegate next, IOptions<ProxySettings> options)
+internal sealed class ProxyKeyMiddleware(
+    RequestDelegate next,
+    IOptions<ProxySettings> options)
 {
     private const string LivenessPath = "/health/live";
 

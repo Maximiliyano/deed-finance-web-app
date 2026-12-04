@@ -18,7 +18,9 @@ internal sealed class CreateBudgetEstimationCommandHandler(
 
     private static readonly DateTime AllTimeEnd = new(FarFutureYear, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
-    public async Task<Result<int>> Handle(CreateBudgetEstimationCommand command, CancellationToken cancellationToken)
+    public async Task<Result<int>> Handle(
+        CreateBudgetEstimationCommand command,
+        CancellationToken cancellationToken)
     {
         if (!user.IsAuthenticated)
         {

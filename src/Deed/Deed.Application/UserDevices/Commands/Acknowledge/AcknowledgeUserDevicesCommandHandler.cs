@@ -12,7 +12,9 @@ internal sealed class AcknowledgeUserDevicesCommandHandler(
     IUnitOfWork unitOfWork)
     : ICommandHandler<AcknowledgeUserDevicesCommand>
 {
-    public async Task<Result> Handle(AcknowledgeUserDevicesCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        AcknowledgeUserDevicesCommand command,
+        CancellationToken cancellationToken)
     {
         var devices = (await repository
             .GetAllAsync(new NewUserDevicesSpecification(user.Id), cancellationToken)

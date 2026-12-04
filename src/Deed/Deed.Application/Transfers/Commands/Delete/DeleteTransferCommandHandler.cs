@@ -20,7 +20,9 @@ internal sealed class DeleteTransferCommandHandler(
     IBankNotificationRepository notificationRepository)
     : ICommandHandler<DeleteTransferCommand>
 {
-    public async Task<Result> Handle(DeleteTransferCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        DeleteTransferCommand command,
+        CancellationToken cancellationToken)
     {
         var transfer = await transferRepository
             .GetAsync(new TransferByIdSpecification(command.Id, user.Id), cancellationToken)

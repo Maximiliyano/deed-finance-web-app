@@ -2,7 +2,7 @@ import { DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { EMPTY, Observable, catchError, of, switchMap } from 'rxjs';
-import { BankConnection } from '../../../bank/models/bank.model';
+import { BankConnection } from '../../../bank/models/bank-connection';
 import { BankConnectionService } from '../../../bank/services/bank-connection.service';
 import { ConfirmDialogComponent } from '../../../../shared/components/dialogs/confirm-dialog/confirm-dialog.component';
 import { DialogService } from '../../../../shared/components/dialogs/services/dialog.service';
@@ -10,9 +10,11 @@ import { PopupMessageService } from '../../../../shared/services/popup-message.s
 import { MoveButtonsComponent } from '../../../../shared/components/move-buttons/move-buttons.component';
 import { PanelStateComponent } from '../../../../shared/components/panel-state/panel-state.component';
 import { SectionLoadingService } from '../../../../shared/services/section-loading.service';
-import { TransferResponse, TransferService } from '../../../../shared/services/transfer.service';
+import { TransferService } from '../../../../shared/services/transfer.service';
+import { TransferResponse } from '../../../../shared/services/transfer-response';
 import { formatExchangeRate } from '../../../../shared/utils/currency-conversion.util';
-import { SortOption, SortToolbarComponent } from '../../../../shared/components/sort-toolbar/sort-toolbar.component';
+import { SortToolbarComponent } from '../../../../shared/components/sort-toolbar/sort-toolbar.component';
+import { SortOption } from '../../../../shared/components/sort-toolbar/sort-option';
 import { SharedModule } from '../../../../shared/shared.module';
 import { CapitalDetailsComponent } from '../../../capital/components/capital-details/capital-details.component';
 import { AddCapitalDialogComponent } from '../../../capital/components/capital-dialog/add-capital-dialog.component';
@@ -30,11 +32,10 @@ import { DebtService } from '../../services/debt.service';
 import { ImportStatementDialogComponent } from '../import-statement-dialog/import-statement-dialog.component';
 import { QuickAddService } from '../../services/quick-add.service';
 import { PeriodBarComponent } from '../period-bar/period-bar.component';
-import { ReorderEvent } from '../category-breakdown/category-breakdown.model';
+import { ReorderEvent } from '../category-breakdown/reorder-event';
 import { injectReorderMode } from '../category-breakdown/reorder-mode';
-
-export type CapitalSort = 'custom' | 'balance-desc' | 'balance-asc' | 'name' | 'incomes' | 'expenses';
-export type CapitalFilter = 'all' | 'savings' | 'excluded';
+import { CapitalFilter } from './capital-filter';
+import { CapitalSort } from './capital-sort';
 
 const REFERENCE_LABELS: { key: keyof CapitalReferences; one: string; many: string }[] = [
   { key: 'expenses', one: 'expense', many: 'expenses' },
@@ -400,9 +401,9 @@ export class CapitalsPanelComponent implements OnInit {
       });
   }
 
-  importStatement(cap: CapitalResponse): void {
+  importStatement(): void {
     this.dialogService
-      .open(ImportStatementDialogComponent, { data: { capital: cap } })
+      .open(ImportStatementDialogComponent, { data: { capitals: this.store.capitals() } })
       .afterClosed$.pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((imported: number | null | undefined) => {
         if (imported === null || imported === undefined) return;

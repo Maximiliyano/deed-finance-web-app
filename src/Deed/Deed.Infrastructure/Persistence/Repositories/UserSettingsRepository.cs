@@ -7,7 +7,9 @@ namespace Deed.Infrastructure.Persistence.Repositories;
 
 internal sealed class UserSettingsRepository(IDeedDbContext context) : IUserSettingsRepository
 {
-    public async Task<UserSettings?> GetAsync(string createdBy, CancellationToken cancellationToken = default)
+    public async Task<UserSettings?> GetAsync(
+        string createdBy,
+        CancellationToken cancellationToken = default)
         => await context.Set<UserSettings>()
             .AsNoTracking()
             .SingleOrDefaultAsync(s => s.CreatedBy == createdBy, cancellationToken);

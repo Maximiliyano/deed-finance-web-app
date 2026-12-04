@@ -9,7 +9,12 @@ namespace Deed.Application.Capitals.Specifications;
 
 internal sealed class CapitalsByQueryParamsSpecification : BaseSpecification<Capital>
 {
-    public CapitalsByQueryParamsSpecification(string? createdBy, string? searchTerm = null, string? sortBy = null, string? sortDirection = null, string? filterBy = null)
+    public CapitalsByQueryParamsSpecification(
+        string? createdBy,
+        string? searchTerm = null,
+        string? sortBy = null,
+        string? sortDirection = null,
+        string? filterBy = null)
         : base(GetCriteria(createdBy, filterBy, searchTerm))
     {
         var keySelector = GetSortProperties(sortBy);
@@ -25,7 +30,10 @@ internal sealed class CapitalsByQueryParamsSpecification : BaseSpecification<Cap
         }
     }
 
-    private static Expression<Func<Capital, bool>>? GetCriteria(string? createdBy, string? filterBy, string? searchTerm)
+    private static Expression<Func<Capital, bool>>? GetCriteria(
+        string? createdBy,
+        string? filterBy,
+        string? searchTerm)
     {
         Expression<Func<Capital, bool>>? userFilter = !string.IsNullOrEmpty(createdBy)
             ? c => c.CreatedBy == createdBy

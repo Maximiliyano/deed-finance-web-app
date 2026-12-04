@@ -8,10 +8,14 @@ using Deed.Domain.Results;
 
 namespace Deed.Application.Capitals.Queries.GetById;
 
-internal sealed class GetByIdCapitalQueryHandler(ICapitalRepository repository, IUser user)
+internal sealed class GetByIdCapitalQueryHandler(
+    ICapitalRepository repository,
+    IUser user)
     : IQueryHandler<GetByIdCapitalQuery, CapitalResponse>
 {
-    public async Task<Result<CapitalResponse>> Handle(GetByIdCapitalQuery query, CancellationToken cancellationToken)
+    public async Task<Result<CapitalResponse>> Handle(
+        GetByIdCapitalQuery query,
+        CancellationToken cancellationToken)
     {
         var summaries = await repository.GetSummariesAsync(new CapitalByIdSpecification(query.Id, user.Id), cancellationToken).ConfigureAwait(false);
 

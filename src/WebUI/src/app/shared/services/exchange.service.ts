@@ -27,11 +27,12 @@ export class ExchangeService {
     const hasFreshCache = !!cached && !this.sessionService.isExpired(cached.fetchedAt, this.cacheTTL);
 
     this.fetchedAt = hasFreshCache ? cached.fetchedAt : Date.now();
-    this.exchanges$ = (hasFreshCache
-      ? of(cached.data)
-      : this.http.get<Exchange[]>(this.baseApiUrl).pipe(
-        tap(data => this.sessionService.save<Exchange[]>(this.cacheKey, data))
-      )
+    this.exchanges$ = (
+      hasFreshCache
+        ? of(cached.data)
+        : this.http
+            .get<Exchange[]>(this.baseApiUrl)
+            .pipe(tap(data => this.sessionService.save<Exchange[]>(this.cacheKey, data)))
     ).pipe(shareReplay({ bufferSize: 1, refCount: false }));
 
     return this.exchanges$;

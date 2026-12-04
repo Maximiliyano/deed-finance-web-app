@@ -57,7 +57,9 @@ public sealed class UpdateBudgetEstimationCommandValidatorTests
     [InlineData(true, null)]
     [InlineData(true, false)]
     [InlineData(false, true)]
-    public async Task Validate_CompletedOrCancelledAlone_PassesValidation(bool completed, bool? cancelled)
+    public async Task Validate_CompletedOrCancelledAlone_PassesValidation(
+        bool completed,
+        bool? cancelled)
     {
         var command = ValidCommand with { IsCompleted = completed, IsCancelled = cancelled };
         var result = await _validator.TestValidateAsync(command);

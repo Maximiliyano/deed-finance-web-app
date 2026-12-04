@@ -39,7 +39,9 @@ public sealed class FundGoalCommandValidatorTests
     [Theory]
     [InlineData(0, 2)]
     [InlineData(1, 0)]
-    public async Task Validate_InvalidIds_FailsValidation(int goalId, int capitalId)
+    public async Task Validate_InvalidIds_FailsValidation(
+        int goalId,
+        int capitalId)
     {
         var command = ValidCommand with { GoalId = goalId, CapitalId = capitalId };
         var result = await _validator.TestValidateAsync(command);

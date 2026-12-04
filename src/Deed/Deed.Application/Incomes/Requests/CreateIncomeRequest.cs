@@ -6,5 +6,4 @@ public sealed record CreateIncomeRequest(
     decimal Amount,
     DateTimeOffset PaymentDate,
     string? Purpose,
-    List<string>? Tags
-);
+    List<string>? Tags);

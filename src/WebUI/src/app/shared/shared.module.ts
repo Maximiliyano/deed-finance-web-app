@@ -9,19 +9,8 @@ import { NumericInputDirective } from './directives/numeric-input.directive';
 import { CountUpDirective } from './directives/count-up.directive';
 
 @NgModule({
-  declarations: [
-    LayoutComponent,
-    CurrencySymbolPipe,
-    EnumTextPipe
-  ],
-  imports: [
-    CommonModule,
-    FormsModule,
-    ReactiveFormsModule,
-    IconComponent,
-    NumericInputDirective,
-    CountUpDirective
-],
+  declarations: [LayoutComponent, CurrencySymbolPipe, EnumTextPipe],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, IconComponent, NumericInputDirective, CountUpDirective],
   exports: [
     CommonModule,
     FormsModule,
@@ -34,4 +23,4 @@ import { CountUpDirective } from './directives/count-up.directive';
     EnumTextPipe
   ]
 })
-export class SharedModule { }
+export class SharedModule {}

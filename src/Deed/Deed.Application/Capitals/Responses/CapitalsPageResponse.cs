@@ -6,5 +6,4 @@ public sealed record CapitalsPageResponse(
     float TotalIncomes,
     float TotalTransfersIn,
     float TotalTransfersOut,
-    IEnumerable<CapitalResponse> Capitals
-);
+    IEnumerable<CapitalResponse> Capitals);

@@ -273,7 +273,11 @@ public sealed class GoalEstimationRecalculatorTests
     [InlineData(1000, 250, 3, 250)]
     [InlineData(100, 500, 2, 0)]
     [InlineData(100, 0, 0, 100)]
-    public void MonthlyAmount_SplitsTheRemainderAndRoundsUp(double target, double current, int months, double expected)
+    public void MonthlyAmount_SplitsTheRemainderAndRoundsUp(
+        double target,
+        double current,
+        int months,
+        double expected)
     {
         // Arrange
         var goal = NewGoal((decimal)target, (decimal)current, null);
@@ -285,7 +289,10 @@ public sealed class GoalEstimationRecalculatorTests
         amount.Should().Be((decimal)expected);
     }
 
-    private static Goal NewGoal(decimal target, decimal current, DateTimeOffset? deadline)
+    private static Goal NewGoal(
+        decimal target,
+        decimal current,
+        DateTimeOffset? deadline)
         => new(5)
         {
             Title = "Car",
@@ -295,7 +302,10 @@ public sealed class GoalEstimationRecalculatorTests
             Deadline = deadline
         };
 
-    private static BudgetEstimation Estimation(int id, DateTimeOffset plannedFor, decimal amount)
+    private static BudgetEstimation Estimation(
+        int id,
+        DateTimeOffset plannedFor,
+        decimal amount)
         => new(id)
         {
             Description = "Goal: Car",

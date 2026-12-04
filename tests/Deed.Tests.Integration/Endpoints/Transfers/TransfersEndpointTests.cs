@@ -47,7 +47,9 @@ public sealed class TransfersEndpointTests(DeedApiFactory factory) : Integration
         id.Should().BeGreaterThan(0);
     }
 
-    private async Task<int> CreateCapitalAsync(string currency, decimal balance)
+    private async Task<int> CreateCapitalAsync(
+        string currency,
+        decimal balance)
     {
         CreateCapitalRequest request = new($"{currency}_{Guid.NewGuid().ToString("N")[..8]}", balance, currency, true, false);
         HttpResponseMessage response = await Client.PostAsJsonAsync("/api/capitals", request);

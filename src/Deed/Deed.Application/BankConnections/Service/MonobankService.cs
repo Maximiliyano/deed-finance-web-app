@@ -31,7 +31,9 @@ public sealed class MonobankService(
 
     public TimeSpan MinSyncInterval => TimeSpan.Zero;
 
-    public async Task<Result<IReadOnlyList<MonobankAccount>>> GetAccountsAsync(string token, CancellationToken cancellationToken)
+    public async Task<Result<IReadOnlyList<MonobankAccount>>> GetAccountsAsync(
+        string token,
+        CancellationToken cancellationToken)
     {
         var body = await GetAsync(token, "personal/client-info", cancellationToken).ConfigureAwait(false);
 
@@ -95,7 +97,10 @@ public sealed class MonobankService(
         }
     }
 
-    public async Task<Result> SetWebhookAsync(string token, Uri webhookUrl, CancellationToken cancellationToken)
+    public async Task<Result> SetWebhookAsync(
+        string token,
+        Uri webhookUrl,
+        CancellationToken cancellationToken)
     {
         var body = await SendAsync(
             HttpMethod.Post,
@@ -123,10 +128,18 @@ public sealed class MonobankService(
         return MapTransaction(item) is { } transaction ? new MonobankWebhookEvent(account, transaction) : null;
     }
 
-    private Task<Result<string>> GetAsync(string token, string path, CancellationToken cancellationToken)
+    private Task<Result<string>> GetAsync(
+        string token,
+        string path,
+        CancellationToken cancellationToken)
         => SendAsync(HttpMethod.Get, token, path, null, cancellationToken);
 
-    private async Task<Result<string>> SendAsync(HttpMethod method, string token, string path, HttpContent? content, CancellationToken cancellationToken)
+    private async Task<Result<string>> SendAsync(
+        HttpMethod method,
+        string token,
+        string path,
+        HttpContent? content,
+        CancellationToken cancellationToken)
     {
         try
         {
@@ -233,15 +246,21 @@ public sealed class MonobankService(
             _ => code.ToString(CultureInfo.InvariantCulture)
         };
 
-    private static long ReadLong(JsonElement element, string name)
+    private static long ReadLong(
+        JsonElement element,
+        string name)
         => element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var number)
             ? number
             : 0;
 
-    private static int ReadInt(JsonElement element, string name)
+    private static int ReadInt(
+        JsonElement element,
+        string name)
         => (int)ReadLong(element, name);
 
-    private static string? ReadString(JsonElement element, string name)
+    private static string? ReadString(
+        JsonElement element,
+        string name)
     {
         if (!element.TryGetProperty(name, out var value) || value.ValueKind != JsonValueKind.String)
         {

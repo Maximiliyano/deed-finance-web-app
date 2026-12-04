@@ -66,7 +66,10 @@ public sealed class ReminderDigestJob(
         Log.Debug("Job finished: {Name}", nameof(ReminderDigestJob));
     }
 
-    private static ReminderDigestRequest? BuildRequest(UserSettings settings, DateTimeOffset windowStart, DateTimeOffset now)
+    private static ReminderDigestRequest? BuildRequest(
+        UserSettings settings,
+        DateTimeOffset windowStart,
+        DateTimeOffset now)
     {
         var zone = UserTimeZone.Resolve(settings.TimeZoneId);
 

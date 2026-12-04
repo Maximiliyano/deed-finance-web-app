@@ -11,7 +11,9 @@ namespace Deed.Application.Incomes.Commands.Create;
 
 internal sealed class CreateIncomeCommandValidator : AbstractValidator<CreateIncomeCommand>
 {
-    public CreateIncomeCommandValidator(ICategoryRepository categoryRepository, IDateTimeProvider provider)
+    public CreateIncomeCommandValidator(
+        ICategoryRepository categoryRepository,
+        IDateTimeProvider provider)
     {
         RuleFor(e => e.CategoryId)
             .MustBeCategoryOfType(categoryRepository, CategoryType.Incomes);

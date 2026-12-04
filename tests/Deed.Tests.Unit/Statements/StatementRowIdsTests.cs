@@ -11,7 +11,7 @@ public sealed class StatementRowIdsTests
     public void Create_SameRows_GiveTheSameIdsEveryTime()
     {
         // Arrange
-        StatementRow[] rows = [new(Date, "Salary", 30000m, "UAH", 31000m)];
+        StatementRow[] rows = [new(Date, "*1234", "Salary", 30000m, "UAH", 31000m)];
 
         // Act
         var first = StatementRowIds.Create(rows);
@@ -26,8 +26,8 @@ public sealed class StatementRowIdsTests
     public void Create_WhitespaceAndCaseOfTheDescription_DoNotChangeTheId()
     {
         // Act
-        var a = StatementRowIds.Create([new(Date, "Silpo  Kyiv", -10m, null, null)]);
-        var b = StatementRowIds.Create([new(Date, "silpo kyiv ", -10m, null, null)]);
+        var a = StatementRowIds.Create([new(Date, "*1", "Silpo  Kyiv", -10m, null, null)]);
+        var b = StatementRowIds.Create([new(Date, "*1", "silpo kyiv ", -10m, null, null)]);
 
         // Assert
         a.Should().Equal(b);
@@ -37,16 +37,17 @@ public sealed class StatementRowIdsTests
     public void Create_AnyDifferingField_ChangesTheId()
     {
         // Arrange
-        var baseline = StatementRowIds.Create([new(Date, "Shop", -10m, "UAH", 100m)])[0];
+        var baseline = StatementRowIds.Create([new(Date, "*1", "Shop", -10m, "UAH", 100m)])[0];
 
         // Act
         var ids = new[]
         {
-            StatementRowIds.Create([new(Date.AddMinutes(1), "Shop", -10m, "UAH", 100m)])[0],
-            StatementRowIds.Create([new(Date, "Shop 2", -10m, "UAH", 100m)])[0],
-            StatementRowIds.Create([new(Date, "Shop", -11m, "UAH", 100m)])[0],
-            StatementRowIds.Create([new(Date, "Shop", -10m, "USD", 100m)])[0],
-            StatementRowIds.Create([new(Date, "Shop", -10m, "UAH", 90m)])[0]
+            StatementRowIds.Create([new(Date.AddMinutes(1), "*1", "Shop", -10m, "UAH", 100m)])[0],
+            StatementRowIds.Create([new(Date, "*2", "Shop", -10m, "UAH", 100m)])[0],
+            StatementRowIds.Create([new(Date, "*1", "Shop 2", -10m, "UAH", 100m)])[0],
+            StatementRowIds.Create([new(Date, "*1", "Shop", -11m, "UAH", 100m)])[0],
+            StatementRowIds.Create([new(Date, "*1", "Shop", -10m, "USD", 100m)])[0],
+            StatementRowIds.Create([new(Date, "*1", "Shop", -10m, "UAH", 90m)])[0]
         };
 
         // Assert
@@ -58,7 +59,7 @@ public sealed class StatementRowIdsTests
     public void Create_IdenticalRowsInOneStatement_GetNumberedIds()
     {
         // Arrange
-        var row = new StatementRow(Date, "Coffee", -50m, "UAH", null);
+        var row = new StatementRow(Date, "*1", "Coffee", -50m, "UAH", null);
 
         // Act
         var ids = StatementRowIds.Create([row, row, row]);

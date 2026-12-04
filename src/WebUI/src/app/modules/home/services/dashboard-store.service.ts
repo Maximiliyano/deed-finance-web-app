@@ -18,13 +18,13 @@ import { AuthService } from '../../auth/services/auth-service';
 import { CapitalService } from '../../capital/services/capital.service';
 import { CURRENCY_DEFAULT } from '../../../core/types/currency-type';
 import { ExchangeService } from '../../../shared/services/exchange.service';
-import { DashboardSummary, DashboardSummaryParams } from '../models/dashboard-summary.model';
-import { PeriodFilter, PeriodState } from '../models/period-state';
+import { DashboardSummary } from '../models/dashboard-summary';
+import { DashboardSummaryParams } from '../models/dashboard-summary-params';
+import { PeriodState } from '../models/period-state';
 import { BudgetEstimationService } from './budget-estimation.service';
 import { DashboardService } from './dashboard.service';
 import { UserSettingsService } from './user-settings.service';
-
-export type PlanFilter = PeriodFilter;
+import { PlanFilter } from './plan-filter';
 
 @Injectable({ providedIn: 'root' })
 export class DashboardStore {

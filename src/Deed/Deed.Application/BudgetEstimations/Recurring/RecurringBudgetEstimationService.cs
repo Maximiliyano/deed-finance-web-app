@@ -66,7 +66,10 @@ internal sealed class RecurringBudgetEstimationService(
         return created;
     }
 
-    internal static DateTimeOffset? NextOccurrence(DateTimeOffset plannedFor, DateTimeOffset now, TimeZoneInfo zone)
+    internal static DateTimeOffset? NextOccurrence(
+        DateTimeOffset plannedFor,
+        DateTimeOffset now,
+        TimeZoneInfo zone)
     {
         var planned = TimeZoneInfo.ConvertTime(plannedFor, zone);
         var current = TimeZoneInfo.ConvertTime(now, zone);

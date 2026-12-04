@@ -19,7 +19,9 @@ internal sealed class DisconnectBankProviderCommandHandler(
     IUnitOfWork unitOfWork)
     : ICommandHandler<DisconnectBankProviderCommand>
 {
-    public async Task<Result> Handle(DisconnectBankProviderCommand command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(
+        DisconnectBankProviderCommand command,
+        CancellationToken cancellationToken)
     {
         var provider = Enum.Parse<BankProvider>(command.Provider, true);
 
