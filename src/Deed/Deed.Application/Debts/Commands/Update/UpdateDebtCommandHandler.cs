@@ -36,6 +36,13 @@ internal sealed class UpdateDebtCommandHandler(
             return Result.Success();
         }
 
+        if (debt.BankExternalId is not null
+            && (command.Amount is not null && command.Amount != debt.Amount
+                || command.Currency is not null && Enum.Parse<CurrencyType>(command.Currency) != debt.Currency))
+        {
+            return Result.Failure(DomainErrors.Debt.BankLinked);
+        }
+
         var becomingPaid = command.IsPaid == true && !debt.IsPaid;
 
         debt.Item = command.Item?.Trim() ?? debt.Item;
@@ -73,7 +80,15 @@ internal sealed class UpdateDebtCommandHandler(
                 return Result.Failure(amount.Errors);
             }
 
-            capital.Balance -= amount.Value;
+            if (debt.Direction == DebtDirection.Lent)
+            {
+                capital.Balance += amount.Value;
+            }
+            else
+            {
+                capital.Balance -= amount.Value;
+            }
+
             capitalRepository.Update(capital);
         }
 

@@ -52,17 +52,32 @@
     }
 
     <div class="schedule-cell">
-      <label class="form-label" for="scheduleTime">Time</label>
-      <input
-        id="scheduleTime"
-        class="input"
-        type="time"
-        step="60"
-        [disabled]="disabled()"
-        [value]="schedule().time"
-        (change)="setTime($any($event.target).value)"
-        (blur)="touched()"
-      />
+      <span class="form-label" id="scheduleTimeLabel">Time (24-hour)</span>
+      <div class="time-select" role="group" aria-labelledby="scheduleTimeLabel">
+        <select
+          class="input"
+          aria-label="Hour"
+          [disabled]="disabled()"
+          (change)="setHour($any($event.target).value)"
+          (blur)="touched()"
+        >
+          @for (hour of hours; track hour) {
+            <option [value]="hour" [selected]="hour === currentHour()">{{ hour }}</option>
+          }
+        </select>
+        <span class="time-separator" aria-hidden="true">:</span>
+        <select
+          class="input"
+          aria-label="Minute"
+          [disabled]="disabled()"
+          (change)="setMinute($any($event.target).value)"
+          (blur)="touched()"
+        >
+          @for (minute of minutes; track minute) {
+            <option [value]="minute" [selected]="minute === currentMinute()">{{ minute }}</option>
+          }
+        </select>
+      </div>
     </div>
   </div>
 
@@ -70,4 +85,7 @@
     <span class="toggle-hint">Your previous schedule can not be shown here. Saving will replace it with this one.</span>
   }
   <span class="toggle-hint schedule-summary">{{ summary() }}</span>
+  <span class="toggle-hint"
+    >Reminders are checked every 15 minutes, so an e-mail can arrive up to 15 minutes after this time.</span
+  >
 </div>

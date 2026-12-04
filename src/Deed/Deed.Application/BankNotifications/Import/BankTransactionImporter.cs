@@ -1,12 +1,11 @@
-using Deed.Application.Abstractions.Settings;
 using Deed.Application.Capitals.Specifications;
+using Deed.Application.Categories.Specifications;
 using Deed.Domain.Entities;
 using Deed.Domain.Enums;
 using Deed.Domain.Errors;
-using Deed.Domain.Providers;
 using Deed.Domain.Repositories;
 using Deed.Domain.Results;
-using Microsoft.Extensions.Options;
+using Serilog;
 
 namespace Deed.Application.BankNotifications.Import;
 
@@ -15,13 +14,16 @@ internal sealed class BankTransactionImporter(
     IExpenseRepository expenseRepository,
     IIncomeRepository incomeRepository,
     IBankCategorySuggester suggester,
-    ITransferRepository transferRepository,
-    IOwnTransferMatcher ownTransferMatcher,
-    IDateTimeProvider dateTimeProvider,
-    IOptions<OwnTransferSettings> ownTransferOptions)
+    IBankTransferImporter transferImporter,
+    IBankDebtImporter debtImporter,
+    IBankRuleRepository ruleRepository,
+    ICategoryRepository categoryRepository)
     : IBankTransactionImporter
 {
     private const int MaxPurposeLength = 255;
+
+    private readonly Dictionary<string, IReadOnlyList<BankRule>> _rules = [];
+    private readonly Dictionary<int, CategoryType?> _categoryTypes = [];
 
     public async Task<Result> ImportAsync(
         BankConnection connection,
@@ -62,19 +64,57 @@ internal sealed class BankTransactionImporter(
             return Result.Failure(DomainErrors.Capital.ForSavingsOnly);
         }
 
-        if (capital.IsManaged)
+        var rule = categoryId is null ? await FindRuleAsync(notification, cancellationToken).ConfigureAwait(false) : null;
+
+        if (rule is { Action: BankRuleAction.Category })
         {
-            var lookup = await ownTransferMatcher.FindAsync(capital, notification, cancellationToken).ConfigureAwait(false);
-
-            if (lookup.Match is { } match)
+            if (rule.CategoryId is { } ruleCategory && await IsUsableCategoryAsync(ruleCategory, outgoing, cancellationToken).ConfigureAwait(false))
             {
-                return CreateTransfer(capital, notification, match);
+                categoryId = ruleCategory;
+            }
+            else
+            {
+                Log.Warning(
+                    "Category rule '{Counterparty}' of {User} points to a missing or wrong-type category, using the normal category order",
+                    rule.Counterparty,
+                    notification.CreatedBy);
+            }
+        }
+        else if (rule is { Action: BankRuleAction.OwnAccount, CapitalId: { } ownCapitalId })
+        {
+            var transferred = await transferImporter
+                .ImportAsync(connection, notification, ownCapitalId, null, cancellationToken)
+                .ConfigureAwait(false);
+
+            if (transferred.IsSuccess)
+            {
+                return transferred;
             }
 
-            if (lookup.CounterpartMayArrive && IsHeld(notification))
+            Log.Warning(
+                "Transfer rule '{Counterparty}' could not be applied to {ExternalId} of {User}: {Reason}",
+                rule.Counterparty,
+                notification.ExternalId,
+                notification.CreatedBy,
+                transferred.Errors.FirstOrDefault()?.Code);
+        }
+        else if (rule is { Action: BankRuleAction.Debt })
+        {
+            var recorded = await debtImporter
+                .ImportAsync(connection, notification, cancellationToken)
+                .ConfigureAwait(false);
+
+            if (recorded.IsSuccess)
             {
-                return Result.Failure(DomainErrors.Bank.AwaitingCounterpart);
+                return recorded;
             }
+
+            Log.Warning(
+                "Debt rule '{Counterparty}' could not be applied to {ExternalId} of {User}: {Reason}",
+                rule.Counterparty,
+                notification.ExternalId,
+                notification.CreatedBy,
+                recorded.Errors.FirstOrDefault()?.Code);
         }
 
         var resolvedCategoryId = categoryId
@@ -125,39 +165,31 @@ internal sealed class BankTransactionImporter(
         return Result.Success();
     }
 
-    private Result CreateTransfer(Capital capital, BankNotification notification, OwnTransferMatch match)
+    private async Task<bool> IsUsableCategoryAsync(int id, bool outgoing, CancellationToken cancellationToken)
     {
-        var outgoing = notification.Direction == BankTransactionDirection.Outgoing;
-        var source = outgoing ? capital : match.CounterpartCapital;
-        var destination = outgoing ? match.CounterpartCapital : capital;
-        var sent = outgoing ? notification : match.Counterpart;
-        var received = outgoing ? match.Counterpart : notification;
-
-        source.Balance -= sent.Amount;
-        destination.Balance += received.Amount;
-
-        transferRepository.Create(new Transfer
+        if (!_categoryTypes.TryGetValue(id, out var type))
         {
-            Amount = sent.Amount,
-            DestinationAmount = received.Amount,
-            SourceCapitalId = source.Id,
-            DestinationCapitalId = destination.Id,
-            CreatedBy = notification.CreatedBy
-        });
+            type = (await categoryRepository.GetAsync(new CategoryByIdSpecification(id), cancellationToken).ConfigureAwait(false))?.Type;
+            _categoryTypes[id] = type;
+        }
 
-        notification.ImportStatus = BankImportStatus.Imported;
-        match.Counterpart.ImportStatus = BankImportStatus.Imported;
-
-        return Result.Success();
+        return type == (outgoing ? CategoryType.Expenses : CategoryType.Incomes);
     }
 
-    private bool IsHeld(BankNotification notification)
+    private async Task<BankRule?> FindRuleAsync(BankNotification notification, CancellationToken cancellationToken)
     {
-        var now = dateTimeProvider.UtcNow;
-        var firstSeen = notification.CreatedAt == default ? now : notification.CreatedAt;
+        if (!_rules.TryGetValue(notification.CreatedBy, out var rules))
+        {
+            rules = await ruleRepository.GetByUserAsync(notification.CreatedBy, cancellationToken).ConfigureAwait(false);
+            _rules[notification.CreatedBy] = rules;
+        }
 
-        return now - firstSeen < TimeSpan.FromMinutes(Math.Max(ownTransferOptions.Value.HoldMinutes, 0));
+        return rules.FirstOrDefault(r => r.Direction == notification.Direction && Mentions(notification, r.Counterparty));
     }
+
+    internal static bool Mentions(BankNotification notification, string text)
+        => notification.Counterparty?.Contains(text, StringComparison.OrdinalIgnoreCase) == true
+            || notification.Purpose?.Contains(text, StringComparison.OrdinalIgnoreCase) == true;
 
     internal static string? BuildPurpose(BankNotification notification)
     {

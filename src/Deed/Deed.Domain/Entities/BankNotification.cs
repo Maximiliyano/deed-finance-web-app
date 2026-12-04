@@ -45,4 +45,6 @@ public sealed class BankNotification : Entity, IAuditableEntity
     public DateTimeOffset? UpdatedAt { get; init; }
 
     public string? UpdatedBy { get; init; }
+
+    public void Reopen() => ImportStatus = BankImportStatus.Pending;
 }

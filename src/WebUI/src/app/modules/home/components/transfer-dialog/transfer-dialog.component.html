@@ -16,7 +16,7 @@
 
     <div class="form-group">
       <label for="amount" class="form-label">Send ({{ selectedSource?.currency ?? '...' }})</label>
-      <input id="amount" appNumeric class="input" formControlName="amount" placeholder="0.00" />
+      <input id="amount" appNumeric="calc" class="input" formControlName="amount" placeholder="0.00" />
       @if (selectedSource) {
         <span class="form-hint"
           >Available: {{ selectedSource.balance | number: '1.2-2' }} {{ selectedSource.currency }}</span
@@ -36,7 +36,13 @@
 
     <div class="form-group">
       <label for="destinationAmount" class="form-label">Receive ({{ selectedDest?.currency ?? '...' }})</label>
-      <input id="destinationAmount" appNumeric class="input" formControlName="destinationAmount" placeholder="0.00" />
+      <input
+        id="destinationAmount"
+        appNumeric="calc"
+        class="input"
+        formControlName="destinationAmount"
+        placeholder="0.00"
+      />
       @if (isCrossCurrency) {
         <span class="form-hint"
           >Calculated from the exchange rate, edit if needed

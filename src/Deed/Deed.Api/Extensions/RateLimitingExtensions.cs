@@ -23,9 +23,13 @@ internal static class RateLimitingExtensions
                 options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
                 options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
-                    RateLimitPartition.GetFixedWindowLimiter(
-                        $"api:{ResolveKey(context)}",
-                        _ => PerMinute(limits.ApiPermitsPerMinute)));
+                    ProxyKeyMiddleware.IsBankWebhook(context)
+                        ? RateLimitPartition.GetFixedWindowLimiter(
+                            $"webhook:{ResolveKey(context)}",
+                            _ => PerMinute(limits.WebhookPermitsPerMinute))
+                        : RateLimitPartition.GetFixedWindowLimiter(
+                            $"api:{ResolveKey(context)}",
+                            _ => PerMinute(limits.ApiPermitsPerMinute)));
 
                 options.AddPolicy(RateLimitPolicies.Bank, context =>
                     RateLimitPartition.GetFixedWindowLimiter(

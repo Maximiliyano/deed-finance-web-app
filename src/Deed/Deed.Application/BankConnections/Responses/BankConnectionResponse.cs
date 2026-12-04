@@ -14,5 +14,5 @@ public sealed record BankConnectionResponse(
     DateTimeOffset? BackfillFrom,
     DateTimeOffset? BackfillCursor,
     bool IsExcluded,
-    string? MailKey = null,
-    DateTimeOffset? BackfillStartedAt = null);
+    DateTimeOffset? BackfillStartedAt = null,
+    bool WebhookActive = false);

@@ -4,10 +4,12 @@ using Deed.Application.Abstractions.Settings;
 using Deed.Application.Auth;
 using Deed.Application.Auth.Picture;
 using Deed.Application.BankConnections.Service;
-using Deed.Application.BankConnections.Statements;
 using Deed.Application.BankNotifications.Import;
+using Deed.Application.BankRules;
 using Deed.Application.Exchanges;
 using Deed.Application.Exchanges.Service;
+using Deed.Application.BudgetEstimations.Recurring;
+using Deed.Application.Goals.Planning;
 using Deed.Application.Reminders;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -57,26 +59,39 @@ public static class DependencyInjection
 
             services.AddTransient<IBankStatementProvider>(sp => sp.GetRequiredService<IMonobankService>());
 
+            services.AddScoped<IMonobankWebhookRegistrar, MonobankWebhookRegistrar>();
+
             services.AddScoped<IBankCategorySuggester, BankCategorySuggester>();
+            services.AddScoped<BankRuleManager>();
+
+            services.AddScoped<BankCountedRecordRemover>();
+            services.AddScoped<IBankTransferImporter, BankTransferImporter>();
+            services.AddScoped<IBankDebtImporter, BankDebtImporter>();
             services.AddScoped<IBankTransactionImporter, BankTransactionImporter>();
 
             services.AddScoped<IBankHistoryCapitalImporter, BankHistoryCapitalImporter>();
-
-            services.AddScoped<IOwnTransferMatcher, OwnTransferMatcher>();
 
             services.AddScoped<IManagedCapitalBalanceAligner, ManagedCapitalBalanceAligner>();
 
             services.AddScoped<IBankConnectionCapitalGenerator, BankConnectionCapitalGenerator>();
 
-            services.AddSingleton<IStatementFileParser, StatementFileParser>();
+            services.AddScoped<IBankConnectionGateway, BankConnectionGateway>();
 
-            services.AddScoped<IStatementMailImportService, StatementMailImportService>();
+            services.AddScoped<IBankNotificationIngestor, BankNotificationIngestor>();
+
+            services.AddScoped<IBankBackfillService, BankBackfillService>();
+
+            services.AddScoped<IBankConnectionConnector, BankConnectionConnector>();
 
             services.AddScoped<IBankTransactionSyncService, BankTransactionSyncService>();
 
             services.AddScoped<IBankAccountRefreshService, BankAccountRefreshService>();
 
             services.AddScoped<IReminderDigestService, ReminderDigestService>();
+
+            services.AddScoped<IRecurringBudgetEstimationService, RecurringBudgetEstimationService>();
+
+            services.AddScoped<IGoalEstimationRecalculator, GoalEstimationRecalculator>();
 
             return services;
         }
@@ -180,21 +195,17 @@ public static class DependencyInjection
 
             services.Configure<SmtpSettings>(configuration.GetRequiredSection(nameof(SmtpSettings)));
 
-            services.Configure<PrivatAutoclientSettings>(configuration.GetSection(nameof(PrivatAutoclientSettings)));
+            services.Configure<PrivatAutoclientSettings>(configuration.GetRequiredSection(nameof(PrivatAutoclientSettings)));
 
-            services.Configure<MonobankPersonalSettings>(configuration.GetSection(nameof(MonobankPersonalSettings)));
+            services.Configure<MonobankPersonalSettings>(configuration.GetRequiredSection(nameof(MonobankPersonalSettings)));
 
-            services.Configure<OwnTransferSettings>(configuration.GetSection(nameof(OwnTransferSettings)));
+            services.Configure<MonobankWebhookSettings>(configuration.GetRequiredSection(nameof(MonobankWebhookSettings)));
 
-            services.Configure<SoftDeleteSettings>(configuration.GetSection(nameof(SoftDeleteSettings)));
+            services.Configure<SoftDeleteSettings>(configuration.GetRequiredSection(nameof(SoftDeleteSettings)));
 
-            services.AddOptions<StatementMailSettings>()
-                .Bind(configuration.GetSection(nameof(StatementMailSettings)))
-                .PostConfigure<IOptions<SmtpSettings>>((statementMail, smtp) => statementMail.FillMissingFrom(smtp.Value));
+            services.Configure<ProxySettings>(configuration.GetRequiredSection(nameof(ProxySettings)));
 
-            services.Configure<ProxySettings>(configuration.GetSection(nameof(ProxySettings)));
-
-            services.Configure<RateLimitSettings>(configuration.GetSection(nameof(RateLimitSettings)));
+            services.Configure<RateLimitSettings>(configuration.GetRequiredSection(nameof(RateLimitSettings)));
 
             return services;
         }

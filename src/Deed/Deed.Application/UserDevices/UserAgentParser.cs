@@ -45,15 +45,32 @@ public static class UserAgentParser
     {
         foreach (var (token, name) in Browsers)
         {
-            if (userAgent.Contains(token, StringComparison.Ordinal))
+            var index = userAgent.IndexOf(token, StringComparison.Ordinal);
+
+            if (index >= 0)
             {
-                return name;
+                return WithVersion(name, userAgent, index + token.Length);
             }
         }
 
-        return userAgent.Contains("Safari/", StringComparison.Ordinal) && userAgent.Contains("Version/", StringComparison.Ordinal)
-            ? "Safari"
+        const string safariVersionToken = "Version/";
+        var versionIndex = userAgent.IndexOf(safariVersionToken, StringComparison.Ordinal);
+
+        return versionIndex >= 0 && userAgent.Contains("Safari/", StringComparison.Ordinal)
+            ? WithVersion("Safari", userAgent, versionIndex + safariVersionToken.Length)
             : null;
+    }
+
+    private static string WithVersion(string name, string userAgent, int start)
+    {
+        var end = start;
+
+        while (end < userAgent.Length && char.IsAsciiDigit(userAgent[end]))
+        {
+            end++;
+        }
+
+        return end > start ? $"{name} {userAgent[start..end]}" : name;
     }
 
     private static string? DetectSystem(string userAgent)

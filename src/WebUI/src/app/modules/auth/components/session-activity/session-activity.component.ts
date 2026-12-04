@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 import { ConfirmDialogComponent } from '../../../../shared/components/dialogs/confirm-dialog/confirm-dialog.component';
@@ -29,7 +29,6 @@ export class SessionActivityComponent implements OnInit {
   readonly loading = signal(true);
   readonly failed = signal(false);
   readonly busy = signal(false);
-  readonly newCount = computed(() => this.devices().filter(device => device.isNew).length);
 
   ngOnInit(): void {
     this.load();
@@ -46,18 +45,6 @@ export class SessionActivityComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({ error: () => this.failed.set(true) });
-  }
-
-  acknowledge(): void {
-    this.busy.set(true);
-
-    this.deviceService
-      .acknowledge()
-      .pipe(
-        finalize(() => this.busy.set(false)),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe(() => this.popup.success('Devices confirmed'));
   }
 
   remove(device: UserDevice): void {

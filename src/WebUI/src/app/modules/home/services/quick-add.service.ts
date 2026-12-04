@@ -25,7 +25,10 @@ import { CategoriesDialogComponent } from '../../category/category-details-dialo
 import { CategoryService } from '../../category/services/category.service';
 import { ExpenseService } from '../../expense/services/expense.service';
 import { IncomeService } from '../../incomes/services/income.service';
-import { QuickTransactionDialogComponent } from '../components/quick-transaction-dialog/quick-transaction-dialog.component';
+import {
+  QuickTransactionDialogComponent,
+  QuickTransactionPrefill
+} from '../components/quick-transaction-dialog/quick-transaction-dialog.component';
 import { TransferDialogComponent, TransferDialogData } from '../components/transfer-dialog/transfer-dialog.component';
 import { DashboardStore } from './dashboard-store.service';
 
@@ -54,7 +57,7 @@ export class QuickAddService {
   private readonly dialogService = inject(DialogService);
   private readonly popup = inject(PopupMessageService);
 
-  async addTransaction(kind: QuickKind): Promise<void> {
+  async addTransaction(kind: QuickKind, prefill?: QuickTransactionPrefill): Promise<void> {
     const [loaded, categories] = await Promise.all([this.loadCapitals(), this.loadCategories()]);
     const capitals = loaded.filter(capital => !capital.isManaged);
     const type = kind === 'expense' ? CategoryType.Expenses : CategoryType.Incomes;
@@ -64,7 +67,8 @@ export class QuickAddService {
         type: kind,
         capitals: kind === 'expense' ? capitals.filter(capital => !capital.onlyForSavings) : capitals,
         categories: categories.filter(category => category.type === type),
-        defaults: this.readDefaults()
+        defaults: this.readDefaults(),
+        prefill
       }
     });
 
@@ -157,7 +161,8 @@ export class QuickAddService {
           borrowedAt: result.borrowedAt,
           deadlineAt: result.deadlineAt,
           note: result.note,
-          capitalId: result.capitalId ?? null
+          capitalId: result.capitalId ?? null,
+          direction: result.direction
         })
         .subscribe({
           next: () => this.popup.success('Debt added'),

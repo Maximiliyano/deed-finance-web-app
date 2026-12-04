@@ -58,8 +58,14 @@ public static class ValidationErrors
         public static Error AmountMustBeGreaterThanZero
             => Error.BadRequest(nameof(AmountMustBeGreaterThanZero), "Amount must be greater than zero.");
 
+        public static Error PaymentDateInFuture
+            => Error.BadRequest(nameof(PaymentDateInFuture), "The payment date cannot be in the future.");
+
         public static Error InvalidCurrencyType
             => Error.BadRequest(nameof(InvalidCurrencyType), "The currency type is invalid.");
+
+        public static Error InvalidDirection
+            => Error.BadRequest(nameof(InvalidDirection), "The debt direction is invalid.");
 
         public static Error InvalidTheme
             => Error.BadRequest(nameof(InvalidTheme), "The theme is invalid.");

@@ -12,50 +12,6 @@ internal sealed class BankNotificationRepository(IDeedDbContext context)
 {
     private const int MaxCounterparties = 500;
 
-    public async Task<IReadOnlyList<CrossUserCandidate>> GetCrossUserCandidatesAsync(
-        string excludeUserId,
-        IReadOnlyCollection<decimal> amounts,
-        DateTimeOffset from,
-        DateTimeOffset to,
-        CancellationToken cancellationToken = default)
-    {
-        if (amounts.Count == 0)
-        {
-            return [];
-        }
-
-        var amountList = amounts.ToArray();
-
-        var liveConnectionIds = DbContext.BankConnections
-            .Where(c => c.CreatedBy != excludeUserId
-                && c.CreatedBy != SystemUser.Name
-                && c.Status == BankConnectionStatus.Active
-                && !c.IsExcluded
-                && c.CapitalId != null)
-            .Select(c => c.Id);
-
-        var rows = await DbSet
-            .AsNoTracking()
-            .Where(n => n.CreatedBy != excludeUserId
-                && n.Kind == BankNotificationKind.Transaction
-                && n.Direction != BankTransactionDirection.None
-                && n.ImportStatus != BankImportStatus.Dismissed
-                && n.Amount > 0
-                && amountList.Contains(n.Amount)
-                && n.OccurredAt >= from
-                && n.OccurredAt <= to
-                && n.BankConnectionId != null
-                && liveConnectionIds.Contains(n.BankConnectionId.Value))
-            .Select(n => new
-            {
-                Notification = n,
-                Email = DbContext.UserSettings.Where(s => s.CreatedBy == n.CreatedBy).Select(s => s.Email).FirstOrDefault()
-            })
-            .ToListAsync(cancellationToken);
-
-        return [.. rows.Select(r => new CrossUserCandidate(r.Notification, r.Email))];
-    }
-
     public async Task<IReadOnlyList<BankTransactionTotal>> GetTotalsAsync(
         ISpecification<BankNotification> specification,
         BankSummaryPeriod period,

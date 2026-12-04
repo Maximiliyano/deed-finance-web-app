@@ -10,5 +10,8 @@ public sealed record BudgetEstimationResponse(
     decimal CapitalBalance,
     int OrderIndex,
     bool IsCompleted,
-    DateTimeOffset PlannedFor
+    DateTimeOffset PlannedFor,
+    bool RepeatMonthly,
+    bool IsCancelled,
+    int? GoalId
 );

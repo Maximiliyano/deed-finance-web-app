@@ -180,7 +180,13 @@
   gap: 0.5rem;
   flex: 1;
   min-width: 0;
-  overflow: hidden;
+  overflow-x: auto;
+  scrollbar-width: none;
+  container-type: inline-size;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 
   @include mixin.respond-to('lg') {
     display: flex;
@@ -189,6 +195,7 @@
 
 .exchange-chip {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 0.5rem;
   background: var(--surface-2);
@@ -225,6 +232,30 @@
   font-weight: 500;
   border-left: 1px solid var(--border);
   padding-left: 0.5rem;
+}
+
+.exchange-chip:first-child {
+  margin-left: auto;
+}
+
+.exchange-chip:last-child {
+  margin-right: auto;
+}
+
+@container (max-width: 44rem) {
+  .exchange-chip {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 0;
+    padding: 0.2rem 0.5rem;
+    line-height: 1.25;
+  }
+
+  .exc-pair {
+    padding-left: 0;
+    border-left: none;
+    font-size: 0.625rem;
+  }
 }
 
 .header-right {

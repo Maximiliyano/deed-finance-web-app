@@ -20,5 +20,9 @@ internal sealed class UpdateBudgetEstimationCommandValidator : AbstractValidator
         RuleFor(c => c.BudgetCurrency)
             .Must(c => Enum.TryParse<CurrencyType>(c, out var pc) && !pc.Equals(CurrencyType.None))
             .WithError(DomainErrors.General.InvalidCurrency);
+
+        RuleFor(c => c)
+            .Must(c => !(c.IsCompleted && c.IsCancelled == true))
+            .WithError(DomainErrors.BudgetEstimation.CompletedAndCancelled);
     }
 }

@@ -21,7 +21,9 @@ internal static class DebtExtensions
             debt.IsPaid,
             debt.CapitalId,
             debt.Capital?.Name,
-            debt.OrderIndex
+            debt.OrderIndex,
+            debt.Direction.ToString(),
+            debt.BankExternalId is not null
         );
 
     internal static IEnumerable<DebtResponse> ToResponses(this IEnumerable<Debt> debts)
@@ -39,5 +41,6 @@ internal static class DebtExtensions
             DeadlineAt = cmd.DeadlineAt,
             Note = cmd.Note?.Trim(),
             CapitalId = cmd.CapitalId,
+            Direction = cmd.Direction is null ? DebtDirection.Borrowed : Enum.Parse<DebtDirection>(cmd.Direction),
         };
 }

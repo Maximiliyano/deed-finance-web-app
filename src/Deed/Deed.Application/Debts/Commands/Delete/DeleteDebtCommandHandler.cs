@@ -1,5 +1,6 @@
 using Deed.Application.Abstractions.Messaging;
 using Deed.Application.Auth;
+using Deed.Application.BankNotifications.Specifications;
 using Deed.Application.Debts.Specifications;
 using Deed.Domain.Errors;
 using Deed.Domain.Repositories;
@@ -10,6 +11,7 @@ namespace Deed.Application.Debts.Commands.Delete;
 
 internal sealed class DeleteDebtCommandHandler(
     IDebtRepository repository,
+    IBankNotificationRepository notificationRepository,
     IUnitOfWork unitOfWork,
     IUser user)
     : ICommandHandler<DeleteDebtCommand>
@@ -23,6 +25,17 @@ internal sealed class DeleteDebtCommandHandler(
         if (debt is null)
         {
             return Result.Failure(DomainErrors.General.NotFound("debt"));
+        }
+
+        if (debt.BankExternalId is { } externalId)
+        {
+            var notification = await notificationRepository
+                .GetAsync(new BankNotificationByExternalIdSpecification(user.Id, externalId), cancellationToken)
+                .ConfigureAwait(false);
+
+            notification?.Reopen();
+
+            debt.BankExternalId = null;
         }
 
         repository.Delete(debt);

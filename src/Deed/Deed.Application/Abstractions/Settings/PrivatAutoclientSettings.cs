@@ -2,21 +2,21 @@ namespace Deed.Application.Abstractions.Settings;
 
 public sealed class PrivatAutoclientSettings
 {
-    public string BaseUrl { get; init; } = "https://acp.privatbank.ua/api";
+    public required string BaseUrl { get; init; }
 
-    public string TransactionsPath { get; init; } = "statements/transactions";
+    public required string TransactionsPath { get; init; }
 
-    public string BalancesPath { get; init; } = "statements/balance/interim";
+    public required string BalancesPath { get; init; }
 
-    public int PageLimit { get; init; } = 100;
+    public required int PageLimit { get; init; }
 
-    public int MaxPages { get; init; } = 50;
+    public required int MaxPages { get; init; }
 
-    public int PageDelayMs { get; init; } = 1000;
+    public required int PageDelayMs { get; init; }
 
-    public int ChunksPerRun { get; init; } = 6;
+    public required int ChunksPerRun { get; init; }
 
-    public int ChunkDelayMs { get; init; } = 1000;
+    public required int ChunkDelayMs { get; init; }
 
-    public int SyncIntervalMinutes { get; init; } = 30;
+    public required int SyncIntervalMinutes { get; init; }
 }

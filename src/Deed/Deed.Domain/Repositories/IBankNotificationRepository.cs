@@ -19,8 +19,6 @@ public interface IBankNotificationRepository
 
     Task<DateTimeOffset?> GetOldestAsync(ISpecification<BankNotification> specification, CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<CrossUserCandidate>> GetCrossUserCandidatesAsync(string excludeUserId, IReadOnlyCollection<decimal> amounts, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken = default);
-
     Task<int> SetCurrencyAsync(string createdBy, int connectionId, string currency, CancellationToken cancellationToken = default);
 
     Task<int> ReassignAsync(string createdBy, IReadOnlyCollection<string> externalIds, int connectionId, string? accountLabel, CancellationToken cancellationToken = default);

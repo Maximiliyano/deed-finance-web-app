@@ -55,7 +55,7 @@ public sealed class ReminderDigestService(
             : null;
 
         var bank = request.ActivitySince is { } bankSince && settings.BankAlertsEmailEnabled
-            ? await BuildBankAsync(settings.CreatedBy, bankSince, cancellationToken).ConfigureAwait(false)
+            ? await BuildBankAsync(settings.CreatedBy, bankSince, UserTimeZone.Resolve(settings.TimeZoneId), cancellationToken).ConfigureAwait(false)
             : null;
 
         var debts = request.IncludeDebts
@@ -118,7 +118,7 @@ public sealed class ReminderDigestService(
             topExpenses);
     }
 
-    private async Task<DigestBank?> BuildBankAsync(string createdBy, DateTimeOffset since, CancellationToken cancellationToken)
+    private async Task<DigestBank?> BuildBankAsync(string createdBy, DateTimeOffset since, TimeZoneInfo zone, CancellationToken cancellationToken)
     {
         var connections = await bankConnectionRepository
             .GetAllAsync(new BankConnectionByUserSpecification(createdBy), cancellationToken)
@@ -149,7 +149,7 @@ public sealed class ReminderDigestService(
 
         var latest = notifications
             .Take(LatestBankItems)
-            .Select(n => new DigestBankItem(n.OccurredAt, n.Type, n.Direction, n.Amount, n.Currency ?? string.Empty, n.Counterparty, n.AccountLabel))
+            .Select(n => new DigestBankItem(TimeZoneInfo.ConvertTime(n.OccurredAt, zone), n.Type, n.Direction, n.Amount, n.Currency ?? string.Empty, n.Counterparty, n.AccountLabel, n.Purpose, n.BalanceAfter))
             .ToList();
 
         return new DigestBank(Math.Max(total, notifications.Count), totals, latest);

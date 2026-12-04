@@ -77,7 +77,10 @@
               }
               <td class="cell-item">
                 <span class="debt-item">{{ debt.item }}</span>
-                <span class="debt-meta">{{ debt.source }} → {{ debt.recipient }}</span>
+                <span class="debt-meta"
+                  >{{ debt.direction === 'Lent' ? 'You lent' : 'You owe' }} · {{ debt.source }} →
+                  {{ debt.recipient }}</span
+                >
               </td>
               <td class="cell-amount" data-label="Amount">{{ debt.amount | currencySymbol: debt.currency }}</td>
               <td class="cell-deadline" [class.cell-empty]="!debt.deadlineAt" data-label="Deadline">

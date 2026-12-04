@@ -16,8 +16,6 @@ public sealed class ExchangeHttpServiceTests
     private readonly IDateTimeProvider _dateTimeProvider = Substitute.For<IDateTimeProvider>();
     private readonly IOptions<BankSettings> _options = Options.Create(new BankSettings
     {
-        ApiKey = "https://ui.ex.com",
-        PersonalClientInfo = "https://api.personal-client-info.com",
         ExchangeRates = "https://api.ex.com/rates?date={0}"
     });
 

@@ -21,22 +21,6 @@
             <button type="button" class="btn btn-secondary btn-sm tx-import" (click)="importHistory()">
               <i class="fas fa-clock-rotate-left"></i> Import history
             </button>
-            @if (hasMailConnection()) {
-              <button
-                type="button"
-                class="btn btn-secondary btn-sm tx-mail"
-                [disabled]="mailBusy()"
-                (click)="refreshMail()"
-              >
-                <i
-                  class="fas"
-                  [class.fa-envelope]="!mailBusy()"
-                  [class.fa-spinner]="mailBusy()"
-                  [class.fa-spin]="mailBusy()"
-                ></i>
-                Check mail now
-              </button>
-            }
           </div>
         </div>
       }
@@ -268,6 +252,17 @@
                     @case ('Dismissed') {
                       <span class="tx-muted">Skipped</span>
                     }
+                  }
+                  @if (canRecordAs(item)) {
+                    <button
+                      type="button"
+                      class="icon-btn"
+                      title="Record as a transfer or in a category"
+                      aria-label="Record as a transfer or in a category"
+                      (click)="recordAs(item)"
+                    >
+                      <i class="fas fa-right-left"></i>
+                    </button>
                   }
                 </div>
               </li>

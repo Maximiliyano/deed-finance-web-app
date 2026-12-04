@@ -18,6 +18,24 @@ internal sealed class CapitalRepository(IDeedDbContext context)
                 c.TransfersOut.Sum(t => t.Amount)))
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<CapitalPeriodTotals>> GetPeriodTotalsAsync(ISpecification<Capital> specification, DateTimeOffset? periodStart, DateTimeOffset? periodEnd, CancellationToken cancellationToken = default) =>
+        await ApplySpecification(specification)
+            .Select(c => new CapitalPeriodTotals(
+                c.Id,
+                c.Incomes
+                    .Where(i => (periodStart == null || i.PaymentDate >= periodStart) && (periodEnd == null || i.PaymentDate < periodEnd))
+                    .Sum(i => i.Amount),
+                c.Expenses
+                    .Where(e => (periodStart == null || e.PaymentDate >= periodStart) && (periodEnd == null || e.PaymentDate < periodEnd))
+                    .Sum(e => e.Amount),
+                c.TransfersIn
+                    .Where(t => (periodStart == null || t.CreatedAt >= periodStart) && (periodEnd == null || t.CreatedAt < periodEnd))
+                    .Sum(t => t.DestinationAmount),
+                c.TransfersOut
+                    .Where(t => (periodStart == null || t.CreatedAt >= periodStart) && (periodEnd == null || t.CreatedAt < periodEnd))
+                    .Sum(t => t.Amount)))
+            .ToListAsync(cancellationToken);
+
     public async Task<CapitalReferenceCounts> GetReferenceCountsAsync(int id, CancellationToken cancellationToken = default) =>
         new(
             await DbContext.Set<Expense>().CountAsync(e => e.CapitalId == id, cancellationToken),

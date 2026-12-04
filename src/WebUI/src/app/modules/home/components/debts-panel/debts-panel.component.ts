@@ -152,7 +152,8 @@ export class DebtsPanelComponent implements OnInit {
           borrowedAt: result.borrowedAt,
           deadlineAt: result.deadlineAt,
           note: result.note,
-          capitalId: result.capitalId ?? null
+          capitalId: result.capitalId ?? null,
+          direction: result.direction
         };
         this.debtService
           .create(request)

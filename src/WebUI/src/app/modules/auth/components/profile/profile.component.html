@@ -28,15 +28,6 @@
 
     <app-session-activity />
 
-    <button type="button" class="card profile-link" (click)="openDeleted()">
-      <span class="profile-link-icon"><i class="fas fa-trash-can-arrow-up" aria-hidden="true"></i></span>
-      <span class="profile-link-text">
-        <span class="profile-link-title">Recently deleted</span>
-        <span class="profile-link-hint">Bring back anything you removed</span>
-      </span>
-      <i class="fas fa-chevron-right profile-link-chevron" aria-hidden="true"></i>
-    </button>
-
     <details class="card profile-section" open>
       <summary class="card-header profile-summary">
         <h2>Currency</h2>
@@ -99,17 +90,6 @@
             <button type="button" class="btn btn-secondary btn-sm" [disabled]="syncing()" (click)="syncNow()">
               <i class="fas fa-rotate" [class.fa-spin]="syncing()"></i> Check now
             </button>
-            @if (hasMailConnection() && mailInfo()?.enabled) {
-              <button type="button" class="btn btn-secondary btn-sm" [disabled]="syncingMail()" (click)="syncMail()">
-                <i
-                  class="fas"
-                  [class.fa-envelope]="!syncingMail()"
-                  [class.fa-spinner]="syncingMail()"
-                  [class.fa-spin]="syncingMail()"
-                ></i>
-                Check mail now
-              </button>
-            }
           </div>
         }
         @for (connection of bankConnections(); track connection.id) {
@@ -126,6 +106,11 @@
                   <span class="badge">Not counted</span>
                 } @else {
                   <span class="badge badge-success">Active</span>
+                  @if (connection.webhookActive) {
+                    <span class="badge" title="The bank sends new transactions to Deed the moment they happen"
+                      >Live</span
+                    >
+                  }
                 }
               </span>
               <span class="bank-iban"
@@ -140,8 +125,7 @@
                 <span class="toggle-hint">Hidden from the bank page and not checked. Count it again to resume.</span>
               } @else {
                 <span class="toggle-hint bank-hint-quiet"
-                  >{{ connection.provider === 'PrivatMail' ? 'Updated' : 'Last checked' }}
-                  {{ connection.lastSyncAt | date: 'dd MMM, HH:mm' }} ·
+                  >Last checked {{ connection.lastSyncAt | date: 'dd MMM, HH:mm' }} ·
                   @if (connection.capitalId === null) {
                     No capital linked
                   } @else if (connection.autoImport) {
@@ -156,17 +140,6 @@
               @if (connection.status === 'TokenInvalid') {
                 <button type="button" class="btn btn-secondary btn-sm" (click)="reconnect(connection)">
                   Reconnect
-                </button>
-              }
-              @if (connection.provider === 'PrivatMail' && mailInfo()?.enabled) {
-                <button
-                  type="button"
-                  class="icon-btn"
-                  [attr.aria-label]="'Copy statement address for ' + connection.label"
-                  title="Copy the e-mail address Privat24 sends statements to"
-                  (click)="copyMailAddress(connection)"
-                >
-                  <i class="fas fa-envelope"></i>
                 </button>
               }
               <button
@@ -238,6 +211,33 @@
         }
 
         @if (connectedProviders().length > 0) {
+          @if (bankRules().length > 0) {
+            <div class="bank-rules">
+              <span class="bank-add-title">Rules</span>
+              @for (rule of bankRules(); track rule.id) {
+                <div class="bank-row">
+                  <span class="bank-icon"><i class="fas fa-right-left"></i></span>
+                  <div class="bank-summary">
+                    <span class="bank-title">
+                      <span class="toggle-label">{{ rule.counterparty }}</span>
+                    </span>
+                    <span class="toggle-hint bank-hint-quiet">{{ ruleText(rule) }}</span>
+                  </div>
+                  <div class="bank-actions">
+                    <button
+                      type="button"
+                      class="icon-btn icon-btn-danger"
+                      [attr.aria-label]="'Remove the rule for ' + rule.counterparty"
+                      (click)="deleteBankRule(rule)"
+                    >
+                      <i class="fas fa-trash-can"></i>
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+
           <div class="bank-add">
             <span class="bank-add-title">Disconnect a whole bank</span>
             <p class="toggle-hint">
@@ -263,22 +263,7 @@
             <button type="button" class="btn btn-secondary" (click)="connectMonobank()">
               <i class="fas fa-plus"></i> Monobank
             </button>
-            <button
-              type="button"
-              class="btn btn-secondary"
-              [disabled]="!mailInfo()?.enabled"
-              (click)="connectPrivatMail()"
-            >
-              <i class="fas fa-plus"></i> Privat24 personal
-            </button>
           </div>
-          @if (mailInfo(); as info) {
-            @if (!info.enabled) {
-              <p class="toggle-hint">
-                Privat24 personal is unavailable: the statement mailbox is not configured on the server.
-              </p>
-            }
-          }
         </div>
       </div>
     </details>

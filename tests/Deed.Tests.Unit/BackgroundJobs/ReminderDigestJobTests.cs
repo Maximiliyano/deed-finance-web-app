@@ -107,6 +107,58 @@ public sealed class ReminderDigestJobTests
         await _digest.DidNotReceive().SendAsync(Arg.Any<UserSettingsEntity>(), Arg.Any<ReminderDigestRequest>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
     }
 
+    [Fact]
+    public async Task Execute_CronFiredBetweenPreviousAndScheduledTick_Sends()
+    {
+        // Arrange
+        var scheduled = new DateTimeOffset(2026, 12, 2, 21, 31, 0, TimeSpan.Zero);
+        _context.ScheduledFireTimeUtc.Returns(scheduled);
+        _context.PreviousFireTimeUtc.Returns(scheduled.AddMinutes(-1));
+        _settings.GetAllWithRemindersEnabledAsync(Arg.Any<CancellationToken>()).Returns([Settings("0 31 21 * * ?", enabled: true)]);
+
+        // Act
+        await new ReminderDigestJob(_settings, _digest).Execute(_context);
+
+        // Assert
+        await _digest.Received(1).SendAsync(
+            Arg.Any<UserSettingsEntity>(),
+            Arg.Is<ReminderDigestRequest>(r => r.IncludeUtilityBills),
+            Arg.Any<DateTimeOffset>(),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Execute_CronFiredAtPreviousTick_DoesNotSendAgain()
+    {
+        // Arrange
+        var scheduled = new DateTimeOffset(2026, 12, 2, 21, 32, 0, TimeSpan.Zero);
+        _context.ScheduledFireTimeUtc.Returns(scheduled);
+        _context.PreviousFireTimeUtc.Returns(scheduled.AddMinutes(-1));
+        _settings.GetAllWithRemindersEnabledAsync(Arg.Any<CancellationToken>()).Returns([Settings("0 31 21 * * ?", enabled: true)]);
+
+        // Act
+        await new ReminderDigestJob(_settings, _digest).Execute(_context);
+
+        // Assert
+        await _digest.DidNotReceive().SendAsync(Arg.Any<UserSettingsEntity>(), Arg.Any<ReminderDigestRequest>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Execute_CronFiresAfterScheduledTick_DoesNotSend()
+    {
+        // Arrange
+        var scheduled = new DateTimeOffset(2026, 12, 2, 21, 30, 0, TimeSpan.Zero);
+        _context.ScheduledFireTimeUtc.Returns(scheduled);
+        _context.PreviousFireTimeUtc.Returns(scheduled.AddMinutes(-1));
+        _settings.GetAllWithRemindersEnabledAsync(Arg.Any<CancellationToken>()).Returns([Settings("0 31 21 * * ?", enabled: true)]);
+
+        // Act
+        await new ReminderDigestJob(_settings, _digest).Execute(_context);
+
+        // Assert
+        await _digest.DidNotReceive().SendAsync(Arg.Any<UserSettingsEntity>(), Arg.Any<ReminderDigestRequest>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
+    }
+
     private static UserSettingsEntity Settings(string cron, bool enabled, bool summary = true)
         => new()
         {

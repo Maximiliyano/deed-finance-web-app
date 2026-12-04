@@ -1,7 +1,7 @@
 import { DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { EMPTY, catchError, forkJoin, map, of, switchMap } from 'rxjs';
+import { EMPTY, Observable, catchError, concatMap, forkJoin, from, map, of, switchMap, take, toArray } from 'rxjs';
 import { ConfirmDialogComponent } from '../../../../shared/components/dialogs/confirm-dialog/confirm-dialog.component';
 import { DialogService } from '../../../../shared/components/dialogs/services/dialog.service';
 import { PopupMessageService } from '../../../../shared/services/popup-message.service';
@@ -22,6 +22,8 @@ import { UpdateBudgetEstimationRequest } from '../../models/budget-estimation-re
 import { QueryTimeRange } from '../../models/query-time-range';
 import { BudgetEstimationService } from '../../services/budget-estimation.service';
 import { DashboardStore } from '../../services/dashboard-store.service';
+import { GoalService } from '../../services/goal.service';
+import { Goal } from '../../models/goal.model';
 import {
   BudgetEstimationDialogComponent,
   BudgetEstimationDialogData
@@ -31,7 +33,10 @@ import { BUDGET_BAR_COLORS } from './budget-planner.constants';
 import { PeriodBarComponent } from '../period-bar/period-bar.component';
 import { createReorderMode } from '../reorder/reorder-mode';
 
-type EstimationSort = 'custom' | 'amount-asc' | 'amount-desc' | 'name';
+const ENDING_SOON_MS = 86_400_000;
+const ENDING_PROMPTED_KEY = 'deed-budget-ending-prompted';
+
+type EstimationSort ='custom' | 'amount-asc' | 'amount-desc' | 'name';
 
 function sortEstimations(items: readonly BudgetEstimation[], by: EstimationSort): BudgetEstimation[] {
   const sorted = [...items];
@@ -67,6 +72,7 @@ function sortEstimations(items: readonly BudgetEstimation[], by: EstimationSort)
 export class BudgetPlannerComponent implements OnInit {
   protected readonly store = inject(DashboardStore);
   private readonly budgetEstimationService = inject(BudgetEstimationService);
+  private readonly goalService = inject(GoalService);
   private readonly dialogService = inject(DialogService);
   private readonly popup = inject(PopupMessageService);
   private readonly sectionLoading = inject(SectionLoadingService);
@@ -82,6 +88,7 @@ export class BudgetPlannerComponent implements OnInit {
   protected readonly loading = toSignal(this.sectionLoading.isLoading$('budgetEstimations'), { initialValue: false });
 
   private readonly estimations = toSignal(this.budgetEstimationService.estimations$, { initialValue: [] });
+  private readonly goals = toSignal(this.goalService.goals$, { initialValue: [] });
   private readonly period$ = toObservable(this.store.period);
   private readonly promptedPeriods = new Set<string>();
 
@@ -115,25 +122,46 @@ export class BudgetPlannerComponent implements OnInit {
   }
 
   private offerToCompletePastPeriod(period: QueryTimeRange, items: BudgetEstimation[]): void {
-    if (this.store.isAnonymous() || new Date(period.periodEnd) > new Date()) return;
+    if (this.store.isAnonymous()) return;
 
-    const open = items.filter(item => !item.isCompleted);
-    const key = `${new Date(period.periodStart).getTime()}|${new Date(period.periodEnd).getTime()}`;
-    if (open.length === 0 || this.promptedPeriods.has(key)) return;
+    const now = Date.now();
+    const start = new Date(period.periodStart).getTime();
+    const end = new Date(period.periodEnd).getTime();
+    const ended = end <= now;
+    const endingSoon =
+      !ended && start <= now && end - now <= ENDING_SOON_MS && this.store.plan.filter() !== 'day';
+
+    if (!ended && !endingSoon) return;
+
+    const open = items.filter(item => !item.isCompleted && !item.isCancelled);
+    const key = `${endingSoon ? 'ending' : 'ended'}|${start}|${end}`;
+    if (open.length === 0 || this.promptedPeriods.has(key) || (endingSoon && this.wasPrompted(key))) return;
 
     this.promptedPeriods.add(key);
 
+    if (endingSoon) {
+      this.rememberPrompted(key);
+    }
+
+    const noun = `${open.length} open ${open.length === 1 ? 'estimation' : 'estimations'}`;
+
     const ref = this.dialogService.open(ConfirmDialogComponent, {
       data: {
-        title: 'Complete past period',
-        message: `This period has ended. Mark ${open.length} open ${open.length === 1 ? 'estimation' : 'estimations'} as completed?`,
+        title: endingSoon ? 'Period ends soon' : 'Complete past period',
+        message: endingSoon
+          ? `This period ends within a day. Mark ${noun} as completed before the new one starts?`
+          : `This period has ended. Mark ${noun} as completed, or as not going to be completed?`,
         submitText: 'Complete',
+        secondaryText: endingSoon ? undefined : "Won't complete",
+        cancelText: endingSoon ? undefined : 'Later',
         icon: 'info'
       }
     });
 
-    ref.afterClosed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((confirmed: boolean | undefined) => {
-      if (!confirmed) return;
+    ref.afterClosed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((answer: boolean | 'secondary' | undefined) => {
+      if (!answer) return;
+
+      const cancelled = answer === 'secondary';
 
       forkJoin(
         open.map(item =>
@@ -142,16 +170,33 @@ export class BudgetPlannerComponent implements OnInit {
             budgetAmount: item.budgetAmount,
             budgetCurrency: item.budgetCurrency,
             capitalId: item.capitalId,
-            isCompleted: true
+            isCompleted: !cancelled,
+            isCancelled: cancelled
           })
         )
       )
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
-          next: () => this.popup.success('Estimations completed'),
-          error: () => this.popup.error('Failed to complete estimations')
+          next: () => this.popup.success(cancelled ? "Estimations marked as won't be completed" : 'Estimations completed'),
+          error: () => this.popup.error('Failed to update estimations')
         });
     });
+  }
+
+  private wasPrompted(key: string): boolean {
+    try {
+      return localStorage.getItem(ENDING_PROMPTED_KEY) === key;
+    } catch {
+      return false;
+    }
+  }
+
+  private rememberPrompted(key: string): void {
+    try {
+      localStorage.setItem(ENDING_PROMPTED_KEY, key);
+    } catch {
+      return;
+    }
   }
 
   protected convertUserCurrency(amount: number, from: string): number {
@@ -199,9 +244,22 @@ export class BudgetPlannerComponent implements OnInit {
   }
 
   protected openEstimationDialog(estimation?: BudgetEstimation): void {
+    if (estimation) {
+      this.showEstimationDialog(estimation, []);
+      return;
+    }
+
+    const cached = this.goals();
+    const goals$ = cached.length ? of(cached) : this.goalService.load().pipe(catchError(() => of([] as Goal[])));
+
+    goals$.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(goals => this.showEstimationDialog(undefined, goals));
+  }
+
+  private showEstimationDialog(estimation: BudgetEstimation | undefined, goals: Goal[]): void {
     const data: BudgetEstimationDialogData = {
       estimation,
       capitals: this.store.capitals(),
+      goals,
       exchanges: this.store.exchanges(),
       defaultDate: this.defaultPlannedDate(),
       onCopy: estimation ? () => this.copyEstimation(estimation) : undefined,
@@ -226,18 +284,35 @@ export class BudgetPlannerComponent implements OnInit {
             error: () => this.popup.error('Failed to update estimation')
           });
       } else {
-        const request: CreateBudgetEstimationRequest = result;
+        const request: CreateBudgetEstimationRequest = {
+          description: result.description,
+          budgetAmount: result.budgetAmount,
+          budgetCurrency: result.budgetCurrency,
+          capitalId: result.capitalId,
+          plannedFor: result.plannedFor,
+          repeatMonthly: result.repeatMonthly,
+          goalId: result.goalId
+        };
+        const dates = result.monthlyDates ?? [];
+        const create$: Observable<unknown> = dates.length
+          ? from(dates).pipe(
+              concatMap(plannedFor =>
+                this.budgetEstimationService.create({ ...request, plannedFor, repeatMonthly: false }, result.capital ?? null)
+              ),
+              toArray()
+            )
+          : this.budgetEstimationService.create(request, result.capital ?? null);
 
-        this.budgetEstimationService
-          .create(request, result.capital ?? null)
-          .pipe(takeUntilDestroyed(this.destroyRef))
-          .subscribe({
-            next: () => {
-              this.popup.success('Estimation added');
-              this.reloadPeriod();
-            },
-            error: () => this.popup.error('Failed to add estimation')
-          });
+        create$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+          next: () => {
+            this.popup.success(dates.length ? `${dates.length} estimations added` : 'Estimation added');
+            this.reloadPeriod();
+          },
+          error: () => {
+            this.popup.error('Failed to add estimation');
+            this.reloadPeriod();
+          }
+        });
       }
     });
   }
@@ -294,6 +369,27 @@ export class BudgetPlannerComponent implements OnInit {
       .subscribe({
         next: () => this.popup.success('Estimation deleted'),
         error: () => this.popup.error('Failed to delete estimation')
+      });
+  }
+
+  protected toggleEstimationCancelled(estimation: BudgetEstimation, event: Event): void {
+    event.stopPropagation();
+
+    const request: UpdateBudgetEstimationRequest = {
+      description: estimation.description,
+      budgetAmount: estimation.budgetAmount,
+      budgetCurrency: estimation.budgetCurrency,
+      capitalId: estimation.capitalId,
+      isCompleted: false,
+      isCancelled: !estimation.isCancelled
+    };
+
+    this.budgetEstimationService
+      .update(estimation.id, request)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.popup.success('Estimation updated'),
+        error: () => this.popup.error('Failed to update estimation')
       });
   }
 

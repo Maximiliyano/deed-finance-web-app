@@ -7,6 +7,8 @@ public sealed class Transfer
 
     public decimal DestinationAmount { get; set; }
 
+    public string? BankExternalId { get; set; }
+
     public required int SourceCapitalId { get; set; }
 
     public Capital? SourceCapital { get; init; }

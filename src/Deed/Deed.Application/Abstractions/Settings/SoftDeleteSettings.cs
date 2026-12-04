@@ -2,7 +2,7 @@ namespace Deed.Application.Abstractions.Settings;
 
 public sealed class SoftDeleteSettings
 {
-    public int RetentionMonths { get; init; } = 6;
+    public required int RetentionMonths { get; init; }
 
-    public int MaxItemsPerKind { get; init; } = 300;
+    public required int MaxItemsPerKind { get; init; }
 }

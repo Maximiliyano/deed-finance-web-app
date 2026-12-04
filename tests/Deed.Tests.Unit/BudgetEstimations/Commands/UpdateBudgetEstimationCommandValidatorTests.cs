@@ -1,5 +1,6 @@
 using Deed.Application.BudgetEstimations.Commands.Update;
 using Deed.Domain.Enums;
+using FluentAssertions;
 using FluentValidation.TestHelper;
 
 namespace Deed.Tests.Unit.BudgetEstimations.Commands;
@@ -42,6 +43,25 @@ public sealed class UpdateBudgetEstimationCommandValidatorTests
         var command = ValidCommand with { BudgetAmount = -1m };
         var result = await _validator.TestValidateAsync(command);
         result.ShouldHaveValidationErrorFor(c => c.BudgetAmount);
+    }
+
+    [Fact]
+    public async Task Validate_CompletedAndCancelledTogether_FailsValidation()
+    {
+        var command = ValidCommand with { IsCompleted = true, IsCancelled = true };
+        var result = await _validator.TestValidateAsync(command);
+        result.Errors.Should().ContainSingle(e => e.ErrorCode == "BudgetEstimation.CompletedAndCancelled");
+    }
+
+    [Theory]
+    [InlineData(true, null)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task Validate_CompletedOrCancelledAlone_PassesValidation(bool completed, bool? cancelled)
+    {
+        var command = ValidCommand with { IsCompleted = completed, IsCancelled = cancelled };
+        var result = await _validator.TestValidateAsync(command);
+        result.ShouldNotHaveAnyValidationErrors();
     }
 
     [Fact]

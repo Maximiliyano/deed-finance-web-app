@@ -102,23 +102,8 @@ internal sealed class BankConnectionCapitalGenerator(
         Log.Information("Managed capital {Capital} linked to bank connection {Connection} of {User}", capital.Id, connection.Id, user.Id);
 
         var history = await ImportHistoryAsync(connection, cancellationToken).ConfigureAwait(false);
-        var rematched = await RematchAsync(connection, cancellationToken).ConfigureAwait(false);
 
-        return Result.Success(new BankCapitalGenerationResponse(capital.Id, history.Imported, history.Transfers + rematched.Transfers));
-    }
-
-    private async Task<BankHistoryImportResult> RematchAsync(BankConnection connection, CancellationToken cancellationToken)
-    {
-        try
-        {
-            return await historyImporter.RematchAsync(connection, cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            Log.Warning(ex, "Could not match the records of connection {Connection} with other cards", connection.Id);
-
-            return BankHistoryImportResult.Empty;
-        }
+        return Result.Success(new BankCapitalGenerationResponse(capital.Id, history.Imported));
     }
 
     private async Task<Capital?> FindFormerCapitalAsync(BankConnection connection, CurrencyType currency, CancellationToken cancellationToken)

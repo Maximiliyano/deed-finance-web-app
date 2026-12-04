@@ -10,8 +10,7 @@ import {
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
-import { catchError, of, switchMap } from 'rxjs';
+import { map, switchMap } from 'rxjs';
 import { AuthService } from '../../services/auth-service';
 
 import { SharedModule } from '../../../../shared/shared.module';
@@ -32,15 +31,16 @@ import { CapitalService } from '../../../capital/services/capital.service';
 import { formatMoney } from '../../../bank/utils/bank-format';
 import { applyMotionMode, readMotionMode } from '../../../../shared/utils/motion';
 import { BankConnectionService } from '../../../bank/services/bank-connection.service';
+import { BankRuleService } from '../../../bank/services/bank-rule.service';
+import { BankRule } from '../../../bank/models/bank.model';
+import { CategoryService } from '../../../category/services/category.service';
 import { BankConnectionSettingsDialogComponent } from '../../../bank/components/bank-connection-settings-dialog/bank-connection-settings-dialog.component';
 import { ConnectMonobankDialogComponent } from '../../../bank/components/connect-monobank-dialog/connect-monobank-dialog.component';
 import { ConnectPrivatDialogComponent } from '../../../bank/components/connect-privat-dialog/connect-privat-dialog.component';
-import { ConnectPrivatMailDialogComponent } from '../../../bank/components/connect-privat-mail-dialog/connect-privat-mail-dialog.component';
 
 const BANK_PROVIDERS: { value: BankProvider; label: string }[] = [
   { value: 'PrivatAutoclient', label: 'Privat24 Business' },
-  { value: 'Monobank', label: 'Monobank' },
-  { value: 'PrivatMail', label: 'Privat24 personal' }
+  { value: 'Monobank', label: 'Monobank' }
 ];
 
 const DEFAULT_REMINDER_CRON = '0 0 9 * * ?';
@@ -76,13 +76,14 @@ const REMINDERS = [
 export class ProfileComponent implements OnInit {
   protected readonly wide = window.matchMedia('(min-width: 576px)').matches;
   private readonly authService = inject(AuthService);
-  private readonly router = inject(Router);
   private readonly dialogService = inject(DialogService);
   private readonly popupMessageService = inject(PopupMessageService);
   private readonly userSettingsService = inject(UserSettingsService);
   private readonly bankConnectionService = inject(BankConnectionService);
   private readonly bankAccountService = inject(BankAccountService);
   private readonly capitalService = inject(CapitalService);
+  private readonly categoryService = inject(CategoryService);
+  private readonly bankRuleService = inject(BankRuleService);
   private readonly fb = inject(FormBuilder);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly dialogRef = inject<DialogRef<void> | null>(DialogRef, { optional: true });
@@ -90,9 +91,17 @@ export class ProfileComponent implements OnInit {
 
   readonly bankConnections = toSignal(this.bankConnectionService.connections$, { initialValue: [] });
   readonly bankAccounts = toSignal(this.bankAccountService.accounts$, { initialValue: [] });
-  readonly mailInfo = toSignal(this.bankConnectionService.mailInfo().pipe(catchError(() => of(null))), {
-    initialValue: null
-  });
+  readonly bankRules = toSignal(this.bankRuleService.rules$, { initialValue: [] });
+  readonly categoryNames = toSignal(
+    this.categoryService.categories$.pipe(
+      map(categories => new Map(categories.map(category => [category.id, category.name])))
+    ),
+    { initialValue: new Map<number, string>() }
+  );
+  readonly capitalNames = toSignal(
+    this.capitalService.capitals$.pipe(map(capitals => new Map(capitals.map(capital => [capital.id, capital.name])))),
+    { initialValue: new Map<number, string>() }
+  );
   readonly availableAccounts = computed(() => this.bankAccounts().filter(account => account.connectionId === null));
   readonly connectedProviders = computed(() =>
     BANK_PROVIDERS.filter(
@@ -101,12 +110,8 @@ export class ProfileComponent implements OnInit {
         this.bankAccounts().some(account => account.provider === option.value)
     )
   );
-  readonly hasMailConnection = computed(() =>
-    this.bankConnections().some(connection => connection.provider === 'PrivatMail' && !connection.isExcluded)
-  );
   readonly syncing = signal(false);
   readonly motionFull = signal(readMotionMode() === 'full');
-  readonly syncingMail = signal(false);
   readonly refreshing = signal(false);
   readonly connectingId = signal<number | null>(null);
   user: User | null;
@@ -137,6 +142,9 @@ export class ProfileComponent implements OnInit {
 
     this.bankConnectionService.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
     this.bankAccountService.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+    this.bankRuleService.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+    this.capitalService.refresh();
+    this.categoryService.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
 
     this.userSettingsService
       .load()
@@ -172,36 +180,6 @@ export class ProfileComponent implements OnInit {
 
       this.cdr.markForCheck();
     });
-  }
-
-  connectPrivatMail(): void {
-    const addressTemplate = this.mailInfo()?.addressTemplate;
-
-    if (!addressTemplate) return;
-
-    this.dialogService
-      .open(ConnectPrivatMailDialogComponent, { data: { addressTemplate } })
-      .afterClosed$.pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((connectionId: number | null | undefined) => {
-        const connection = this.bankConnections().find(item => item.id === connectionId);
-
-        if (connection) {
-          this.openConnectionSettings(connection);
-        }
-
-        this.cdr.markForCheck();
-      });
-  }
-
-  copyMailAddress(connection: BankConnection): void {
-    const template = this.mailInfo()?.addressTemplate;
-
-    if (!template || !connection.mailKey) return;
-
-    navigator.clipboard.writeText(template.replace('{key}', connection.mailKey)).then(
-      () => this.popupMessageService.success('Statement address copied'),
-      () => this.popupMessageService.info('Clipboard is not available. Copy the address from the connection dialog.')
-    );
   }
 
   connectMonobank(existing?: BankConnection): void {
@@ -363,29 +341,30 @@ export class ProfileComponent implements OnInit {
       });
   }
 
-  syncMail(): void {
-    if (this.syncingMail()) return;
+  ruleText(rule: BankRule): string {
+    if (rule.action === 'Debt') {
+      return rule.direction === 'Incoming'
+        ? 'Money received is recorded as a debt you owe'
+        : 'Money sent is recorded as a debt owed to you';
+    }
 
-    this.syncingMail.set(true);
-    this.popupMessageService.info('Mailbox sync started');
+    if (rule.action === 'Category') {
+      return `Recorded in ${this.categoryNames().get(rule.categoryId ?? 0) ?? 'a deleted category'}`;
+    }
 
-    this.bankConnectionService
-      .syncMail()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: created => {
-          this.syncingMail.set(false);
-          this.popupMessageService.info(
-            created > 0 ? `${created} new transaction${created === 1 ? '' : 's'} found` : 'No new transactions'
-          );
-        },
-        error: () => this.syncingMail.set(false)
-      });
+    const account = this.capitalNames().get(rule.capitalId ?? 0) ?? 'a deleted account';
+
+    return `Money ${rule.direction === 'Incoming' ? 'from' : 'to'} ${account} is recorded as a transfer`;
   }
 
-  openDeleted(): void {
-    this.dialogRef?.close();
-    this.router.navigate(['/deleted']);
+  deleteBankRule(rule: BankRule): void {
+    this.bankRuleService
+      .delete(rule.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.popupMessageService.success('Rule removed'),
+        error: () => this.popupMessageService.error('The rule could not be removed')
+      });
   }
 
   setMotion(full: boolean): void {

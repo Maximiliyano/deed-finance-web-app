@@ -27,7 +27,6 @@ import { CategoryResponse } from '../../../category/models/category-model';
 import { CategoryService } from '../../../category/services/category.service';
 import { IncomeResponse } from '../../../incomes/models/income-response';
 import { IncomeService } from '../../../incomes/services/income.service';
-import { PeriodState } from '../../models/period-state';
 import { DashboardStore } from '../../services/dashboard-store.service';
 import { PeriodBarComponent } from '../period-bar/period-bar.component';
 import { CapitalFilterComponent } from '../capital-filter/capital-filter.component';
@@ -71,7 +70,7 @@ export class IncomesPanelComponent implements OnInit {
   );
   protected readonly isAnonymous = this.store.isAnonymous;
 
-  protected readonly period = new PeriodState();
+  protected readonly period = this.store.activity;
   protected readonly sortBy = signal<AmountSort>('default');
   protected readonly search = new BreakdownSearch();
   private readonly categories = signal<CategoryResponse[]>([]);
@@ -182,6 +181,16 @@ export class IncomesPanelComponent implements OnInit {
     }
   }
 
+  protected duplicateIncome(item: BreakdownItem): void {
+    void this.quickAdd.addTransaction('income', {
+      capitalId: item.capitalId,
+      categoryId: item.categoryId,
+      amount: item.amount,
+      purpose: item.purpose,
+      tagNames: null
+    });
+  }
+
   protected editIncome(item: BreakdownItem): void {
     const editItem = {
       id: item.id,
@@ -193,7 +202,13 @@ export class IncomesPanelComponent implements OnInit {
     };
 
     const ref = this.dialogService.open(QuickTransactionDialogComponent, {
-      data: { type: 'income', capitals: this.store.capitals(), categories: this.categories(), editItem }
+      data: {
+        type: 'income',
+        capitals: this.store.capitals(),
+        categories: this.categories(),
+        editItem,
+        detailsOnly: this.store.managedCapitalIds().has(item.capitalId)
+      }
     });
 
     ref.afterClosed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(result => {

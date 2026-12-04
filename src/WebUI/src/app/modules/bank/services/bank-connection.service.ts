@@ -9,12 +9,9 @@ import {
   BankHistoryImportRequest,
   BankHistoryImportResponse,
   ConnectMonobankRequest,
-  ConnectPrivatMailRequest,
   ConnectPrivatRequest,
   MonobankAccount,
   PrivatAccount,
-  PrivatMailConnection,
-  StatementMailInfo,
   UpdateBankConnectionRequest
 } from '../models/bank.model';
 
@@ -34,20 +31,6 @@ export class BankConnectionService {
     const context = new HttpContext().set(SKIP_ERROR_TOAST, true);
 
     return this.http.post<void>(`${this.baseUrl}/privat`, request, { context }).pipe(switchMap(() => this.load()));
-  }
-
-  mailInfo(): Observable<StatementMailInfo> {
-    const context = new HttpContext().set(SKIP_ERROR_TOAST, true);
-
-    return this.http.get<StatementMailInfo>(`${this.baseUrl}/mail-info`, { context });
-  }
-
-  connectPrivatMail(request: ConnectPrivatMailRequest): Observable<PrivatMailConnection> {
-    const context = new HttpContext().set(SKIP_ERROR_TOAST, true);
-
-    return this.http
-      .post<PrivatMailConnection>(`${this.baseUrl}/privat-mail`, request, { context })
-      .pipe(switchMap(connection => this.load().pipe(map(() => connection))));
   }
 
   privatAccounts(token: string): Observable<PrivatAccount[]> {
@@ -90,10 +73,6 @@ export class BankConnectionService {
     return this.http.delete<void>(`${this.baseUrl}/${id}`).pipe(switchMap(() => this.load()));
   }
 
-  rematchTransfers(): Observable<number> {
-    return this.http.post<number>(`${this.baseUrl}/transfers/rematch`, null);
-  }
-
   disconnectProvider(provider: BankProvider): Observable<BankConnection[]> {
     return this.http.delete<void>(`${this.baseUrl}/provider/${provider}`).pipe(switchMap(() => this.load()));
   }
@@ -110,9 +89,5 @@ export class BankConnectionService {
 
   syncNow(): Observable<number> {
     return this.http.post<number>(`${this.baseUrl}/sync`, null);
-  }
-
-  syncMail(): Observable<number> {
-    return this.http.post<number>(`${this.baseUrl}/mail/sync`, null);
   }
 }

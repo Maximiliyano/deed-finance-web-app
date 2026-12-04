@@ -1,3 +1,5 @@
+import { DebtDirection } from './debt.model';
+
 export interface DebtForm {
   item: string;
   amount: number;
@@ -10,4 +12,5 @@ export interface DebtForm {
   isPaid: boolean;
   capitalId: number | null;
   payFromCapitalId: number;
+  direction: DebtDirection;
 }

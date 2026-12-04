@@ -38,7 +38,9 @@ export class DebtService {
       isPaid: false,
       capitalId: request.capitalId,
       capitalName: null,
-      orderIndex: previous.length
+      orderIndex: previous.length,
+      direction: request.direction,
+      isBankLinked: false
     };
     this.state$.next([...previous, optimistic]);
 

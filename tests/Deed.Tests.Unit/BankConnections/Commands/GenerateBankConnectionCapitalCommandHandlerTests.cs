@@ -31,7 +31,7 @@ public sealed class GenerateBankConnectionCapitalCommandHandlerTests
         // Arrange
         var connection = new BankConnection(7) { EncryptedToken = "x", AccountIban = "UA1" };
         _connections.GetAsync(Arg.Any<ISpecification<BankConnection>>(), Arg.Any<CancellationToken>()).Returns(connection);
-        _generator.GenerateAsync(connection, null, Arg.Any<CancellationToken>()).Returns(Result.Success(new BankCapitalGenerationResponse(42, 0, 0)));
+        _generator.GenerateAsync(connection, null, Arg.Any<CancellationToken>()).Returns(Result.Success(new BankCapitalGenerationResponse(42, 0)));
 
         // Act
         var result = await _handler.Handle(new GenerateBankConnectionCapitalCommand(7), CancellationToken.None);

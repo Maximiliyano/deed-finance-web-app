@@ -26,6 +26,10 @@ public sealed class Debt : Entity, IAuditableEntity, ISoftDeletableEntity
 
     public bool IsPaid { get; set; }
 
+    public DebtDirection Direction { get; set; }
+
+    public string? BankExternalId { get; set; }
+
     public int? CapitalId { get; set; }
 
     public Capital? Capital { get; set; }

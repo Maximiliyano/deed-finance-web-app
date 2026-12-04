@@ -12,5 +12,5 @@ public sealed class AuthSettings
     
     public required string ClientSecret { get; init; }
 
-    public string RolesClaim { get; init; } = AuthClaimTypes.Role;
+    public required string RolesClaim { get; init; }
 }

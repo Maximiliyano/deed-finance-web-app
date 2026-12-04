@@ -5,7 +5,7 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { DialogRef } from '../../../../shared/components/dialogs/models/dialog-ref';
 import { NumericInputDirective } from '../../../../shared/directives/numeric-input.directive';
 import { DIALOG_DATA } from '../../../../shared/components/dialogs/models/dialog-consts';
-import { Debt } from '../../models/debt.model';
+import { Debt, DebtDirection } from '../../models/debt.model';
 import { CapitalResponse } from '../../../capital/models/capital-response';
 import { toDateInput } from '../../../../shared/utils/date.util';
 import { DebtForm } from '../../models/debt-form';
@@ -82,6 +82,11 @@ export class DebtDialogComponent implements OnInit {
       payFromCapitalId: [d?.capitalId ?? null]
     });
 
+    if (d?.isBankLinked) {
+      this.form.controls['amount'].disable();
+      this.form.controls['currency'].disable();
+    }
+
     this.form.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.samePerson.set(this.isSamePerson()));
@@ -90,6 +95,22 @@ export class DebtDialogComponent implements OnInit {
 
   get isPaidChecked(): boolean {
     return this.form.get('isPaid')?.value;
+  }
+
+  get direction(): DebtDirection {
+    if (this.data.debt) {
+      return this.data.debt.direction;
+    }
+
+    return this.isMe('source') && !this.isMe('recipient') ? 'Lent' : 'Borrowed';
+  }
+
+  get isLent(): boolean {
+    return this.direction === 'Lent';
+  }
+
+  get isBankLinked(): boolean {
+    return !!this.data.debt?.isBankLinked;
   }
 
   get wasPaid(): boolean {
@@ -148,7 +169,7 @@ export class DebtDialogComponent implements OnInit {
 
   submit(): void {
     if (this.form.invalid || this.samePerson() || this.deadlineBeforeBorrowed) return;
-    const val = this.form.value;
+    const val = this.form.getRawValue();
     this.dialogRef.close({
       item: val.item,
       amount: val.amount,
@@ -160,7 +181,8 @@ export class DebtDialogComponent implements OnInit {
       note: val.note || null,
       isPaid: val.isPaid,
       capitalId: val.capitalId || null,
-      payFromCapitalId: val.isPaid && !this.wasPaid ? val.payFromCapitalId || null : null
+      payFromCapitalId: val.isPaid && !this.wasPaid ? val.payFromCapitalId || null : null,
+      direction: this.direction
     });
   }
 

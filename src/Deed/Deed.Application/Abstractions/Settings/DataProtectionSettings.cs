@@ -6,7 +6,7 @@ public sealed class DataProtectionSettings
 
     public string? CertificatePassword { get; init; }
 
-    public bool ReprotectExistingKeys { get; init; }
+    public required bool ReprotectExistingKeys { get; init; }
 
     public bool HasCertificate => !string.IsNullOrWhiteSpace(CertificateBase64);
 }

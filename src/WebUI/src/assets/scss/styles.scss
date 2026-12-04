@@ -507,6 +507,14 @@ textarea {
     grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
   }
 }
+.calc-preview {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
 .field-error {
   margin: var(--space-1) 0 0;
   font-size: var(--fs-sm);

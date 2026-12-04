@@ -8,5 +8,8 @@ export interface BudgetEstimation {
   capitalBalance: number;
   orderIndex: number;
   isCompleted: boolean;
+  isCancelled: boolean;
   plannedFor: string;
+  repeatMonthly: boolean;
+  goalId: number | null;
 }

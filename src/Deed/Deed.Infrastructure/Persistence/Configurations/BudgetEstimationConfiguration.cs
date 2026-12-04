@@ -43,6 +43,18 @@ internal sealed class BudgetEstimationConfiguration : IEntityTypeConfiguration<B
         builder.Property(e => e.IsCompleted)
             .HasDefaultValue(false);
 
+        builder.Property(e => e.IsCancelled)
+            .HasDefaultValue(false);
+
+        builder.Property(e => e.RepeatMonthly)
+            .HasDefaultValue(false);
+
+        builder.HasIndex(e => e.PlannedFor)
+            .HasFilter("[RepeatMonthly] = 1 AND [IsDeleted] = 0");
+
+        builder.HasIndex(e => new { e.CreatedBy, e.GoalId })
+            .HasFilter("[GoalId] IS NOT NULL AND [IsDeleted] = 0");
+
         builder.Property(e => e.CreatedBy)
             .IsRequired()
             .HasMaxLength(256);

@@ -3,15 +3,13 @@ using Deed.Application.Abstractions.Data;
 using Deed.Application.Abstractions.Services;
 using Deed.Application.Abstractions.Settings;
 using Deed.Application.BankConnections.Service;
-using Deed.Application.BankConnections.Statements;
 using Deed.Application.DeletedItems;
 using Deed.Domain.Repositories;
-using Deed.Infrastructure.BackgroundJobs.BankAccountRefresh;
 using Deed.Infrastructure.BackgroundJobs.BankBackfill;
 using Deed.Infrastructure.BackgroundJobs.BankTransactionSync;
+using Deed.Infrastructure.BackgroundJobs.DailyMaintenance;
 using Deed.Infrastructure.BackgroundJobs.ReminderDigest;
 using Deed.Infrastructure.BackgroundJobs.SoftDeletePurge;
-using Deed.Infrastructure.BackgroundJobs.StatementMailSync;
 using Deed.Infrastructure.BackgroundJobs.UpsertLatestExchange;
 using Deed.Infrastructure.Caching;
 using Deed.Infrastructure.Persistence;
@@ -54,8 +52,9 @@ public static class DependencyInjection
 
     private static IServiceCollection AddKeyRingProtection(this IServiceCollection services, IConfiguration configuration)
     {
-        var section = configuration.GetSection(nameof(DataProtectionSettings));
-        var settings = section.Get<DataProtectionSettings>() ?? new DataProtectionSettings();
+        var section = configuration.GetRequiredSection(nameof(DataProtectionSettings));
+        var settings = section.Get<DataProtectionSettings>()
+            ?? throw new InvalidOperationException($"{nameof(DataProtectionSettings)} could not be read.");
 
         var builder = services.AddDataProtection()
             .SetApplicationName("Deed")
@@ -113,17 +112,9 @@ public static class DependencyInjection
 
         services.ConfigureOptions<BankBackfillJobSetup>();
 
-        services.ConfigureOptions<BankAccountRefreshJobSetup>();
-
-        services.ConfigureOptions<StatementMailSyncJobSetup>();
-
-        services.ConfigureOptions<SoftDeletePurgeJobSetup>();
+        services.ConfigureOptions<DailyMaintenanceJobSetup>();
 
         services.AddScoped<ISoftDeletePurgeService, SoftDeletePurgeService>();
-
-        services.AddScoped<IStatementMailSyncService, StatementMailSyncService>();
-
-        services.AddSingleton<IStatementMailSyncTrigger, QuartzStatementMailSyncTrigger>();
 
         return services;
     }
@@ -159,6 +150,8 @@ public static class DependencyInjection
         services.AddScoped<IBankConnectionRepository, BankConnectionRepository>();
 
         services.AddScoped<IBankAccountRepository, BankAccountRepository>();
+
+        services.AddScoped<IBankRuleRepository, BankRuleRepository>();
 
         services.AddScoped<IBankNotificationRepository, BankNotificationRepository>();
 

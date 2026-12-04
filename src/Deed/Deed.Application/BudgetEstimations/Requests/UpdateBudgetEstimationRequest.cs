@@ -6,5 +6,7 @@ public sealed record UpdateBudgetEstimationRequest(
     string BudgetCurrency,
     int? CapitalId,
     bool IsCompleted,
-    DateTimeOffset? PlannedFor = null
+    DateTimeOffset? PlannedFor = null,
+    bool? RepeatMonthly = null,
+    bool? IsCancelled = null
 );

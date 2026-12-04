@@ -18,7 +18,7 @@ import { CategoryResponse } from '../../../category/models/category-model';
 import { CategoryService } from '../../../category/services/category.service';
 import { ExpenseCategoryResponse } from '../../../expense/models/expense-category-response';
 import { ExpenseService } from '../../../expense/services/expense.service';
-import { PeriodFilter, PeriodState } from '../../models/period-state';
+import { PeriodFilter } from '../../models/period-state';
 import { DashboardStore } from '../../services/dashboard-store.service';
 import { PeriodBarComponent } from '../period-bar/period-bar.component';
 import { CapitalFilterComponent } from '../capital-filter/capital-filter.component';
@@ -64,7 +64,7 @@ export class ExpensesPanelComponent implements OnInit {
   );
   protected readonly isAnonymous = this.store.isAnonymous;
 
-  protected readonly period = new PeriodState();
+  protected readonly period = this.store.activity;
   protected readonly sortBy = signal<AmountSort>('default');
   protected readonly search = new BreakdownSearch();
   private readonly categories = signal<CategoryResponse[]>([]);
@@ -204,6 +204,16 @@ export class ExpensesPanelComponent implements OnInit {
     }
   }
 
+  protected duplicateExpense(item: BreakdownItem): void {
+    void this.quickAdd.addTransaction('expense', {
+      capitalId: item.capitalId,
+      categoryId: item.categoryId,
+      amount: item.amount,
+      purpose: item.purpose,
+      tagNames: item.tagNames ?? null
+    });
+  }
+
   protected editExpense(item: BreakdownItem): void {
     const editItem = {
       id: item.id,
@@ -216,7 +226,13 @@ export class ExpensesPanelComponent implements OnInit {
     };
 
     const ref = this.dialogService.open(QuickTransactionDialogComponent, {
-      data: { type: 'expense', capitals: this.store.capitals(), categories: this.categories(), editItem }
+      data: {
+        type: 'expense',
+        capitals: this.store.capitals(),
+        categories: this.categories(),
+        editItem,
+        detailsOnly: this.store.managedCapitalIds().has(item.capitalId)
+      }
     });
 
     ref.afterClosed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(result => {

@@ -91,7 +91,7 @@ public sealed class RecordUserDeviceCommandHandlerTests
             d.IsAcknowledged
             && d.CreatedBy == "auth0|owner"
             && d.DeviceKey == UserDeviceKey.Hash("device-1")
-            && d.Label == "Chrome on Windows"
+            && d.Label == "Chrome 120 on Windows"
             && d.UserAgent == ChromeOnWindows
             && d.IpAddress == "203.0.113.x"
             && d.FirstSeenAt == Now
@@ -148,7 +148,7 @@ public sealed class RecordUserDeviceCommandHandlerTests
         await _emailServiceMock.Received(1).SendAsync(
             "owner@example.com",
             Arg.Any<string>(),
-            Arg.Is<string>(body => body.Contains("Chrome on Windows") && body.Contains("203.0.113.x") && body.Contains("29 Nov 2026, 12:00")),
+            Arg.Is<string>(body => body.Contains("Chrome 120 on Windows") && body.Contains("203.0.113.x") && body.Contains("29 Nov 2026, 12:00")),
             Arg.Any<CancellationToken>());
     }
 
@@ -245,7 +245,7 @@ public sealed class RecordUserDeviceCommandHandlerTests
         existing.FirstSeenAt.Should().Be(Now.AddDays(-5));
         existing.IsAcknowledged.Should().BeFalse();
         existing.IpAddress.Should().Be("203.0.113.x");
-        existing.Label.Should().Be("Chrome on Windows");
+        existing.Label.Should().Be("Chrome 120 on Windows");
         _repositoryMock.DidNotReceive().Create(Arg.Any<UserDevice>());
         await _unitOfWorkMock.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
         await _emailServiceMock.DidNotReceive().SendAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());

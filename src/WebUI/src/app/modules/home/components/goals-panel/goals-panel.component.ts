@@ -59,11 +59,13 @@ export class GoalsPanelComponent implements OnInit {
   protected readonly planning = signal<ReadonlySet<number>>(new Set<number>());
 
   readonly plannedGoalIds = computed(() => {
-    const planned = new Set(this.estimations().map(item => item.description));
+    const items = this.estimations();
+    const planned = new Set(items.map(item => item.description));
+    const linked = new Set(items.map(item => item.goalId));
 
     return new Set(
       this.goals()
-        .filter(goal => planned.has(this.estimationName(goal)))
+        .filter(goal => linked.has(goal.id) || planned.has(this.estimationName(goal)))
         .map(goal => goal.id)
     );
   });
@@ -157,7 +159,10 @@ export class GoalsPanelComponent implements OnInit {
           .update(goal.id, request)
           .pipe(takeUntilDestroyed(this.destroyRef))
           .subscribe({
-            next: () => this.popup.success('Goal updated'),
+            next: () => {
+              this.popup.success('Goal updated');
+              this.reloadEstimations();
+            },
             error: () => this.popup.error('Failed to update goal')
           });
       } else {
@@ -187,7 +192,8 @@ export class GoalsPanelComponent implements OnInit {
         budgetAmount: tip.amount,
         budgetCurrency: this.store.userCurrency(),
         capitalId: null,
-        plannedFor: new Date().toISOString()
+        plannedFor: new Date().toISOString(),
+        goalId: goal.id
       })
       .pipe(
         finalize(() =>
@@ -209,6 +215,16 @@ export class GoalsPanelComponent implements OnInit {
         },
         error: () => this.popup.error('Failed to add to the budget plan')
       });
+  }
+
+  private reloadEstimations(): void {
+    this.estimationService
+      .load(this.store.period())
+      .pipe(
+        catchError(() => EMPTY),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe();
   }
 
   private estimationName(goal: Goal): string {

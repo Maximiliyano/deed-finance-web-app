@@ -37,6 +37,7 @@ export class DashboardStore {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly plan = new PeriodState();
+  readonly activity = new PeriodState();
   readonly planFilter = this.plan.filter;
   readonly selectedDate = this.plan.date;
   readonly period = this.plan.range;

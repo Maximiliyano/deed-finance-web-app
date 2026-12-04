@@ -30,10 +30,6 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface-2);
-
-  &.is-new {
-    border-color: var(--warning-text);
-  }
 }
 
 .session-icon {
@@ -46,11 +42,6 @@
   border-radius: 50%;
   background: var(--surface);
   color: var(--text-muted);
-
-  &.is-new {
-    background: var(--warning-bg);
-    color: var(--warning-text);
-  }
 }
 
 .session-summary {

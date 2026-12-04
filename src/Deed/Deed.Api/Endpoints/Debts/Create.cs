@@ -13,7 +13,7 @@ internal sealed class Create : IEndpoint
             (await sender.Send(new CreateDebtCommand(
                 request.Item, request.Amount, request.Currency,
                 request.Source, request.Recipient, request.BorrowedAt,
-                request.DeadlineAt, request.Note, request.CapitalId), ct))
+                request.DeadlineAt, request.Note, request.CapitalId, request.Direction), ct))
                 .Process())
             .AllowAnonymous()
             .WithTags(nameof(Debts));

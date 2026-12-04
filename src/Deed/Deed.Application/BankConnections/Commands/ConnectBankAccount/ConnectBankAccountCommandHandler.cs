@@ -18,8 +18,7 @@ internal sealed class ConnectBankAccountCommandHandler(
     IBankConnectionRepository connectionRepository,
     IDateTimeProvider dateTimeProvider,
     IUnitOfWork unitOfWork,
-    IBankBackfillTrigger backfillTrigger,
-    IBankConnectionCapitalGenerator capitalGenerator)
+    IBankConnectionConnector connector)
     : ICommandHandler<ConnectBankAccountCommand>
 {
     private const int MaxLabelLength = 64;
@@ -76,21 +75,11 @@ internal sealed class ConnectBankAccountCommandHandler(
 
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-        if (command.GenerateCapital)
-        {
-            var generated = await capitalGenerator.GenerateAsync(connection, null, cancellationToken).ConfigureAwait(false);
-
-            if (!generated.IsSuccess && !generated.Errors.Contains(DomainErrors.Bank.CapitalAlreadyGenerated))
-            {
-                return Result.Failure(generated.Errors);
-            }
-        }
-
-        await backfillTrigger.TriggerAsync(cancellationToken).ConfigureAwait(false);
+        var completed = await connector.CompleteAsync(connection, command.GenerateCapital, null, cancellationToken).ConfigureAwait(false);
 
         Log.Information("Bank account {Id} connected for {User}", account.Id, user.Id);
 
-        return Result.Success();
+        return completed;
     }
 
     private static string DefaultLabel(BankConnection source, BankAccount account)

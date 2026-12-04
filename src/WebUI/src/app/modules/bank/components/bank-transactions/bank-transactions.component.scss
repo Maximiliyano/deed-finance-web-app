@@ -77,12 +77,6 @@
   }
 }
 
-.tx-mail {
-  @include respond-to('sm') {
-    order: 3;
-  }
-}
-
 .tx-banks {
   margin-bottom: var(--space-3);
 }

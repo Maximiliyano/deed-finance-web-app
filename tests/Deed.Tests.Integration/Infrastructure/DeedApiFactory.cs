@@ -57,8 +57,6 @@ public sealed class DeedApiFactory : WebApplicationFactory<Api.Program>, IAsyncL
 
             services.AddSingleton<IBankBackfillTrigger, NoopBankBackfillTrigger>();
 
-            services.AddSingleton<IStatementMailSyncTrigger, NoopStatementMailSyncTrigger>();
-
             services.AddDbContext<DeedDbContext>((svc, options) =>
             {
                 UpdateAuditableEntitiesInterceptor interceptor =

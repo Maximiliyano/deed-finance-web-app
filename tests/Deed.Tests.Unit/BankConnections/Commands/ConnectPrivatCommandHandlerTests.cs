@@ -23,7 +23,8 @@ public sealed class ConnectPrivatCommandHandlerTests
     private readonly IUser _userMock = Substitute.For<IUser>();
     private readonly IBankConnectionRepository _repositoryMock = Substitute.For<IBankConnectionRepository>();
     private readonly IPrivatAutoclientService _bankMock = Substitute.For<IPrivatAutoclientService>();
-    private readonly IBankTransactionSyncService _syncMock = Substitute.For<IBankTransactionSyncService>();
+    private readonly IBankNotificationIngestor _syncMock = Substitute.For<IBankNotificationIngestor>();
+    private readonly IMonobankWebhookRegistrar _webhookMock = Substitute.For<IMonobankWebhookRegistrar>();
     private readonly ITokenProtector _protectorMock = Substitute.For<ITokenProtector>();
     private readonly IDateTimeProvider _clockMock = Substitute.For<IDateTimeProvider>();
     private readonly IUnitOfWork _unitOfWorkMock = Substitute.For<IUnitOfWork>();
@@ -39,7 +40,7 @@ public sealed class ConnectPrivatCommandHandlerTests
         _protectorMock.Protect(Arg.Any<string>()).Returns(call => $"enc:{call.Arg<string>()}");
 
         _handler = new ConnectPrivatCommandHandler(
-            _userMock, _repositoryMock, _bankMock, _syncMock, _protectorMock, _clockMock, _unitOfWorkMock, _triggerMock, _generatorMock);
+            _bankMock, _clockMock, new BankConnectionConnector(_userMock, _repositoryMock, _protectorMock, _clockMock, _unitOfWorkMock, _syncMock, _generatorMock, _triggerMock, _webhookMock));
     }
 
     [Fact]
@@ -51,7 +52,7 @@ public sealed class ConnectPrivatCommandHandlerTests
             .Returns((BankConnection?)null);
         _generatorMock
             .GenerateAsync(Arg.Any<BankConnection>(), Arg.Any<decimal?>(), Arg.Any<CancellationToken>())
-            .Returns(Result.Success(new BankCapitalGenerationResponse(3, 0, 0)));
+            .Returns(Result.Success(new BankCapitalGenerationResponse(3, 0)));
 
         // Act
         var result = await _handler.Handle(new ConnectPrivatCommand("secret", Iban, null, "UAH", true), CancellationToken.None);

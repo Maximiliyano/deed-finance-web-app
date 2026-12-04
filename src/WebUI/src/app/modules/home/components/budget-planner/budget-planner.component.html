@@ -76,12 +76,17 @@
     @let draggable = canReorder() && !reorder.compact();
     <div class="bp-list" cdkDropList [cdkDropListDisabled]="!draggable" (cdkDropListDropped)="dropEstimation($event)">
       @for (est of items; track est.id) {
-        @let color = est.isCompleted ? 'var(--success)' : barColors[$index % barColors.length];
+        @let color = est.isCompleted
+          ? 'var(--success)'
+          : est.isCancelled
+            ? 'var(--text-muted)'
+            : barColors[$index % barColors.length];
         <div
           class="bp-item"
           cdkDrag
           [cdkDragDisabled]="!draggable"
           [class.bp-completed]="est.isCompleted"
+          [class.bp-cancelled]="est.isCancelled"
           [class.clickable-row]="!store.isAnonymous() && !reordering()"
           (click)="store.isAnonymous() || reordering() || openEstimationDialog(est)"
         >
@@ -94,8 +99,13 @@
               <span class="bp-item-name">
                 @if (est.isCompleted) {
                   <i class="fas fa-circle-check text-success"></i>
+                } @else if (est.isCancelled) {
+                  <i class="fas fa-circle-xmark text-danger" title="Won't be completed"></i>
                 }
                 {{ est.description }}
+                @if (est.repeatMonthly) {
+                  <i class="fas fa-rotate text-muted" title="Repeats every month" aria-label="Repeats every month"></i>
+                }
               </span>
               @if (reordering()) {
                 <app-move-buttons
@@ -123,6 +133,17 @@
                         (change)="toggleEstimationCompleted(est, $event)"
                       />
                     </label>
+                    <button
+                      type="button"
+                      class="icon-btn bp-cancel-toggle"
+                      [class.is-active]="est.isCancelled"
+                      [attr.aria-pressed]="est.isCancelled"
+                      [attr.aria-label]="est.isCancelled ? 'Mark as open again' : 'Mark as won\'t be completed'"
+                      [title]="est.isCancelled ? 'Mark as open again' : 'Won\'t be completed'"
+                      (click)="toggleEstimationCancelled(est, $event)"
+                    >
+                      <i class="fas fa-circle-xmark"></i>
+                    </button>
                     <button
                       type="button"
                       class="icon-btn bp-copy"

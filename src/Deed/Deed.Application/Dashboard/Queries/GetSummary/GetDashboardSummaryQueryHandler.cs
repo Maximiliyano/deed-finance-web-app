@@ -77,7 +77,7 @@ internal sealed class GetDashboardSummaryQueryHandler(
             .GetAllAsync(new BudgetEstimationsByUserSpecification(query.PeriodStart.Value, query.PeriodEnd.Value, user.Id), cancellationToken)
             .ConfigureAwait(false);
 
-        return [.. estimations.Where(e => capitalIds is null || e.CapitalId.HasValue && capitalIds.Contains(e.CapitalId.Value))];
+        return [.. estimations.Where(e => !e.IsCancelled && (capitalIds is null || e.CapitalId.HasValue && capitalIds.Contains(e.CapitalId.Value)))];
     }
 
     private static DateTimeOffset? ToUtc(DateTime? value) =>

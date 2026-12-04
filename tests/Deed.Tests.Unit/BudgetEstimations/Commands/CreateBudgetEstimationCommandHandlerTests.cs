@@ -63,6 +63,23 @@ public sealed class CreateBudgetEstimationCommandHandlerTests
         _repositoryMock.Received(1).Create(Arg.Is<BudgetEstimation>(e => e.PlannedFor == plannedFor));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Handle_StoresTheRepeatMonthlyFlag(bool repeat)
+    {
+        // Arrange
+        var command = new CreateBudgetEstimationCommand(
+            "Rent", 300m, nameof(CurrencyType.UAH), null, RepeatMonthly: repeat);
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        _repositoryMock.Received(1).Create(Arg.Is<BudgetEstimation>(e => e.RepeatMonthly == repeat));
+    }
+
     [Fact]
     public async Task Handle_WhenPlannedForIsMissing_DefaultsToNow()
     {

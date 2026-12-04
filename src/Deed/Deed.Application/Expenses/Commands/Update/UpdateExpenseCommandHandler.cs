@@ -27,7 +27,9 @@ internal sealed class UpdateExpenseCommandHandler(
             return Result.Failure(DomainErrors.General.NotFound(nameof(expense)));
         }
 
-        if (expense.Capital.IsManaged)
+        var managed = expense.Capital.IsManaged;
+
+        if (managed && ChangesBankFacts(command, expense))
         {
             return Result.Failure(DomainErrors.Capital.Managed);
         }
@@ -37,7 +39,7 @@ internal sealed class UpdateExpenseCommandHandler(
             return Result.Failure(DomainErrors.Capital.ForSavingsOnly);
         }
 
-        if (HasNoChanges(command, expense))
+        if (HasNoChanges(command, expense, managed))
         {
             return Result.Success();
         }
@@ -101,7 +103,7 @@ internal sealed class UpdateExpenseCommandHandler(
             changed = true;
         }
 
-        if (command.Date is not null && command.Date != expense.PaymentDate)
+        if (!managed && command.Date is not null && command.Date != expense.PaymentDate)
         {
             expense.PaymentDate = command.Date.Value;
             changed = true;
@@ -124,11 +126,15 @@ internal sealed class UpdateExpenseCommandHandler(
         return Result.Success();
     }
 
-    private static bool HasNoChanges(UpdateExpenseCommand command, Expense expense) =>
+    private static bool ChangesBankFacts(UpdateExpenseCommand command, Expense expense) =>
+        command.CapitalId is not null && command.CapitalId != expense.CapitalId ||
+        command.Amount is not null && command.Amount != expense.Amount;
+
+    private static bool HasNoChanges(UpdateExpenseCommand command, Expense expense, bool ignoreDate) =>
         (command.CategoryId is null || command.CategoryId == expense.CategoryId) &&
         (command.CapitalId is null || command.CapitalId == expense.CapitalId) &&
         (command.Amount is null || command.Amount == expense.Amount) &&
-        (command.Date is null || command.Date == expense.PaymentDate) &&
+        (ignoreDate || command.Date is null || command.Date == expense.PaymentDate) &&
         command.Purpose == expense.Purpose &&
         (command.TagNames is null || TagLinkSynchronizer.HasSameTags(expense.Tags, TagLinkSynchronizer.Normalize(command.TagNames)));
 }

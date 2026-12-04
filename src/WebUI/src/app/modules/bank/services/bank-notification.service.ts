@@ -4,7 +4,14 @@ import { HttpTransportType, HubConnection, HubConnectionBuilder, LogLevel } from
 import { EMPTY, Observable, Subscription, catchError, filter, fromEvent, switchMap, tap, timer } from 'rxjs';
 import { SKIP_ERROR_TOAST } from '../../../core/interceptors/error.interceptor';
 import { PopupMessageService } from '../../../shared/services/popup-message.service';
-import { BANK_TYPE_LABELS, BankNotification, BankNotifications } from '../models/bank.model';
+import {
+  BANK_TYPE_LABELS,
+  BankNotification,
+  BankNotifications,
+  ImportAsCategoryRequest,
+  ImportAsDebtRequest,
+  ImportAsTransferRequest
+} from '../models/bank.model';
 
 const HUB_URL = '/api/hubs/notifications';
 const HUB_EVENT = 'bankNotifications';
@@ -48,6 +55,18 @@ export class BankNotificationService {
 
   readonly items = computed(() => this.state().items);
   readonly unreadCount = computed(() => this.state().unreadCount);
+
+  importAsTransfer(id: number, request: ImportAsTransferRequest): Observable<number> {
+    return this.http.post<number>(`${this.baseUrl}/${id}/as-transfer`, request, { context: this.silent });
+  }
+
+  importAsDebt(id: number, request: ImportAsDebtRequest): Observable<number> {
+    return this.http.post<number>(`${this.baseUrl}/${id}/as-debt`, request, { context: this.silent });
+  }
+
+  importAsCategory(id: number, request: ImportAsCategoryRequest): Observable<number> {
+    return this.http.post<number>(`${this.baseUrl}/${id}/as-category`, request, { context: this.silent });
+  }
 
   connect(destroyRef: DestroyRef): void {
     this.reset();

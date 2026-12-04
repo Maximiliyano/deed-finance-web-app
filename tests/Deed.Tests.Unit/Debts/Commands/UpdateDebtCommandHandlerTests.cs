@@ -149,6 +149,60 @@ public sealed class UpdateDebtCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_WhenALentDebtBecomesPaid_AddsTheMoneyBackToTheCapital()
+    {
+        // Arrange
+        var debt = CreateDebt();
+        debt.Direction = DebtDirection.Lent;
+        var capital = new Capital(5) { Name = "Wallet", Balance = 500m, Currency = CurrencyType.USD };
+
+        _repositoryMock.GetAsync(Arg.Any<DebtByIdSpecification>()).Returns(debt);
+        _capitalRepositoryMock.GetAsync(Arg.Any<CapitalByIdSpecification>()).Returns(capital);
+
+        // Act
+        var result = await _handler.Handle(new UpdateDebtCommand(1, IsPaid: true, PayFromCapitalId: 5), CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        debt.IsPaid.Should().BeTrue();
+        capital.Balance.Should().Be(600m);
+    }
+
+    [Fact]
+    public async Task Handle_WhenABankDebtAmountChanges_IsRejectedAndNothingIsSaved()
+    {
+        // Arrange
+        var debt = CreateDebt();
+        debt.BankExternalId = "tx-1";
+        _repositoryMock.GetAsync(Arg.Any<DebtByIdSpecification>()).Returns(debt);
+
+        // Act
+        var result = await _handler.Handle(new UpdateDebtCommand(1, Amount: 250m), CancellationToken.None);
+
+        // Assert
+        result.Errors.Should().Contain(DomainErrors.Debt.BankLinked);
+        debt.Amount.Should().Be(100m);
+        await _unitOfWorkMock.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_WhenABankDebtOnlyGetsANote_Saves()
+    {
+        // Arrange
+        var debt = CreateDebt();
+        debt.BankExternalId = "tx-1";
+        _repositoryMock.GetAsync(Arg.Any<DebtByIdSpecification>()).Returns(debt);
+
+        // Act
+        var result = await _handler.Handle(new UpdateDebtCommand(1, Amount: 100m, Note: "Paid back in cash soon"), CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        debt.Note.Should().Be("Paid back in cash soon");
+        await _unitOfWorkMock.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task Handle_WhenPayingFromCapitalOfOtherCurrency_DeductsConvertedAmount()
     {
         // Arrange

@@ -107,6 +107,204 @@ public sealed class UpdateBudgetEstimationCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_WhenRepeatMonthlyIsSwitchedOn_StoresIt()
+    {
+        // Arrange
+        var estimation = new BudgetEstimation(1)
+        {
+            Description = "Rent",
+            BudgetAmount = 500m,
+            BudgetCurrency = CurrencyType.UAH
+        };
+        var command = new UpdateBudgetEstimationCommand(
+            1, "Rent", 500m, nameof(CurrencyType.UAH), null, false, RepeatMonthly: true);
+
+        _repositoryMock.GetAsync(Arg.Any<BudgetEstimationByIdSpecification>()).Returns(estimation);
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        estimation.RepeatMonthly.Should().BeTrue();
+        await _unitOfWorkMock.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_WhenRepeatMonthlyIsMissing_KeepsTheStoredFlag()
+    {
+        // Arrange
+        var estimation = new BudgetEstimation(1)
+        {
+            Description = "Rent",
+            BudgetAmount = 500m,
+            BudgetCurrency = CurrencyType.UAH,
+            RepeatMonthly = true
+        };
+        var command = new UpdateBudgetEstimationCommand(
+            1, "Rent", 700m, nameof(CurrencyType.UAH), null, false);
+
+        _repositoryMock.GetAsync(Arg.Any<BudgetEstimationByIdSpecification>()).Returns(estimation);
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        estimation.BudgetAmount.Should().Be(700m);
+        estimation.RepeatMonthly.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Handle_WhenOnlyRepeatMonthlyDiffers_Saves()
+    {
+        // Arrange
+        var estimation = new BudgetEstimation(1)
+        {
+            Description = "Rent",
+            BudgetAmount = 500m,
+            BudgetCurrency = CurrencyType.UAH,
+            RepeatMonthly = true
+        };
+        var command = new UpdateBudgetEstimationCommand(
+            1, "Rent", 500m, nameof(CurrencyType.UAH), null, false, RepeatMonthly: false);
+
+        _repositoryMock.GetAsync(Arg.Any<BudgetEstimationByIdSpecification>()).Returns(estimation);
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        estimation.RepeatMonthly.Should().BeFalse();
+        await _unitOfWorkMock.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_WhenNothingChanged_DoesNotSave()
+    {
+        // Arrange
+        var estimation = new BudgetEstimation(1)
+        {
+            Description = "Rent",
+            BudgetAmount = 500m,
+            BudgetCurrency = CurrencyType.UAH,
+            RepeatMonthly = true
+        };
+        var command = new UpdateBudgetEstimationCommand(
+            1, "Rent", 500m, nameof(CurrencyType.UAH), null, false, RepeatMonthly: true);
+
+        _repositoryMock.GetAsync(Arg.Any<BudgetEstimationByIdSpecification>()).Returns(estimation);
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        await _unitOfWorkMock.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_WhenMarkedAsNotGoingToBeCompleted_StoresIt()
+    {
+        // Arrange
+        var estimation = new BudgetEstimation(1)
+        {
+            Description = "Rent",
+            BudgetAmount = 500m,
+            BudgetCurrency = CurrencyType.UAH
+        };
+        var command = new UpdateBudgetEstimationCommand(
+            1, "Rent", 500m, nameof(CurrencyType.UAH), null, false, IsCancelled: true);
+
+        _repositoryMock.GetAsync(Arg.Any<BudgetEstimationByIdSpecification>()).Returns(estimation);
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        estimation.IsCancelled.Should().BeTrue();
+        estimation.IsCompleted.Should().BeFalse();
+        await _unitOfWorkMock.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_WhenACancelledEstimationIsCompleted_ClearsTheCancelledFlag()
+    {
+        // Arrange
+        var estimation = new BudgetEstimation(1)
+        {
+            Description = "Rent",
+            BudgetAmount = 500m,
+            BudgetCurrency = CurrencyType.UAH,
+            IsCancelled = true
+        };
+        var command = new UpdateBudgetEstimationCommand(
+            1, "Rent", 500m, nameof(CurrencyType.UAH), null, true);
+
+        _repositoryMock.GetAsync(Arg.Any<BudgetEstimationByIdSpecification>()).Returns(estimation);
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        estimation.IsCompleted.Should().BeTrue();
+        estimation.IsCancelled.Should().BeFalse();
+        await _unitOfWorkMock.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_WhenCancelledFlagIsMissingAndNotCompleting_KeepsIt()
+    {
+        // Arrange
+        var estimation = new BudgetEstimation(1)
+        {
+            Description = "Rent",
+            BudgetAmount = 500m,
+            BudgetCurrency = CurrencyType.UAH,
+            IsCancelled = true
+        };
+        var command = new UpdateBudgetEstimationCommand(
+            1, "Rent", 700m, nameof(CurrencyType.UAH), null, false);
+
+        _repositoryMock.GetAsync(Arg.Any<BudgetEstimationByIdSpecification>()).Returns(estimation);
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        estimation.BudgetAmount.Should().Be(700m);
+        estimation.IsCancelled.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Handle_WhenTheCancelledEstimationIsSentUnchanged_DoesNotSave()
+    {
+        // Arrange
+        var estimation = new BudgetEstimation(1)
+        {
+            Description = "Rent",
+            BudgetAmount = 500m,
+            BudgetCurrency = CurrencyType.UAH,
+            IsCancelled = true
+        };
+        var command = new UpdateBudgetEstimationCommand(
+            1, "Rent", 500m, nameof(CurrencyType.UAH), null, false, IsCancelled: true);
+
+        _repositoryMock.GetAsync(Arg.Any<BudgetEstimationByIdSpecification>()).Returns(estimation);
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        await _unitOfWorkMock.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task Handle_WhenEstimationNotFound_ReturnsFailure()
     {
         // Arrange

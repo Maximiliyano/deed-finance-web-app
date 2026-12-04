@@ -12,10 +12,12 @@
             <button
               class="nav-item"
               [class.nav-active]="openDropdown === item.label"
+              [attr.title]="item.label"
+              [attr.aria-label]="item.label"
               (click)="toggleDropdown(item.label, $event)"
             >
               <i class="fas {{ item.icon }}"></i>
-              {{ item.label }}
+              <span class="nav-label">{{ item.label }}</span>
               <i class="fas fa-chevron-down nav-chevron" [class.nav-chevron-open]="openDropdown === item.label"></i>
             </button>
             @if (openDropdown === item.label) {

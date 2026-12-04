@@ -32,6 +32,7 @@ export class CategoryBreakdownComponent {
   reordered = output<ReorderEvent>();
   edit = output<BreakdownItem>();
   removed = output<number>();
+  duplicate = output<BreakdownItem>();
 
   protected readonly dragEnabled = computed(() => this.reorderable() && !this.touchMode());
   protected readonly reordering = computed(() => this.reorderable() && this.touchMode() && this.reorderActive());
@@ -92,7 +93,7 @@ export class CategoryBreakdownComponent {
   protected onEdit(event: Event, item: BreakdownItem): void {
     event.stopPropagation();
 
-    if (!this.readonly() && !this.isLocked(item)) {
+    if (!this.readonly()) {
       this.edit.emit(item);
     }
   }
@@ -103,6 +104,11 @@ export class CategoryBreakdownComponent {
 
   protected isLocked(item: BreakdownItem): boolean {
     return this.lockedCapitalIds().has(item.capitalId);
+  }
+
+  protected onDuplicate(event: Event, item: BreakdownItem): void {
+    event.stopPropagation();
+    this.duplicate.emit(item);
   }
 
   protected onRemove(event: Event, id: number): void {

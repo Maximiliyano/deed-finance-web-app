@@ -10,7 +10,7 @@ namespace Deed.Application.BankConnections.Commands.ImportBankHistory;
 
 internal sealed class ImportBankHistoryCommandHandler(
     IUser user,
-    IBankTransactionSyncService syncService,
+    IBankBackfillService backfillService,
     IDateTimeProvider dateTimeProvider,
     IBankBackfillTrigger backfillTrigger)
     : ICommandHandler<ImportBankHistoryCommand, BankHistoryImportResponse>
@@ -25,7 +25,7 @@ internal sealed class ImportBankHistoryCommandHandler(
             return Result.Failure<BankHistoryImportResponse>(DomainErrors.Bank.InvalidPeriod);
         }
 
-        var response = await syncService.ImportHistoryAsync(user.Id, command.From, to, cancellationToken).ConfigureAwait(false);
+        var response = await backfillService.ImportHistoryAsync(user.Id, command.From, to, cancellationToken).ConfigureAwait(false);
 
         if (response.InProgress)
         {

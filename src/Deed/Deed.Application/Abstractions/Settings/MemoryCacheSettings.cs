@@ -2,7 +2,7 @@
 
 public sealed class MemoryCacheSettings
 {
-    public int ExchangesTimespanInHours { get; init; }
+    public required int ExchangesTimespanInHours { get; init; }
 
-    public int CategoriesTimespanInHours { get; init; }
+    public required int CategoriesTimespanInHours { get; init; }
 }

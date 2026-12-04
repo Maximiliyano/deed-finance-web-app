@@ -17,12 +17,32 @@ internal sealed class QuartzBankBackfillTrigger(IServiceProvider serviceProvider
             }
 
             var scheduler = await factory.GetScheduler(cancellationToken).ConfigureAwait(false);
+            var jobKey = JobKey.Create(nameof(BankBackfillJob));
 
-            await scheduler.TriggerJob(JobKey.Create(nameof(BankBackfillJob)), cancellationToken).ConfigureAwait(false);
+            if (await IsQueuedOrRunningAsync(scheduler, jobKey, cancellationToken).ConfigureAwait(false))
+            {
+                return;
+            }
+
+            await scheduler.TriggerJob(jobKey, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            Log.Warning(ex, "Could not start the bank history job right away, it will run on its schedule");
+            Log.Warning(ex, "Could not start the bank history job right away, the next bank sync will start it");
         }
+    }
+
+    private static async Task<bool> IsQueuedOrRunningAsync(IScheduler scheduler, JobKey jobKey, CancellationToken cancellationToken)
+    {
+        var triggers = await scheduler.GetTriggersOfJob(jobKey, cancellationToken).ConfigureAwait(false);
+
+        if (triggers.Count > 0)
+        {
+            return true;
+        }
+
+        var running = await scheduler.GetCurrentlyExecutingJobs(cancellationToken).ConfigureAwait(false);
+
+        return running.Any(job => job.JobDetail.Key.Equals(jobKey));
     }
 }

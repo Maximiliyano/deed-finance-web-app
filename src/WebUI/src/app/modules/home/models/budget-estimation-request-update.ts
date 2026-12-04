@@ -4,5 +4,7 @@ export interface UpdateBudgetEstimationRequest {
   budgetCurrency: string;
   capitalId: number | null;
   isCompleted: boolean;
+  isCancelled?: boolean;
   plannedFor?: string;
+  repeatMonthly?: boolean;
 }

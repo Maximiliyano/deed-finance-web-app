@@ -176,7 +176,7 @@ public sealed class MonobankServiceTests
 #pragma warning restore CA2000
         handler.Dispose();
 
-        return new MonobankService(client, Options.Create(new MonobankPersonalSettings()));
+        return new MonobankService(client, Options.Create(new MonobankPersonalSettings { BaseUrl = "https://api.monobank.ua" }));
     }
 
     private static HttpResponseMessage Json(string body)

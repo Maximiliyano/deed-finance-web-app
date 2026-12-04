@@ -15,7 +15,16 @@ import { DIALOG_DATA } from '../../../../shared/components/dialogs/models/dialog
 import { CapitalResponse } from '../../../capital/models/capital-response';
 import { CategoryResponse } from '../../../category/models/category-model';
 import { CategoryType } from '../../../../core/types/category-type';
+import { notFutureDate, utcTodayDateString } from '../../../../core/utils/date';
 import { CategoryService } from '../../../category/services/category.service';
+
+export interface QuickTransactionPrefill {
+  capitalId: number;
+  categoryId: number;
+  amount: number;
+  purpose: string | null;
+  tagNames: string[] | null;
+}
 
 export interface QuickTransactionDialogData {
   type: 'expense' | 'income';
@@ -31,6 +40,8 @@ export interface QuickTransactionDialogData {
     tagNames?: string[] | null;
   };
   defaults?: { capitalId?: number; expenseCategoryId?: number; incomeCategoryId?: number };
+  detailsOnly?: boolean;
+  prefill?: QuickTransactionPrefill;
 }
 
 @Component({
@@ -49,6 +60,7 @@ export class QuickTransactionDialogComponent implements OnInit, AfterViewInit {
   private readonly data = inject<QuickTransactionDialogData>(DIALOG_DATA);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
+  readonly today = utcTodayDateString();
   form!: FormGroup;
   type: 'expense' | 'income' = this.data.type;
   capitals: CapitalResponse[] = this.data.capitals;
@@ -56,11 +68,16 @@ export class QuickTransactionDialogComponent implements OnInit, AfterViewInit {
   showNewCategory = false;
   newCategoryName = '';
   isEdit = false;
+  detailsOnly = false;
+  isDuplicate = false;
   editId: number | null = null;
 
   ngOnInit(): void {
     const e = this.data.editItem;
     this.isEdit = !!e;
+    this.detailsOnly = !!e && !!this.data.detailsOnly;
+    const copy = e ? undefined : this.data.prefill;
+    this.isDuplicate = !!copy;
     this.editId = e?.id ?? null;
 
     const defaults = this.data.defaults;
@@ -74,27 +91,41 @@ export class QuickTransactionDialogComponent implements OnInit, AfterViewInit {
     const defaultCategory =
       rememberedCategory && this.categories.some(c => c.id === rememberedCategory) ? rememberedCategory : null;
 
+    const copyCapital = copy && this.capitals.some(c => c.id === copy.capitalId) ? copy.capitalId : null;
+    const copyCategory = copy && this.categories.some(c => c.id === copy.categoryId) ? copy.categoryId : null;
+
     this.form = this.fb.group({
-      capitalId: [e?.capitalId ?? defaultCapital, Validators.required],
-      categoryId: [e?.categoryId ?? defaultCategory, Validators.required],
-      amount: [e?.amount ?? null, [Validators.required, Validators.min(0.01)]],
+      capitalId: [e?.capitalId ?? copyCapital ?? defaultCapital, Validators.required],
+      categoryId: [e?.categoryId ?? copyCategory ?? defaultCategory, Validators.required],
+      amount: [e?.amount ?? copy?.amount ?? null, [Validators.required, Validators.min(0.01)]],
       paymentDate: [
-        e?.paymentDate ? new Date(e.paymentDate).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10),
-        Validators.required
+        e?.paymentDate ? new Date(e.paymentDate).toISOString().slice(0, 10) : this.today,
+        [Validators.required, notFutureDate]
       ],
-      purpose: [e?.purpose ?? ''],
-      tags: [(e?.tagNames ?? []).join(', ')]
+      purpose: [e?.purpose ?? copy?.purpose ?? ''],
+      tags: [(e?.tagNames ?? copy?.tagNames ?? []).join(', ')]
     });
+
+    if (this.detailsOnly) {
+      this.form.controls['amount'].disable({ emitEvent: false });
+      this.form.controls['paymentDate'].disable({ emitEvent: false });
+    }
   }
 
   ngAfterViewInit(): void {
     if (this.isEdit) return;
 
-    setTimeout(() => this.host.nativeElement.querySelector<HTMLInputElement>('#amount')?.focus());
+    setTimeout(() => {
+      const amount = this.host.nativeElement.querySelector<HTMLInputElement>('#amount');
+
+      amount?.focus();
+
+      if (this.isDuplicate) amount?.select();
+    });
   }
 
   private parseTags(): string[] {
-    const raw = String(this.form.value.tags ?? '');
+    const raw = String(this.form.getRawValue().tags ?? '');
 
     return [
       ...new Set(
@@ -146,7 +177,7 @@ export class QuickTransactionDialogComponent implements OnInit, AfterViewInit {
 
   submit(): void {
     if (this.form.invalid) return;
-    const v = this.form.value;
+    const v = this.form.getRawValue();
     if (this.isEdit) {
       this.dialogRef.close({
         _edit: true,

@@ -49,6 +49,12 @@ internal sealed class BankConnectionConfiguration : IEntityTypeConfiguration<Ban
         builder.Property(c => c.ProviderAccountId)
             .HasMaxLength(64);
 
+        builder.Property(c => c.WebhookKey)
+            .HasMaxLength(64);
+
+        builder.HasIndex(c => c.WebhookKey)
+            .HasFilter("[WebhookKey] IS NOT NULL AND [IsDeleted] = 0");
+
         builder.Property(c => c.IsExcluded)
             .HasDefaultValue(false);
 

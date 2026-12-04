@@ -13,5 +13,7 @@ public sealed record DebtResponse(
     bool IsPaid,
     int? CapitalId,
     string? CapitalName,
-    int OrderIndex
+    int OrderIndex,
+    string Direction,
+    bool IsBankLinked
 );

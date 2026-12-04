@@ -24,7 +24,7 @@ public sealed class BankCategorySuggesterTests
             .GetAllAsync(Arg.Any<ISpecification<Category>>(), Arg.Any<CancellationToken>())
             .Returns(new List<Category> { new(1) { Name = "Groceries", Type = CategoryType.Expenses } });
 
-        _sut = new BankCategorySuggester(_repository, _unitOfWork, _cache, Options.Create(new MemoryCacheSettings()));
+        _sut = new BankCategorySuggester(_repository, _unitOfWork, _cache, Options.Create(new MemoryCacheSettings { ExchangesTimespanInHours = 12, CategoriesTimespanInHours = 1 }));
     }
 
     [Fact]

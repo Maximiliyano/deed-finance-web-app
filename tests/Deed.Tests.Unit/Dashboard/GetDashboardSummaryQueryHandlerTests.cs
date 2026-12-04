@@ -98,6 +98,25 @@ public sealed class GetDashboardSummaryQueryHandlerTests
     }
 
     [Fact]
+    public async Task Handle_LeavesOutBudgetsMarkedAsNotGoingToBeCompleted()
+    {
+        // Arrange
+        _budgetEstimationRepository.GetAllAsync(Arg.Any<BudgetEstimationsByUserSpecification>(), Arg.Any<CancellationToken>())
+            .Returns(
+            [
+                new BudgetEstimation { Description = "Rent", BudgetAmount = 10m, BudgetCurrency = CurrencyType.USD, CapitalId = 1 },
+                new BudgetEstimation { Description = "Trip", BudgetAmount = 5000m, BudgetCurrency = CurrencyType.UAH, CapitalId = 2, IsCancelled = true }
+            ]);
+        var query = new GetDashboardSummaryQuery("UAH", PeriodStart: DateTime.UtcNow.AddDays(-1), PeriodEnd: DateTime.UtcNow.AddDays(1));
+
+        // Act
+        var result = await _handler.Handle(query, CancellationToken.None);
+
+        // Assert
+        result.Value.TotalBudget.Should().Be(400m);
+    }
+
+    [Fact]
     public async Task Handle_ReturnsZeroBudget_WhenPeriodIsMissing()
     {
         // Arrange

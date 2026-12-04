@@ -33,7 +33,7 @@ public sealed class RestoreDeletedItemCommandHandlerTests
             _repositoryMock,
             _unitOfWorkMock,
             _clockMock,
-            Options.Create(new SoftDeleteSettings()),
+            Options.Create(new SoftDeleteSettings { RetentionMonths = 6, MaxItemsPerKind = 300 }),
             _userMock);
     }
 

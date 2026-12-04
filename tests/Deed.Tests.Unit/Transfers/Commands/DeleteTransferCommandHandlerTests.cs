@@ -20,7 +20,7 @@ public sealed class DeleteTransferCommandHandlerTests
     public DeleteTransferCommandHandlerTests()
     {
         _user.Id.Returns("testuser");
-        _handler = new DeleteTransferCommandHandler(_transferRepository, _capitalRepository, _unitOfWork, _user);
+        _handler = new DeleteTransferCommandHandler(_transferRepository, _capitalRepository, _unitOfWork, _user, Substitute.For<IBankNotificationRepository>());
     }
 
     [Fact]

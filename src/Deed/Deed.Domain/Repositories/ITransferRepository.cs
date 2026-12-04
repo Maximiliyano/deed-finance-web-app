@@ -15,4 +15,6 @@ public interface ITransferRepository
     Task<bool> AnyAsync(ISpecification<Transfer> specification, CancellationToken cancellationToken = default);
 
     Task<int> CountAsync(ISpecification<Transfer> specification, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlySet<string>> GetBankExternalIdsAsync(int capitalId, CancellationToken cancellationToken = default);
 }

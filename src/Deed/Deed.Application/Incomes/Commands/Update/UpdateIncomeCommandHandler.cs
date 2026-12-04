@@ -27,12 +27,14 @@ internal sealed class UpdateIncomeCommandHandler(
             return Result.Failure(DomainErrors.General.NotFound(nameof(income)));
         }
 
-        if (income.Capital.IsManaged)
+        var managed = income.Capital.IsManaged;
+
+        if (managed && command.Amount is not null && command.Amount != income.Amount)
         {
             return Result.Failure(DomainErrors.Capital.Managed);
         }
 
-        if (HasNoChanges(command, income))
+        if (HasNoChanges(command, income, managed))
         {
             return Result.Success();
         }
@@ -44,7 +46,7 @@ internal sealed class UpdateIncomeCommandHandler(
         }
 
         income.Purpose = command.Purpose;
-        income.PaymentDate = command.PaymentDate ?? income.PaymentDate;
+        income.PaymentDate = managed ? income.PaymentDate : command.PaymentDate ?? income.PaymentDate;
 
         if (command.CategoryId.HasValue)
         {
@@ -63,10 +65,10 @@ internal sealed class UpdateIncomeCommandHandler(
         return Result.Success();
     }
 
-    private static bool HasNoChanges(UpdateIncomeCommand command, Income income) =>
+    private static bool HasNoChanges(UpdateIncomeCommand command, Income income, bool ignoreDate) =>
         (command.CategoryId is null || command.CategoryId == income.CategoryId) &&
         (command.Amount is null || command.Amount == income.Amount) &&
         command.Purpose == income.Purpose &&
-        (command.PaymentDate is null || command.PaymentDate == income.PaymentDate) &&
+        (ignoreDate || command.PaymentDate is null || command.PaymentDate == income.PaymentDate) &&
         (command.TagNames is null || TagLinkSynchronizer.HasSameTags(income.Tags, TagLinkSynchronizer.Normalize(command.TagNames)));
 }

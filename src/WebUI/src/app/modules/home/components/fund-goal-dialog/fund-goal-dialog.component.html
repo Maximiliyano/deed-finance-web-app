@@ -16,7 +16,7 @@
 
     <div class="form-group">
       <label for="amount" class="form-label">Take ({{ selectedCapital?.currency ?? '...' }})</label>
-      <input id="amount" appNumeric class="input" formControlName="amount" placeholder="0.00" />
+      <input id="amount" appNumeric="calc" class="input" formControlName="amount" placeholder="0.00" />
       @if (selectedCapital) {
         <span class="form-hint"
           >Available: {{ selectedCapital.balance | number: '1.2-2' }} {{ selectedCapital.currency }}</span
@@ -26,7 +26,7 @@
 
     <div class="form-group">
       <label for="goalAmount" class="form-label">Add to goal ({{ goal.currency }})</label>
-      <input id="goalAmount" appNumeric class="input" formControlName="goalAmount" placeholder="0.00" />
+      <input id="goalAmount" appNumeric="calc" class="input" formControlName="goalAmount" placeholder="0.00" />
       <span class="form-hint">
         Still needed: {{ remaining | number: '1.2-2' }} {{ goal.currency }}
         @if (isCrossCurrency) {

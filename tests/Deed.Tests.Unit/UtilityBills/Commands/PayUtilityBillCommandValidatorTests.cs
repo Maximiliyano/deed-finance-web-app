@@ -1,11 +1,61 @@
 using Deed.Application.UtilityBills.Commands.Pay;
+using Deed.Domain.Providers;
 using FluentValidation.TestHelper;
+using NSubstitute;
 
 namespace Deed.Tests.Unit.UtilityBills.Commands;
 
 public sealed class PayUtilityBillCommandValidatorTests
 {
-    private readonly PayUtilityBillCommandValidator _validator = new();
+    private static readonly DateTimeOffset Now = new(2026, 12, 2, 12, 0, 0, TimeSpan.Zero);
+
+    private readonly IDateTimeProvider _provider = Substitute.For<IDateTimeProvider>();
+    private readonly PayUtilityBillCommandValidator _validator;
+
+    public PayUtilityBillCommandValidatorTests()
+    {
+        _provider.UtcNow.Returns(Now);
+        _validator = new PayUtilityBillCommandValidator(_provider);
+    }
+
+    [Fact]
+    public async Task Validate_PaymentDateNow_PassesValidation()
+    {
+        // Arrange
+        var command = new PayUtilityBillCommand(1, 100m, Now);
+
+        // Act
+        var result = await _validator.TestValidateAsync(command);
+
+        // Assert
+        result.ShouldNotHaveValidationErrorFor(c => c.PaymentDate);
+    }
+
+    [Fact]
+    public async Task Validate_PaymentDateInPast_PassesValidation()
+    {
+        // Arrange
+        var command = new PayUtilityBillCommand(1, 100m, Now.AddDays(-40));
+
+        // Act
+        var result = await _validator.TestValidateAsync(command);
+
+        // Assert
+        result.ShouldNotHaveValidationErrorFor(c => c.PaymentDate);
+    }
+
+    [Fact]
+    public async Task Validate_PaymentDateInFuture_FailsValidation()
+    {
+        // Arrange
+        var command = new PayUtilityBillCommand(1, 100m, Now.AddMinutes(1));
+
+        // Act
+        var result = await _validator.TestValidateAsync(command);
+
+        // Assert
+        result.ShouldHaveValidationErrorFor(c => c.PaymentDate);
+    }
 
     [Fact]
     public async Task Validate_ValidCommand_PassesValidation()

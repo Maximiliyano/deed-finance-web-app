@@ -14,7 +14,7 @@ public sealed class ImportBankHistoryCommandHandlerTests
     private static readonly DateTimeOffset Now = new(2026, 11, 26, 12, 0, 0, TimeSpan.Zero);
 
     private readonly IUser _user = Substitute.For<IUser>();
-    private readonly IBankTransactionSyncService _sync = Substitute.For<IBankTransactionSyncService>();
+    private readonly IBankBackfillService _sync = Substitute.For<IBankBackfillService>();
     private readonly IDateTimeProvider _clock = Substitute.For<IDateTimeProvider>();
     private readonly IBankBackfillTrigger _trigger = Substitute.For<IBankBackfillTrigger>();
     private readonly ImportBankHistoryCommandHandler _sut;

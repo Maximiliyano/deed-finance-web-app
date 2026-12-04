@@ -11,5 +11,6 @@ public sealed record CreateDebtCommand(
     DateTimeOffset BorrowedAt,
     DateTimeOffset? DeadlineAt,
     string? Note,
-    int? CapitalId)
+    int? CapitalId,
+    string? Direction = null)
     : ICommand<int>;

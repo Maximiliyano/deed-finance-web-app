@@ -1,3 +1,5 @@
+export type DebtDirection = 'Borrowed' | 'Lent';
+
 export interface Debt {
   id: number;
   item: string;
@@ -12,4 +14,6 @@ export interface Debt {
   capitalId: number | null;
   capitalName: string | null;
   orderIndex: number;
+  direction: DebtDirection;
+  isBankLinked: boolean;
 }

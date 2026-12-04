@@ -22,7 +22,13 @@ public sealed class BudgetEstimation : Entity, IAuditableEntity, ISoftDeletableE
 
     public bool IsCompleted { get; set; }
 
+    public bool IsCancelled { get; set; }
+
     public DateTimeOffset PlannedFor { get; set; }
+
+    public bool RepeatMonthly { get; set; }
+
+    public int? GoalId { get; set; }
 
     public DateTimeOffset CreatedAt { get; init; }
 

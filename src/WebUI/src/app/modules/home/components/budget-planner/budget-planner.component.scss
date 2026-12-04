@@ -80,6 +80,20 @@
       text-decoration: line-through;
     }
   }
+
+  &.bp-cancelled {
+    border-style: dashed;
+
+    .bp-item-name,
+    .bp-item-amount {
+      color: var(--text-muted);
+      text-decoration: line-through;
+    }
+  }
+}
+
+.bp-cancel-toggle.is-active {
+  color: var(--danger);
 }
 
 .bp-item-color {

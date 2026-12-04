@@ -5,5 +5,4 @@ export interface UserDevice {
   firstSeenAt: string;
   lastSeenAt: string;
   isCurrent: boolean;
-  isNew: boolean;
 }

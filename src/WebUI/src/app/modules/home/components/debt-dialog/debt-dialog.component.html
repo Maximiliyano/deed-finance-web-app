@@ -19,7 +19,7 @@
     <div class="form-row amount-row">
       <div class="form-group">
         <label for="amount" class="form-label">Amount</label>
-        <input id="amount" appNumeric class="input" formControlName="amount" placeholder="0.00" />
+        <input id="amount" appNumeric="calc" class="input" formControlName="amount" placeholder="0.00" />
       </div>
       <div class="form-group">
         <label for="currency" class="form-label">Currency</label>
@@ -125,6 +125,10 @@
       </datalist>
     </div>
 
+    @if (isBankLinked) {
+      <p class="form-hint">Created from a bank transaction, so the amount and currency are fixed.</p>
+    }
+
     @if (samePerson()) {
       <p class="field-error">Lender and borrower must be different people.</p>
     }
@@ -156,7 +160,7 @@
     @if (!wasPaid) {
       <div class="form-group">
         <label for="capitalId" class="form-label"
-          >{{ isEdit ? 'Linked capital' : 'Deposit into capital' }} (optional)</label
+          >{{ isEdit ? 'Linked capital' : isLent ? 'Take from capital' : 'Deposit into capital' }} (optional)</label
         >
         <select id="capitalId" class="input" formControlName="capitalId" [attr.disabled]="isEdit ? true : null">
           <option [ngValue]="null">Don't add to any capital</option>
@@ -165,7 +169,11 @@
           }
         </select>
         @if (!isEdit) {
-          <span class="form-hint">The borrowed amount will be added to this capital's balance</span>
+          <span class="form-hint">{{
+            isLent
+              ? "The lent amount will be taken from this capital's balance"
+              : "The borrowed amount will be added to this capital's balance"
+          }}</span>
         }
       </div>
     }
@@ -189,11 +197,14 @@
       @if (showPayConfirm) {
         <div class="pay-confirm">
           <label for="payFromCapitalId" class="pay-confirm-text">
-            Select a capital to deduct
-            <strong>{{ form.get('amount')?.value | number: '1.2-2' }} {{ form.get('currency')?.value }}</strong> from:
+            {{ isLent ? 'Select a capital to receive' : 'Select a capital to deduct' }}
+            <strong>{{ form.get('amount')?.value | number: '1.2-2' }} {{ form.get('currency')?.value }}</strong>
+            {{ isLent ? 'back:' : 'from:' }}
           </label>
           <select id="payFromCapitalId" class="input" formControlName="payFromCapitalId">
-            <option [ngValue]="null">Don't deduct from any capital</option>
+            <option [ngValue]="null">
+              {{ isLent ? "Don't add to any capital" : "Don't deduct from any capital" }}
+            </option>
             @for (cap of capitals; track cap.id) {
               <option [ngValue]="cap.id">
                 {{ cap.name }} ({{ cap.balance | number: '1.2-2' }} {{ cap.currency }})

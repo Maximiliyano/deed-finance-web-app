@@ -1,10 +1,13 @@
 import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, Observable, catchError, tap, throwError } from 'rxjs';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
+import { SKIP_ERROR_TOAST } from '../../../core/interceptors/error.interceptor';
 import { AddCapitalRequest } from '../models/add-capital-request';
 import { UpdateCapitalRequest } from '../models/update-capital-request';
 import { CapitalReferences } from '../models/capital-references';
 import { CapitalResponse } from '../models/capital-response';
+import { CapitalPeriodTotals } from '../models/capital-period-totals';
+import { QueryTimeRange, withTimeRange } from '../../home/models/query-time-range';
 import { UpdateCapitalOrderRequest } from '../models/update-capital-order-request';
 import { QueryParams } from '../../../core/models/query-params';
 
@@ -30,7 +33,14 @@ export class CapitalService {
       }));
   }
 
-  refresh(params: QueryParams = { searchTerm: null, sortBy: null, sortDirection: null, filterBy: null }): void {
+  periodTotals(range: QueryTimeRange): Observable<CapitalPeriodTotals[]> {
+    return this.httpClient.get<CapitalPeriodTotals[]>(`${this.baseApiUrl}/period-totals`, {
+      params: withTimeRange(new HttpParams(), range),
+      context: new HttpContext().set(SKIP_ERROR_TOAST, true)
+    });
+  }
+
+  refresh(params: QueryParams ={ searchTerm: null, sortBy: null, sortDirection: null, filterBy: null }): void {
     this.load(params).subscribe();
   }
 

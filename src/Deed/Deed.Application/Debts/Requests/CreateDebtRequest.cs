@@ -9,4 +9,5 @@ public sealed record CreateDebtRequest(
     DateTimeOffset BorrowedAt,
     DateTimeOffset? DeadlineAt,
     string? Note,
-    int? CapitalId);
+    int? CapitalId,
+    string? Direction = null);

@@ -14,6 +14,7 @@ namespace Deed.Tests.Unit.Debts.Commands;
 public sealed class DeleteDebtCommandHandlerTests
 {
     private readonly IDebtRepository _repositoryMock = Substitute.For<IDebtRepository>();
+    private readonly IBankNotificationRepository _notificationsMock = Substitute.For<IBankNotificationRepository>();
     private readonly IUnitOfWork _unitOfWorkMock = Substitute.For<IUnitOfWork>();
     private readonly IUser _userMock = Substitute.For<IUser>();
 
@@ -22,7 +23,7 @@ public sealed class DeleteDebtCommandHandlerTests
     public DeleteDebtCommandHandlerTests()
     {
         _userMock.Id.Returns("testuser");
-        _handler = new DeleteDebtCommandHandler(_repositoryMock, _unitOfWorkMock, _userMock);
+        _handler = new DeleteDebtCommandHandler(_repositoryMock, _notificationsMock, _unitOfWorkMock, _userMock);
     }
 
     [Fact]
@@ -52,6 +53,51 @@ public sealed class DeleteDebtCommandHandlerTests
         _repositoryMock.Received(1).Delete(debt);
         await _repositoryMock.Received(1).GetAsync(Arg.Any<DebtByIdSpecification>());
         await _unitOfWorkMock.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_WhenDebtCameFromABankTransaction_ReopensTheTransactionAndUnlinksTheDebt()
+    {
+        // Arrange
+        var debt = new Debt(1)
+        {
+            Item = "John",
+            Amount = 500m,
+            Currency = CurrencyType.UAH,
+            Source = "Me",
+            Recipient = "John",
+            BorrowedAt = DateTimeOffset.UtcNow,
+            Direction = DebtDirection.Lent,
+            BankExternalId = "tx-1"
+        };
+        var notification = new BankNotification { ExternalId = "tx-1", ImportStatus = BankImportStatus.Imported, CreatedBy = "testuser" };
+
+        _repositoryMock.GetAsync(Arg.Any<DebtByIdSpecification>()).Returns(debt);
+        _notificationsMock.GetAsync(Arg.Any<ISpecification<BankNotification>>(), Arg.Any<CancellationToken>()).Returns(notification);
+
+        // Act
+        var result = await _handler.Handle(new DeleteDebtCommand(1), CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        notification.ImportStatus.Should().Be(BankImportStatus.Pending);
+        debt.BankExternalId.Should().BeNull();
+        _repositoryMock.Received(1).Delete(debt);
+        await _unitOfWorkMock.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_WhenDebtIsNotFromTheBank_DoesNotTouchNotifications()
+    {
+        // Arrange
+        var debt = new Debt(1) { Item = "Laptop", Amount = 1m, Currency = CurrencyType.USD, Source = "John", Recipient = "Me", BorrowedAt = DateTimeOffset.UtcNow };
+        _repositoryMock.GetAsync(Arg.Any<DebtByIdSpecification>()).Returns(debt);
+
+        // Act
+        await _handler.Handle(new DeleteDebtCommand(1), CancellationToken.None);
+
+        // Assert
+        await _notificationsMock.DidNotReceive().GetAsync(Arg.Any<ISpecification<BankNotification>>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

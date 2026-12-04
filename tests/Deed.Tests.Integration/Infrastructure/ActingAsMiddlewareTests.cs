@@ -154,7 +154,8 @@ public sealed class ActingAsMiddlewareTests
                         Audience = "audience",
                         Domain = "domain",
                         ClientId = "client",
-                        ClientSecret = "secret"
+                        ClientSecret = "secret",
+                        RolesClaim = AuthClaimTypes.Role
                     }));
                 })
                 .Configure(app =>

@@ -1,18 +1,6 @@
 <div class="card">
   <div class="card-header">
-    <h2>
-      Session activity
-      @if (newCount() > 0) {
-        <span class="badge badge-warning">{{ newCount() }} new</span>
-      }
-    </h2>
-    @if (newCount() > 0) {
-      <div class="card-header-actions">
-        <button type="button" class="btn btn-secondary btn-sm" [disabled]="busy()" (click)="acknowledge()">
-          <i class="fas fa-check"></i> These are all me
-        </button>
-      </div>
-    }
+    <h2>Session activity</h2>
   </div>
 
   @if (loading()) {
@@ -25,20 +13,14 @@
     </div>
   } @else {
     <div class="session-body">
-      @if (newCount() > 0) {
-        <p class="session-hint">
-          A browser you have not used before signed in to your account. If it was not you, remove it and change your
-          password.
-        </p>
-      } @else {
-        <p class="session-hint">
-          Browsers that signed in to your account. Your IP address is stored without its last part.
-        </p>
-      }
+      <p class="session-hint">
+        Browsers that signed in to your account. Your IP address is stored without its last part. If you do not
+        recognise one, remove it and change your password.
+      </p>
 
       @for (device of devices(); track device.id) {
-        <div class="session-row" [class.is-new]="device.isNew">
-          <span class="session-icon" [class.is-new]="device.isNew">
+        <div class="session-row">
+          <span class="session-icon">
             <i class="fas" [ngClass]="icon(device)"></i>
           </span>
           <div class="session-summary">
@@ -46,9 +28,6 @@
               <span class="session-label">{{ device.label }}</span>
               @if (device.isCurrent) {
                 <span class="badge badge-info">This device</span>
-              }
-              @if (device.isNew) {
-                <span class="badge badge-warning">New</span>
               }
             </span>
             <span class="session-meta">

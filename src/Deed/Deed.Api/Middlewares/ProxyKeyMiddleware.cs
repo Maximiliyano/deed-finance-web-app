@@ -9,13 +9,15 @@ internal sealed class ProxyKeyMiddleware(RequestDelegate next, IOptions<ProxySet
 {
     private const string LivenessPath = "/health/live";
 
+    private const string BankWebhookPrefix = "/api/bank-webhooks";
+
     private readonly byte[]? _key = string.IsNullOrEmpty(options.Value.Key)
         ? null
         : Encoding.UTF8.GetBytes(options.Value.Key);
 
     public Task Invoke(HttpContext context)
     {
-        if (_key is null || IsLivenessProbe(context) || HasValidKey(context))
+        if (_key is null || IsLivenessProbe(context) || IsBankWebhook(context) || HasValidKey(context))
         {
             return next(context);
         }
@@ -27,6 +29,9 @@ internal sealed class ProxyKeyMiddleware(RequestDelegate next, IOptions<ProxySet
 
     private static bool IsLivenessProbe(HttpContext context)
         => context.Request.Path.Equals(LivenessPath, StringComparison.OrdinalIgnoreCase);
+
+    internal static bool IsBankWebhook(HttpContext context)
+        => context.Request.Path.StartsWithSegments(BankWebhookPrefix, StringComparison.OrdinalIgnoreCase);
 
     private bool HasValidKey(HttpContext context)
     {

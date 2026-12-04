@@ -351,7 +351,18 @@ public sealed class PrivatAutoclientServiceTests
 #pragma warning restore CA2000
         handler.Dispose();
 
-        return new PrivatAutoclientService(client, Options.Create(new PrivatAutoclientSettings { PageDelayMs = 0 }));
+        return new PrivatAutoclientService(client, Options.Create(new PrivatAutoclientSettings
+        {
+            BaseUrl = "https://acp.privatbank.ua/api",
+            TransactionsPath = "statements/transactions",
+            BalancesPath = "statements/balance/interim",
+            PageLimit = 100,
+            MaxPages = 50,
+            PageDelayMs = 0,
+            ChunksPerRun = 6,
+            ChunkDelayMs = 1000,
+            SyncIntervalMinutes = 30
+        }));
     }
 
     private static HttpResponseMessage Json(string body)

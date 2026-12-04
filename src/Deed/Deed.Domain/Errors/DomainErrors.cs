@@ -63,6 +63,18 @@ public static class DomainErrors
         public static Error RateLimited
             => Error.BadRequest("Bank.RateLimited", "The bank allows one request per minute. Try again shortly.");
 
+        public static Error NotConvertible
+            => Error.Conflict("Bank.NotConvertible", "This transaction is already a transfer, or its record was deleted.");
+
+        public static Error OtherAmountRequired
+            => Error.BadRequest("Bank.OtherAmountRequired", "Enter the amount on the other account.");
+
+        public static Error RuleNeedsCounterparty
+            => Error.BadRequest("Bank.RuleNeedsCounterparty", "This transaction has no name to build a rule from.");
+
+        public static Error WebhookUnknown
+            => Error.NotFound("Bank.WebhookUnknown", "No bank connection uses this webhook address.");
+
         public static Error CapitalNotLinked
             => Error.BadRequest("Bank.CapitalNotLinked", "Link a capital to this bank account first.");
 
@@ -101,9 +113,6 @@ public static class DomainErrors
 
         public static Error CapitalCurrencyUnknown
             => Error.BadRequest("Bank.CapitalCurrencyUnknown", "The currency of this bank account is not supported, so a capital cannot be created automatically.");
-
-        public static Error AwaitingCounterpart
-            => Error.Conflict("Bank.AwaitingCounterpart", "This transaction may be a transfer between your accounts. It will be added once the other side arrives or a few minutes pass.");
     }
 
     public static class Exchange
@@ -124,6 +133,30 @@ public static class DomainErrors
             => Error.BadRequest("UtilityBill.MeterReadingNotIncreasing", "The current meter reading must be greater than the previous one.");
     }
 
+    public static class Debt
+    {
+        public static Error BankLinked
+            => Error.Conflict("Debt.BankLinked", "The amount of a debt created from a bank transaction can't be changed.");
+    }
+
+    public static class Statement
+    {
+        public static Error Unreadable
+            => Error.BadRequest("Statement.Unreadable", "This file is not a readable PDF statement.");
+
+        public static Error TooLarge
+            => Error.BadRequest("Statement.TooLarge", "The statement file is too large.");
+
+        public static Error NoTransactions
+            => Error.BadRequest("Statement.NoTransactions", "No transaction table was found in this statement.");
+
+        public static Error TooManyRows
+            => Error.BadRequest("Statement.TooManyRows", "The statement has too many transactions to import at once.");
+
+        public static Error ClosingBalanceMissing
+            => Error.BadRequest("Statement.ClosingBalanceMissing", "The closing balance could not be read from this statement.");
+    }
+
     public static class Category
     {
         public static Error MonthlyLimitGreaterEqualZero
@@ -131,6 +164,12 @@ public static class DomainErrors
 
         public static Error ReferenceExists
             => Error.Conflict("Category.ReferenceExists", "Category cannot be deleted because it has related references.");
+    }
+
+    public static class BudgetEstimation
+    {
+        public static Error CompletedAndCancelled
+            => Error.BadRequest("BudgetEstimation.CompletedAndCancelled", "An estimation cannot be completed and marked as not going to be completed at the same time.");
     }
 
     public static class UserDevice

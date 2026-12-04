@@ -2,11 +2,13 @@ namespace Deed.Application.Abstractions.Settings;
 
 public sealed class RateLimitSettings
 {
-    public int ApiPermitsPerMinute { get; init; } = 300;
+    public required int ApiPermitsPerMinute { get; init; }
 
-    public int BankPermitsPerMinute { get; init; } = 10;
+    public required int BankPermitsPerMinute { get; init; }
 
-    public int AuthPermitsPerMinute { get; init; } = 10;
+    public required int AuthPermitsPerMinute { get; init; }
 
-    public int SearchPermitsPerMinute { get; init; } = 30;
+    public required int SearchPermitsPerMinute { get; init; }
+
+    public required int WebhookPermitsPerMinute { get; init; }
 }

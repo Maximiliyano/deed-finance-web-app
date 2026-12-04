@@ -1,3 +1,4 @@
+using Deed.Application.Abstractions.Services;
 using Deed.Application.BankConnections.Responses;
 using Deed.Application.Auth;
 using Deed.Application.BankConnections.Commands.ConnectBankAccount;
@@ -34,7 +35,11 @@ public sealed class ConnectBankAccountCommandHandlerTests
         _userMock.Id.Returns("owner");
         _clockMock.UtcNow.Returns(Now);
 
-        _handler = new ConnectBankAccountCommandHandler(_userMock, _accountsMock, _connectionsMock, _clockMock, _unitOfWorkMock, _triggerMock, _generatorMock);
+        _handler = new ConnectBankAccountCommandHandler(
+            _userMock, _accountsMock, _connectionsMock, _clockMock, _unitOfWorkMock,
+            new BankConnectionConnector(
+                _userMock, _connectionsMock, Substitute.For<ITokenProtector>(), _clockMock, _unitOfWorkMock, Substitute.For<IBankNotificationIngestor>(),
+                _generatorMock, _triggerMock, Substitute.For<IMonobankWebhookRegistrar>()));
     }
 
     [Fact]
@@ -69,7 +74,7 @@ public sealed class ConnectBankAccountCommandHandlerTests
         ReturnSource(new BankConnection(1) { EncryptedToken = "enc", AccountIban = "UA1", Label = "Business", Status = BankConnectionStatus.Active });
         _generatorMock
             .GenerateAsync(Arg.Any<BankConnection>(), Arg.Any<decimal?>(), Arg.Any<CancellationToken>())
-            .Returns(Result.Success(new BankCapitalGenerationResponse(9, 0, 0)));
+            .Returns(Result.Success(new BankCapitalGenerationResponse(9, 0)));
 
         // Act
         var result = await _handler.Handle(new ConnectBankAccountCommand(5, null, true), CancellationToken.None);

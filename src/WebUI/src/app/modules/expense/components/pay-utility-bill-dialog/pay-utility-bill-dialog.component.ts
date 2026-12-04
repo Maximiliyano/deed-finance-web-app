@@ -14,6 +14,7 @@ import { DialogRef } from '../../../../shared/components/dialogs/models/dialog-r
 import { NumericInputDirective } from '../../../../shared/directives/numeric-input.directive';
 import { DIALOG_DATA } from '../../../../shared/components/dialogs/models/dialog-consts';
 import { Exchange } from '../../../../core/models/exchange-model';
+import { notFutureDate, utcTodayDateString } from '../../../../core/utils/date';
 import { convertCurrency } from '../../../../shared/utils/currency-conversion.util';
 import { PayUtilityBillRequest, UtilityBillResponse } from '../../models/utility-bill';
 
@@ -36,6 +37,7 @@ export class PayUtilityBillDialogComponent implements OnInit {
   private readonly data = inject<PayUtilityBillDialogData>(DIALOG_DATA);
   private readonly destroyRef = inject(DestroyRef);
 
+  readonly today = utcTodayDateString();
   form!: FormGroup;
   bill!: UtilityBillResponse;
   capitalCurrency: string | null = null;
@@ -48,10 +50,9 @@ export class PayUtilityBillDialogComponent implements OnInit {
       this.bill.capitalCurrency && this.bill.capitalCurrency !== this.bill.currency ? this.bill.capitalCurrency : null;
     this.metered = this.bill.unitPrice != null;
     this.storedPreviousReading = this.bill.previousReading ?? 0;
-    const today = new Date().toISOString().slice(0, 10);
     this.form = this.fb.group({
       amount: [this.metered ? 0 : this.bill.estimatedAmount, [Validators.required, Validators.min(0.01)]],
-      paymentDate: [today, Validators.required],
+      paymentDate: [this.today, [Validators.required, notFutureDate]],
       meterReading: [null, this.metered ? [Validators.required, this.positive, this.abovePrevious] : []],
       previousMeterReading: [null, this.needsPreviousReading ? [Validators.required, this.positive] : []]
     });

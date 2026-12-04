@@ -41,8 +41,6 @@ public sealed class BankConnectionCapitalGeneratorTests
         _capitals.When(c => c.Create(Arg.Any<Capital>())).Do(call => call.Arg<Capital>().Id = 42);
         _historyImporter.ImportAsync(Arg.Any<BankConnection>(), Arg.Any<DateTimeOffset?>(), Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(BankHistoryImportResult.Empty);
 
-        _historyImporter.RematchAsync(Arg.Any<BankConnection>(), Arg.Any<CancellationToken>()).Returns(BankHistoryImportResult.Empty);
-
         _sut = new BankConnectionCapitalGenerator(_user, _capitals, _connections, _accounts, _refresh, _monobank, _protector, _clock, _unitOfWork, _historyImporter);
     }
 
@@ -119,10 +117,10 @@ public sealed class BankConnectionCapitalGeneratorTests
     }
 
     [Fact]
-    public async Task GenerateAsync_MailConnection_StartsWithZeroBalance()
+    public async Task GenerateAsync_NoKnownBalance_StartsWithZeroBalance()
     {
         // Arrange
-        var connection = new BankConnection(7) { EncryptedToken = string.Empty, AccountIban = Iban, Provider = BankProvider.PrivatMail, Label = "Privat24 6001", Currency = "UAH" };
+        var connection = new BankConnection(7) { EncryptedToken = string.Empty, AccountIban = Iban, Provider = BankProvider.None, Label = "Card 6001", Currency = "UAH" };
 
         // Act
         var result = await _sut.GenerateAsync(connection, null, CancellationToken.None);
@@ -140,7 +138,7 @@ public sealed class BankConnectionCapitalGeneratorTests
     public async Task GenerateAsync_UnknownCurrency_Fails(string? currency)
     {
         // Arrange
-        var connection = new BankConnection(7) { EncryptedToken = string.Empty, AccountIban = Iban, Provider = BankProvider.PrivatMail, Label = "Mail", Currency = currency };
+        var connection = new BankConnection(7) { EncryptedToken = string.Empty, AccountIban = Iban, Provider = BankProvider.None, Label = "Card", Currency = currency };
 
         // Act
         var result = await _sut.GenerateAsync(connection, null, CancellationToken.None);
@@ -175,7 +173,7 @@ public sealed class BankConnectionCapitalGeneratorTests
         {
             EncryptedToken = string.Empty,
             AccountIban = Iban,
-            Provider = BankProvider.PrivatMail,
+            Provider = BankProvider.None,
             Label = new string('a', 64),
             Currency = "UAH"
         };
@@ -195,14 +193,14 @@ public sealed class BankConnectionCapitalGeneratorTests
         ReturnAccounts(new BankAccount(1) { Iban = Iban, Currency = "UAH", Balance = 10m, LastRefreshedAt = Now.AddMinutes(-10) });
         _historyImporter
             .ImportAsync(connection, null, true, Arg.Any<CancellationToken>())
-            .Returns(new BankHistoryImportResult(12, 2, 1));
+            .Returns(new BankHistoryImportResult(12, 1));
 
         // Act
         var result = await _sut.GenerateAsync(connection, null, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
-        result.Value.Should().Be(new BankCapitalGenerationResponse(42, 12, 2));
+        result.Value.Should().Be(new BankCapitalGenerationResponse(42, 12));
         await _historyImporter.Received(1).ImportAsync(
             Arg.Is<BankConnection>(c => c.CapitalId == 42 && c.AutoImport),
             null,
@@ -225,7 +223,7 @@ public sealed class BankConnectionCapitalGeneratorTests
 
         // Assert
         result.IsSuccess.Should().BeTrue();
-        result.Value.Should().Be(new BankCapitalGenerationResponse(42, 0, 0));
+        result.Value.Should().Be(new BankCapitalGenerationResponse(42, 0));
         connection.CapitalId.Should().Be(42);
     }
 

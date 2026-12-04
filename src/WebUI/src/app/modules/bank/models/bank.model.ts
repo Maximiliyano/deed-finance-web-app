@@ -1,4 +1,4 @@
-export type BankProvider = 'PrivatAutoclient' | 'Monobank' | 'PrivatMail';
+export type BankProvider = 'PrivatAutoclient' | 'Monobank';
 
 export type BankImportStatus = 'None' | 'Pending' | 'Imported' | 'Dismissed';
 
@@ -18,8 +18,8 @@ export interface BankConnection {
   backfillFrom: string | null;
   backfillCursor: string | null;
   isExcluded: boolean;
-  mailKey: string | null;
   backfillStartedAt: string | null;
+  webhookActive: boolean;
 }
 
 export interface BankHistoryImportRequest {
@@ -34,7 +34,6 @@ export interface BankHistoryImportResponse {
 export interface BankCapitalGeneration {
   capitalId: number;
   imported: number;
-  transfers: number;
 }
 
 export interface ConnectPrivatRequest {
@@ -43,23 +42,6 @@ export interface ConnectPrivatRequest {
   label: string;
   currency?: string;
   generateCapital?: boolean;
-}
-
-export interface ConnectPrivatMailRequest {
-  iban: string;
-  label: string;
-  currency?: string;
-  generateCapital?: boolean;
-}
-
-export interface PrivatMailConnection {
-  id: number;
-  mailKey: string;
-}
-
-export interface StatementMailInfo {
-  enabled: boolean;
-  addressTemplate: string | null;
 }
 
 export interface ConnectMonobankRequest {
@@ -126,6 +108,33 @@ export interface BankNotification {
   balanceAfter?: number | null;
   suggestedCategoryId?: number | null;
   suggestedCategoryName?: string | null;
+}
+
+export interface ImportAsTransferRequest {
+  capitalId: number;
+  amount: number | null;
+  rememberRule: boolean;
+  convertPast: boolean;
+}
+
+export interface ImportAsCategoryRequest {
+  categoryId: number;
+  rememberRule: boolean;
+  convertPast: boolean;
+}
+
+export interface ImportAsDebtRequest {
+  rememberRule: boolean;
+  convertPast: boolean;
+}
+
+export interface BankRule {
+  id: number;
+  counterparty: string;
+  direction: 'Incoming' | 'Outgoing';
+  action: 'OwnAccount' | 'Category' | 'Debt';
+  capitalId: number | null;
+  categoryId: number | null;
 }
 
 export interface BankNotifications {

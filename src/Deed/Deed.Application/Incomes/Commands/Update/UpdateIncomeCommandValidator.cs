@@ -3,6 +3,7 @@ using Deed.Application.Abstractions;
 using Deed.Domain.Constants;
 using Deed.Domain.Enums;
 using Deed.Domain.Errors;
+using Deed.Domain.Providers;
 using Deed.Domain.Repositories;
 using FluentValidation;
 
@@ -10,7 +11,7 @@ namespace Deed.Application.Incomes.Commands.Update;
 
 internal sealed class UpdateIncomeCommandValidator : AbstractValidator<UpdateIncomeCommand>
 {
-    public UpdateIncomeCommandValidator(ICategoryRepository categoryRepository)
+    public UpdateIncomeCommandValidator(ICategoryRepository categoryRepository, IDateTimeProvider provider)
     {
         RuleFor(e => e.Amount)
             .GreaterThanOrEqualTo(ValidationConstants.ZeroValue)
@@ -28,5 +29,10 @@ internal sealed class UpdateIncomeCommandValidator : AbstractValidator<UpdateInc
         RuleFor(e => e.CategoryId)
             .MustBeCategoryOfType(categoryRepository, CategoryType.Incomes)
             .When(e => e.CategoryId.HasValue);
+
+        RuleFor(e => e.PaymentDate)
+            .LessThanOrEqualTo(_ => provider.UtcNow)
+            .WithError(ValidationErrors.General.PaymentDateInFuture)
+            .When(e => e.PaymentDate.HasValue);
     }
 }

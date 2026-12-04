@@ -15,17 +15,6 @@
           <button type="button" class="btn btn-secondary btn-sm" (click)="sendToPerson()">
             <i class="fas fa-user-group"></i> To person
           </button>
-          @if (canFindTransfers()) {
-            <button
-              type="button"
-              class="btn btn-secondary btn-sm"
-              title="Match expenses and incomes between your bank cards into transfers"
-              [disabled]="matching()"
-              (click)="findTransfers()"
-            >
-              <i class="fas fa-wand-magic-sparkles"></i> {{ matching() ? 'Matching...' : 'Find transfers' }}
-            </button>
-          }
         }
       }
       @if (canReorder()) {
@@ -45,6 +34,7 @@
     </div>
   </div>
   @if (store.capitals().length > 0) {
+    <app-period-bar [state]="period" />
     <div class="toolbar cap-toolbar">
       <input
         class="toolbar-search"
@@ -63,21 +53,6 @@
           <option value="excluded">Excluded from total</option>
         </select>
       </div>
-      @if (!isAnonymous()) {
-        <div class="toolbar-ctrl">
-          <i class="fas fa-coins toolbar-ctrl-icon"></i>
-          <select
-            class="toolbar-select"
-            aria-label="Currency of totals"
-            [value]="userCurrency()"
-            (change)="changeCurrency($event)"
-          >
-            @for (option of currencyOptions; track option) {
-              <option [value]="option">{{ option }}</option>
-            }
-          </select>
-        </div>
-      }
     </div>
     <app-sort-toolbar [options]="sortOptions" [value]="sortBy()" (changed)="sortCapitals($event)" />
   }
@@ -157,22 +132,31 @@
             }
 
             @if (!cap.onlyForSavings) {
+              @let totals = periodTotals().get(cap.id);
               <dl class="cap-stats">
                 <div class="cap-stat">
                   <dt>Income</dt>
-                  <dd class="text-success">{{ cap.totalIncome | currencySymbol: cap.currency }}</dd>
+                  <dd class="text-success" [title]="'All time: ' + (cap.totalIncome | currencySymbol: cap.currency)">
+                    {{ totals ? (totals.income | currencySymbol: cap.currency) : '—' }}
+                  </dd>
                 </div>
                 <div class="cap-stat">
                   <dt>Spent</dt>
-                  <dd class="text-danger">{{ cap.totalExpense | currencySymbol: cap.currency }}</dd>
+                  <dd class="text-danger" [title]="'All time: ' + (cap.totalExpense | currencySymbol: cap.currency)">
+                    {{ totals ? (totals.expense | currencySymbol: cap.currency) : '—' }}
+                  </dd>
                 </div>
                 <div class="cap-stat cap-stat--minor">
                   <dt>Sent</dt>
-                  <dd>{{ cap.totalTransferOut | currencySymbol: cap.currency }}</dd>
+                  <dd [title]="'All time: ' + (cap.totalTransferOut | currencySymbol: cap.currency)">
+                    {{ totals ? (totals.transferOut | currencySymbol: cap.currency) : '—' }}
+                  </dd>
                 </div>
                 <div class="cap-stat cap-stat--minor">
                   <dt>Received</dt>
-                  <dd>{{ cap.totalTransferIn | currencySymbol: cap.currency }}</dd>
+                  <dd [title]="'All time: ' + (cap.totalTransferIn | currencySymbol: cap.currency)">
+                    {{ totals ? (totals.transferIn | currencySymbol: cap.currency) : '—' }}
+                  </dd>
                 </div>
               </dl>
             }

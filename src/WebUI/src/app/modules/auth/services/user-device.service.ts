@@ -19,10 +19,6 @@ export class UserDeviceService {
     return this.http.get<UserDevice[]>(this.baseUrl).pipe(tap(devices => this.state$.next(devices)));
   }
 
-  acknowledge(): Observable<UserDevice[]> {
-    return this.http.post<void>(`${this.baseUrl}/acknowledge`, null).pipe(switchMap(() => this.load()));
-  }
-
   remove(id: number): Observable<UserDevice[]> {
     return this.http.delete<void>(`${this.baseUrl}/${id}`).pipe(switchMap(() => this.load()));
   }

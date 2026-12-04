@@ -11,8 +11,21 @@ import {
   untracked
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { CategoryType } from '../../../../core/types/category-type';
 import { ActivatedRoute } from '@angular/router';
-import { EMPTY, Subject, catchError, debounceTime, filter, finalize, interval, switchMap, tap, timer } from 'rxjs';
+import {
+  EMPTY,
+  Subject,
+  catchError,
+  forkJoin,
+  debounceTime,
+  filter,
+  finalize,
+  interval,
+  switchMap,
+  tap,
+  timer
+} from 'rxjs';
 import { DialogService } from '../../../../shared/components/dialogs/services/dialog.service';
 import { PanelStateComponent } from '../../../../shared/components/panel-state/panel-state.component';
 import { SharedModule } from '../../../../shared/shared.module';
@@ -27,6 +40,8 @@ import {
   BankTransactionsPage,
   BankTransactionType
 } from '../../models/bank.model';
+import { CapitalService } from '../../../capital/services/capital.service';
+import { CategoryService } from '../../../category/services/category.service';
 import { BankConnectionService } from '../../services/bank-connection.service';
 import { BankTransactionService } from '../../services/bank-transaction.service';
 import { backfillPercent, isBackfilling } from '../../utils/backfill-progress';
@@ -41,6 +56,9 @@ import {
 import { BankSummaryComponent } from '../bank-summary/bank-summary.component';
 import { CollapsibleComponent } from '../collapsible/collapsible.component';
 import { ImportHistoryDialogComponent } from '../import-history-dialog/import-history-dialog.component';
+import { BankRowDialogComponent } from '../bank-row-dialog/bank-row-dialog.component';
+
+const NO_FILTER = { searchTerm: null, sortBy: null, sortDirection: null, filterBy: null };
 
 type TypeFilter = 'all' | Exclude<BankTransactionType, 'None'>;
 
@@ -55,7 +73,6 @@ const TYPE_OPTIONS: { value: TypeFilter; label: string }[] = [
 
 const PROVIDER_OPTIONS: { value: BankProvider; label: string }[] = [
   { value: 'PrivatAutoclient', label: 'Privat24' },
-  { value: 'PrivatMail', label: 'Privat24 personal' },
   { value: 'Monobank', label: 'Monobank' }
 ];
 
@@ -70,6 +87,8 @@ const PROVIDER_OPTIONS: { value: BankProvider; label: string }[] = [
 export class BankTransactionsComponent implements OnInit {
   private readonly transactions = inject(BankTransactionService);
   private readonly connectionService = inject(BankConnectionService);
+  private readonly capitalService = inject(CapitalService);
+  private readonly categoryService = inject(CategoryService);
   private readonly popup = inject(PopupMessageService);
   private readonly dialogService = inject(DialogService);
   private readonly destroyRef = inject(DestroyRef);
@@ -126,11 +145,7 @@ export class BankTransactionsComponent implements OnInit {
   protected readonly data = signal<BankTransactionsPage | null>(null);
   protected readonly loading = signal(false);
   protected readonly busy = signal(false);
-  protected readonly mailBusy = signal(false);
   protected readonly menuOpen = signal(false);
-  protected readonly hasMailConnection = computed(() =>
-    this.connections().some(connection => connection.provider === 'PrivatMail')
-  );
 
   protected readonly items = computed(() => this.data()?.items ?? []);
   protected readonly total = computed(() => this.data()?.total ?? 0);
@@ -412,27 +427,6 @@ export class BankTransactionsComponent implements OnInit {
       });
   }
 
-  protected refreshMail(): void {
-    if (this.mailBusy()) return;
-
-    this.mailBusy.set(true);
-    this.popup.info('Mailbox sync started');
-
-    this.connectionService
-      .syncMail()
-      .pipe(
-        finalize(() => this.mailBusy.set(false)),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe(created => {
-        this.popup.info(
-          created > 0 ? `${created} new transaction${created === 1 ? '' : 's'} found` : 'No new transactions'
-        );
-
-        this.goTo(1);
-      });
-  }
-
   private updateEta(): void {
     const progress = this.backfillProgress();
     const now = Date.now();
@@ -488,6 +482,38 @@ export class BankTransactionsComponent implements OnInit {
 
         this.connectionService.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
         this.goTo(1);
+      });
+  }
+
+  protected canRecordAs(item: BankNotification): boolean {
+    return (
+      item.kind === 'Transaction' &&
+      item.direction !== 'None' &&
+      item.type !== 'Exchange' &&
+      (item.importStatus === 'Imported' || item.importStatus === 'Pending')
+    );
+  }
+
+  protected recordAs(item: BankNotification): void {
+    const type = item.direction === 'Incoming' ? CategoryType.Incomes : CategoryType.Expenses;
+
+    forkJoin([this.capitalService.load(NO_FILTER), this.categoryService.load(type)])
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(([capitals, categories]) => {
+        const targets = capitals.filter(
+          capital => !capital.isManaged && (item.direction !== 'Incoming' || !capital.onlyForSavings)
+        );
+
+        this.dialogService
+          .open(BankRowDialogComponent, { data: { notification: item, capitals: targets, categories } })
+          .afterClosed$.pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe((changed: number | null | undefined) => {
+            if (changed === null || changed === undefined) return;
+
+            this.popup.success(changed > 1 ? `${changed} transactions updated` : 'Saved');
+            this.capitalService.refresh();
+            this.goTo(this.page());
+          });
       });
   }
 

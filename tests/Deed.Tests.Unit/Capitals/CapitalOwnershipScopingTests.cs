@@ -89,7 +89,7 @@ public sealed class CapitalOwnershipScopingTests
         transferRepository.GetAsync(Arg.Any<TransferByIdSpecification>(), Arg.Any<CancellationToken>())
             .Returns(new Transfer { Amount = 10m, SourceCapitalId = 3, DestinationCapitalId = 4 });
 
-        var handler = new DeleteTransferCommandHandler(transferRepository, _capitalRepository, _unitOfWork, _user);
+        var handler = new DeleteTransferCommandHandler(transferRepository, _capitalRepository, _unitOfWork, _user, Substitute.For<IBankNotificationRepository>());
 
         // Act
         await handler.Handle(new DeleteTransferCommand(1), CancellationToken.None);

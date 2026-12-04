@@ -47,7 +47,9 @@ internal sealed record DigestBankItem(
     decimal Amount,
     string Currency,
     string? Counterparty,
-    string? AccountLabel);
+    string? AccountLabel,
+    string? Purpose = null,
+    decimal? BalanceAfter = null);
 
 internal sealed record DigestDebts(IReadOnlyList<DigestDebt> Items);
 

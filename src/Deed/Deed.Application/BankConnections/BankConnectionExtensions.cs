@@ -21,11 +21,14 @@ internal static class BankConnectionExtensions
             connection.BackfillFrom,
             connection.BackfillCursor,
             connection.IsExcluded,
-            connection.Provider == BankProvider.PrivatMail ? connection.ProviderAccountId : null,
-            connection.BackfillStartedAt);
+            connection.BackfillStartedAt,
+            connection.WebhookKey is not null);
 
     internal static IReadOnlyList<BankConnectionResponse> ToResponses(this IEnumerable<BankConnection> connections)
         => [.. connections.Select(c => c.ToResponse())];
+
+    internal static string AccountOf(this BankConnection connection)
+        => connection.ProviderAccountId ?? connection.AccountIban;
 
     internal static string? NormalizeLabel(string? label)
     {

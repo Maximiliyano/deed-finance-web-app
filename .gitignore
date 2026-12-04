@@ -424,3 +424,4 @@ src/WebUI/deno.lock
 /docs
 /.impeccable
 /.claude
+/.idea

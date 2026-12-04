@@ -30,7 +30,7 @@ public sealed class GetDeletedItemsQueryHandlerTests
         _handler = new GetDeletedItemsQueryHandler(
             _repositoryMock,
             _clockMock,
-            Options.Create(new SoftDeleteSettings()),
+            Options.Create(new SoftDeleteSettings { RetentionMonths = 6, MaxItemsPerKind = 300 }),
             _userMock);
     }
 

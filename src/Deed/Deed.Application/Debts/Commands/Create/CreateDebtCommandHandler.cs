@@ -3,6 +3,7 @@ using Deed.Application.Auth;
 using Deed.Application.Capitals.Specifications;
 using Deed.Application.Debts.Specifications;
 using Deed.Application.Exchanges;
+using Deed.Domain.Enums;
 using Deed.Domain.Errors;
 using Deed.Domain.Repositories;
 using Deed.Domain.Results;
@@ -58,7 +59,20 @@ internal sealed class CreateDebtCommandHandler(
                 return Result.Failure<int>(amount.Errors);
             }
 
-            capital.Balance += amount.Value;
+            if (debt.Direction == DebtDirection.Lent)
+            {
+                if (capital.OnlyForSavings)
+                {
+                    return Result.Failure<int>(DomainErrors.Capital.ForSavingsOnly);
+                }
+
+                capital.Balance -= amount.Value;
+            }
+            else
+            {
+                capital.Balance += amount.Value;
+            }
+
             capitalRepository.Update(capital);
         }
 

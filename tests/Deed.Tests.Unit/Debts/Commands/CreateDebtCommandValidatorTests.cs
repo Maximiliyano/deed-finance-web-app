@@ -21,6 +21,22 @@ public sealed class CreateDebtCommandValidatorTests
     }
 
     [Theory]
+    [InlineData("Borrowed")]
+    [InlineData("Lent")]
+    public async Task Validate_KnownDirection_Passes(string direction)
+    {
+        var result = await _validator.TestValidateAsync(ValidCommand with { Direction = direction });
+        result.ShouldNotHaveValidationErrorFor(c => c.Direction);
+    }
+
+    [Fact]
+    public async Task Validate_UnknownDirection_FailsValidation()
+    {
+        var result = await _validator.TestValidateAsync(ValidCommand with { Direction = "Gifted" });
+        result.ShouldHaveValidationErrorFor(c => c.Direction);
+    }
+
+    [Theory]
     [InlineData("")]
     [InlineData(null)]
     public async Task Validate_EmptyItem_FailsValidation(string? item)

@@ -86,7 +86,9 @@ internal static class ReminderDigestRenderer
         var latest = string.Concat(bank.Latest.Select(i =>
             $"<li>{i.OccurredAt.ToString("dd MMM HH:mm", Culture)} · {i.Type.ToLabel()} <strong>{Signed(i.Direction, i.Amount, i.Currency)}</strong>"
             + $"{(string.IsNullOrWhiteSpace(i.Counterparty) ? string.Empty : $" {Encode(i.Counterparty)}")}"
-            + $"{(string.IsNullOrWhiteSpace(i.AccountLabel) ? string.Empty : $" <span style=\"color:#888\">({Encode(i.AccountLabel)})</span>")}</li>"));
+            + $"{(string.IsNullOrWhiteSpace(i.Purpose) ? string.Empty : $" <span style=\"color:#888\">— {Encode(i.Purpose)}</span>")}"
+            + $"{(string.IsNullOrWhiteSpace(i.AccountLabel) ? string.Empty : $" <span style=\"color:#888\">({Encode(i.AccountLabel)})</span>")}"
+            + $"{(i.BalanceAfter is { } balance ? $" <span style=\"color:#888\">balance {Money(balance, i.Currency)}</span>" : string.Empty)}</li>"));
 
         return $"""
             <h3>Bank transactions</h3>

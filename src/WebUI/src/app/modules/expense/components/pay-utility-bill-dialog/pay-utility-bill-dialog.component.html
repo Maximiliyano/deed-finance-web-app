@@ -78,7 +78,7 @@
 
       <div class="form-group">
         <label for="amount" class="form-label">Actual amount ({{ bill.currency }})</label>
-        <input id="amount" appNumeric class="input" formControlName="amount" />
+        <input id="amount" appNumeric="calc" class="input" formControlName="amount" />
         @if (capitalCurrency && convertedAmount !== null) {
           <span class="form-hint">
             Deducted from {{ bill.capitalName }} as about {{ convertedAmount | number: '1.2-2' }} {{ capitalCurrency }}
@@ -89,7 +89,10 @@
 
     <div class="form-group">
       <label for="paymentDate" class="form-label">Payment date</label>
-      <input id="paymentDate" type="date" class="input" formControlName="paymentDate" />
+      <input id="paymentDate" type="date" class="input" formControlName="paymentDate" [max]="today" />
+      @if (form.controls['paymentDate'].errors?.['futureDate']) {
+        <span class="field-error">The date cannot be in the future.</span>
+      }
     </div>
   </div>
 

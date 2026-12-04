@@ -99,7 +99,8 @@ public sealed class UserActingAsTests
             Audience = "audience",
             Domain = "domain",
             ClientId = "client",
-            ClientSecret = "secret"
+            ClientSecret = "secret",
+            RolesClaim = AuthClaimTypes.Role
         });
 
         return new User(accessor, settings);

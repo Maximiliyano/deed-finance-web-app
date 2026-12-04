@@ -1,11 +1,14 @@
+using Deed.Application.Abstractions;
 using Deed.Domain.Constants;
+using Deed.Domain.Errors;
+using Deed.Domain.Providers;
 using FluentValidation;
 
 namespace Deed.Application.UtilityBills.Commands.Pay;
 
 internal sealed class PayUtilityBillCommandValidator : AbstractValidator<PayUtilityBillCommand>
 {
-    public PayUtilityBillCommandValidator()
+    public PayUtilityBillCommandValidator(IDateTimeProvider provider)
     {
         RuleFor(c => c.Id)
             .GreaterThan(0);
@@ -23,5 +26,10 @@ internal sealed class PayUtilityBillCommandValidator : AbstractValidator<PayUtil
             .GreaterThan(ValidationConstants.ZeroValue)
             .LessThan(ValidationConstants.MaxMeterReading)
             .When(c => c.PreviousMeterReading is not null);
+
+        RuleFor(c => c.PaymentDate)
+            .LessThanOrEqualTo(_ => provider.UtcNow)
+            .WithError(ValidationErrors.General.PaymentDateInFuture)
+            .When(c => c.PaymentDate.HasValue);
     }
 }

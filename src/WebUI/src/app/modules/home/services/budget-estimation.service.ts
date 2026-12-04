@@ -41,7 +41,10 @@ export class BudgetEstimationService {
       capitalBalance: capital?.balance ?? 0,
       orderIndex: previous.length,
       isCompleted: false,
-      plannedFor: request.plannedFor
+      isCancelled: false,
+      plannedFor: request.plannedFor,
+      repeatMonthly: request.repeatMonthly ?? false,
+      goalId: request.goalId ?? null
     };
 
     this.state$.next([...previous, optimistic]);
@@ -70,7 +73,9 @@ export class BudgetEstimationService {
                   budgetCurrency: request.budgetCurrency,
                   capitalId: request.capitalId,
                   isCompleted: request.isCompleted,
-                  plannedFor: request.plannedFor ?? e.plannedFor
+                  isCancelled: request.isCancelled ?? (request.isCompleted ? false : e.isCancelled),
+                  plannedFor: request.plannedFor ?? e.plannedFor,
+                  repeatMonthly: request.repeatMonthly ?? e.repeatMonthly
                 } as BudgetEstimation)
               : e
           )

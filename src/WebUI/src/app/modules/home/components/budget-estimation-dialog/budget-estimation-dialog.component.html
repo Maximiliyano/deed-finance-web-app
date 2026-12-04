@@ -4,6 +4,34 @@
   </div>
 
   <div class="dialog-body">
+    @if (showGoal) {
+      <div class="form-group">
+        <label for="goalId" class="form-label">Goal (optional)</label>
+        <select id="goalId" class="input" formControlName="goalId">
+          <option value="">None</option>
+          @for (goal of goals; track goal.id) {
+            <option [value]="goal.id">
+              {{ goal.title }} ({{ goal.currentAmount | number: '1.0-2' }} / {{ goal.targetAmount | number: '1.0-2' }}
+              {{ goal.currency }})
+            </option>
+          }
+        </select>
+        @if (selectedGoal; as goal) {
+          @if (goal.deadline) {
+            <span class="form-hint">
+              One estimation is added for each month until {{ goal.deadline | date: 'MMM y' }} ({{ goalDates.length }}
+              {{ goalDates.length === 1 ? 'month' : 'months' }}, {{ form.value.budgetAmount | number: '1.0-2' }}
+              {{ form.value.budgetCurrency }} each){{
+                goalDates.length >= maxGoalMonths ? '. Limited to ' + maxGoalMonths + ' months.' : ''
+              }}
+            </span>
+          } @else {
+            <span class="form-hint">This goal has no deadline, so a single estimation is added.</span>
+          }
+        }
+      </div>
+    }
+
     <div class="form-group">
       <label for="description" class="form-label">Description</label>
       <input
@@ -19,7 +47,7 @@
     <div class="form-row amount-row">
       <div class="form-group">
         <label for="budgetAmount" class="form-label">Budget amount</label>
-        <input id="budgetAmount" appNumeric class="input" formControlName="budgetAmount" />
+        <input id="budgetAmount" appNumeric="calc" class="input" formControlName="budgetAmount" />
       </div>
       <div class="form-group">
         <label for="budgetCurrency" class="form-label">Currency</label>
@@ -46,10 +74,21 @@
       </select>
     </div>
 
+    @if (showRepeat) {
+      <label class="checkbox-row">
+        <input type="checkbox" formControlName="repeatMonthly" class="checkbox" />
+        <span class="checkbox-label">Repeat every month</span>
+      </label>
+    }
+
     @if (isEdit) {
       <label class="checkbox-row">
         <input type="checkbox" formControlName="isCompleted" class="checkbox" />
         <span class="checkbox-label">Mark as completed</span>
+      </label>
+      <label class="checkbox-row">
+        <input type="checkbox" formControlName="isCancelled" class="checkbox" />
+        <span class="checkbox-label">Won't be completed</span>
       </label>
     }
 

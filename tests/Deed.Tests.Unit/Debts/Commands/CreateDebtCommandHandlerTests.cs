@@ -58,6 +58,56 @@ public sealed class CreateDebtCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_WithoutDirection_CreatesABorrowedDebt()
+    {
+        // Arrange
+        var command = new CreateDebtCommand("Laptop", 10m, nameof(CurrencyType.USD), "John", "Me", DateTimeOffset.UtcNow, null, null, null);
+
+        // Act
+        await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        _debtRepository.Received(1).Create(Arg.Is<Debt>(d => d.Direction == DebtDirection.Borrowed));
+    }
+
+    [Fact]
+    public async Task Handle_LentDebtWithCapital_TakesTheAmountOutOfTheCapital()
+    {
+        // Arrange
+        var capital = new Capital(7) { Name = "Wallet", Balance = 1000m, Currency = CurrencyType.UAH };
+        var command = new CreateDebtCommand("Loan", 300m, nameof(CurrencyType.UAH), "Me", "John", DateTimeOffset.UtcNow, null, null, 7, nameof(DebtDirection.Lent));
+        _capitalRepository.GetAsync(Arg.Any<CapitalByIdSpecification>(), Arg.Any<CancellationToken>()).Returns(capital);
+        _ratesMock.GetLatestAsync(Arg.Any<CancellationToken>()).Returns([]);
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        capital.Balance.Should().Be(700m);
+        _debtRepository.Received(1).Create(Arg.Is<Debt>(d => d.Direction == DebtDirection.Lent));
+    }
+
+    [Fact]
+    public async Task Handle_LentDebtFromASavingsOnlyCapital_IsRejectedAndNothingChanges()
+    {
+        // Arrange
+        var capital = new Capital(7) { Name = "Savings", Balance = 1000m, Currency = CurrencyType.UAH, OnlyForSavings = true };
+        var command = new CreateDebtCommand("Loan", 300m, nameof(CurrencyType.UAH), "Me", "John", DateTimeOffset.UtcNow, null, null, 7, nameof(DebtDirection.Lent));
+        _capitalRepository.GetAsync(Arg.Any<CapitalByIdSpecification>(), Arg.Any<CancellationToken>()).Returns(capital);
+        _ratesMock.GetLatestAsync(Arg.Any<CancellationToken>()).Returns([]);
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.Errors.Should().Contain(DomainErrors.Capital.ForSavingsOnly);
+        capital.Balance.Should().Be(1000m);
+        _debtRepository.DidNotReceive().Create(Arg.Any<Debt>());
+        await _unitOfWorkMock.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task Handle_WhenCapitalCurrencyDiffers_CreditsConvertedAmount()
     {
         // Arrange

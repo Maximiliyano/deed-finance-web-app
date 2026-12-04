@@ -1,0 +1,127 @@
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <div class="dialog-header">
+    <h2 class="dialog-title">Record this transaction as...</h2>
+  </div>
+
+  <div class="dialog-body">
+    <p class="form-hint">
+      <strong>{{ amountText }}</strong>
+      {{ incoming ? 'from' : 'to' }} {{ counterparty || 'this transaction' }}
+    </p>
+
+    <div class="segmented" role="group" aria-label="How to record this transaction">
+      <button
+        type="button"
+        class="segmented-btn"
+        [class.active]="mode() === 'account'"
+        [attr.aria-pressed]="mode() === 'account'"
+        [disabled]="capitals.length === 0"
+        (click)="setMode('account')"
+      >
+        Own account
+      </button>
+      <button
+        type="button"
+        class="segmented-btn"
+        [class.active]="mode() === 'category'"
+        [attr.aria-pressed]="mode() === 'category'"
+        (click)="setMode('category')"
+      >
+        Category
+      </button>
+      <button
+        type="button"
+        class="segmented-btn"
+        [class.active]="mode() === 'debt'"
+        [attr.aria-pressed]="mode() === 'debt'"
+        (click)="setMode('debt')"
+      >
+        Debt
+      </button>
+    </div>
+
+    @if (mode() === 'account') {
+      <p class="form-hint">
+        Money you moved between your own accounts. Deed records a transfer instead of
+        {{ incoming ? 'an income' : 'an expense' }}.
+      </p>
+
+      <div class="form-group">
+        <label for="capitalId" class="form-label">{{ incoming ? 'Taken from' : 'Sent to' }}</label>
+        <select id="capitalId" class="input" formControlName="capitalId">
+          <option [ngValue]="null" disabled>Select account</option>
+          @for (capital of capitals; track capital.id) {
+            <option [ngValue]="capital.id">{{ capital.name }} ({{ capital.currency }})</option>
+          }
+        </select>
+      </div>
+
+      @if (selected(); as capital) {
+        <div class="form-group">
+          <label for="amount" class="form-label">
+            {{ incoming ? 'Amount taken from' : 'Amount received on' }} {{ capital.name }} in {{ capital.currency }}
+            @if (!needsAmount()) {
+              <span class="form-optional">(only if different)</span>
+            }
+          </label>
+          <input id="amount" appNumeric="calc" class="input" formControlName="amount" placeholder="0.00" />
+        </div>
+      }
+    } @else if (mode() === 'debt') {
+      <p class="form-hint">
+        @if (incoming) {
+          Money you borrowed: Deed adds a debt you owe to {{ counterparty || 'this person' }} and keeps the balance of
+          the account.
+        } @else {
+          Money you lent: Deed adds a debt that {{ counterparty || 'this person' }} owes you and keeps the balance of
+          the account.
+        }
+        It is not counted as {{ incoming ? 'an income' : 'an expense' }}.
+      </p>
+    } @else {
+      <p class="form-hint">
+        Keep it as {{ incoming ? 'an income' : 'an expense' }} and choose its category. An already added transaction
+        keeps its amount and balance.
+      </p>
+
+      <div class="form-group">
+        <label for="categoryId" class="form-label">Category</label>
+        <select id="categoryId" class="input" formControlName="categoryId">
+          <option [ngValue]="null" disabled>Select category</option>
+          @for (category of categories; track category.id) {
+            <option [ngValue]="category.id">{{ category.name }}</option>
+          }
+        </select>
+      </div>
+    }
+
+    @if (counterparty) {
+      <label class="check-row">
+        <input type="checkbox" class="checkbox" formControlName="rememberRule" />
+        <span>Always do this for “{{ counterparty }}”</span>
+      </label>
+      @if (remember()) {
+        <label class="check-row">
+          <input type="checkbox" class="checkbox" formControlName="convertPast" />
+          <span>
+            Also change earlier transactions from “{{ counterparty }}”.
+            @if (mode() === 'account') {
+              This changes the other account's balance for each one.
+            }
+          </span>
+        </label>
+      }
+    }
+
+    @if (error(); as message) {
+      <p class="field-error" role="alert">{{ message }}</p>
+    }
+  </div>
+
+  <div class="dialog-footer">
+    <button type="button" class="btn btn-secondary btn-sm" (click)="cancel()">Cancel</button>
+    <button type="submit" class="btn btn-primary btn-sm" [disabled]="!canSubmit() || submitting()">
+      {{ submitting() ? 'Saving...' : submitLabel() }}
+    </button>
+  </div>
+</form>

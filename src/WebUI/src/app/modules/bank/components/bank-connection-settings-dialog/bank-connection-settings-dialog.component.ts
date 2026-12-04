@@ -84,7 +84,7 @@ export class BankConnectionSettingsDialogComponent implements OnInit {
   }
 
   private createdMessage(result: BankCapitalGeneration): string {
-    const count = result.imported + result.transfers;
+    const count = result.imported;
 
     if (count === 0) {
       return 'Capital created and linked';

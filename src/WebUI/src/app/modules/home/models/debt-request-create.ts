@@ -1,3 +1,5 @@
+import { DebtDirection } from './debt.model';
+
 export interface CreateDebtRequest {
   item: string;
   amount: number;
@@ -8,4 +10,5 @@ export interface CreateDebtRequest {
   deadlineAt: string | null;
   note: string | null;
   capitalId: number | null;
+  direction: DebtDirection;
 }

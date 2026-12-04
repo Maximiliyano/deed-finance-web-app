@@ -30,6 +30,12 @@ internal sealed class TransferConfiguration : IEntityTypeConfiguration<Transfer>
         builder.Property(x => x.DestinationAmount)
             .HasPrecision(18, 2);
 
+        builder.Property(x => x.BankExternalId)
+            .HasMaxLength(128);
+
+        builder.HasIndex(x => new { x.CreatedBy, x.BankExternalId })
+            .HasFilter("[BankExternalId] IS NOT NULL AND [IsDeleted] = 0");
+
         builder.Property(x => x.CreatedBy)
             .IsRequired()
             .HasMaxLength(256);

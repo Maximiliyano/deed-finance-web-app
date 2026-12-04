@@ -24,7 +24,8 @@ public sealed class GetLatestExchangesHandlerTests
     {
         _settings = Options.Create(new MemoryCacheSettings
         {
-            ExchangesTimespanInHours = 1
+            ExchangesTimespanInHours = 1,
+            CategoriesTimespanInHours = 1
         });
         _handler = new GetLatestExchangeQueryHandler(new ExchangeRateProvider(_settings, _repositoryMock, _cacheServiceMock));
     }

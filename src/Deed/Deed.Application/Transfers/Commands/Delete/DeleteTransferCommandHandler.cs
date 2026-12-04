@@ -1,7 +1,10 @@
 using Deed.Application.Abstractions.Messaging;
 using Deed.Application.Auth;
+using Deed.Application.BankNotifications.Specifications;
 using Deed.Application.Capitals.Specifications;
 using Deed.Application.Transfers.Specifications;
+using Deed.Domain.Entities;
+using Deed.Domain.Enums;
 using Deed.Domain.Errors;
 using Deed.Domain.Repositories;
 using Deed.Domain.Results;
@@ -13,7 +16,8 @@ internal sealed class DeleteTransferCommandHandler(
     ITransferRepository transferRepository,
     ICapitalRepository capitalRepository,
     IUnitOfWork unitOfWork,
-    IUser user)
+    IUser user,
+    IBankNotificationRepository notificationRepository)
     : ICommandHandler<DeleteTransferCommand>
 {
     public async Task<Result> Handle(DeleteTransferCommand command, CancellationToken cancellationToken)
@@ -35,18 +39,20 @@ internal sealed class DeleteTransferCommandHandler(
             .GetAsync(new CapitalByIdSpecification(transfer.DestinationCapitalId, user.Id), cancellationToken)
             .ConfigureAwait(false);
 
-        if (source?.IsManaged == true || destination?.IsManaged == true)
+        var bankLinked = transfer.BankExternalId is not null;
+
+        if (!bankLinked && (source?.IsManaged == true || destination?.IsManaged == true))
         {
             return Result.Failure(DomainErrors.Capital.Managed);
         }
 
-        if (source is not null)
+        if (source is { IsManaged: false })
         {
             source.Balance += transfer.Amount;
             capitalRepository.Update(source);
         }
 
-        if (destination is not null)
+        if (destination is { IsManaged: false })
         {
             destination.Balance -= transfer.DestinationAmount;
             capitalRepository.Update(destination);
@@ -54,10 +60,29 @@ internal sealed class DeleteTransferCommandHandler(
 
         transferRepository.Delete(transfer);
 
+        if (bankLinked)
+        {
+            var notification = await notificationRepository
+                .GetAsync(new BankNotificationByExternalIdSpecification(user.Id, transfer.BankExternalId!), cancellationToken)
+                .ConfigureAwait(false);
+
+            Reopen(notification);
+        }
+
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         Log.Information("Transfer {Id} deleted and balances reversed", command.Id);
 
         return Result.Success();
+    }
+
+    private static void Reopen(BankNotification? notification)
+    {
+        if (notification is null)
+        {
+            return;
+        }
+
+        notification.ImportStatus = BankImportStatus.Pending;
     }
 }

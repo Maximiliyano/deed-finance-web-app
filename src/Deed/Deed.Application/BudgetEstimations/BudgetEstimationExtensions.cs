@@ -19,7 +19,10 @@ internal static class BudgetEstimationExtensions
             est.Capital?.Balance ?? 0m,
             est.OrderIndex,
             est.IsCompleted,
-            est.PlannedFor
+            est.PlannedFor,
+            est.RepeatMonthly,
+            est.IsCancelled,
+            est.GoalId
         );
 
     internal static IEnumerable<BudgetEstimationResponse> ToResponses(this IEnumerable<BudgetEstimation> list)
@@ -32,7 +35,9 @@ internal static class BudgetEstimationExtensions
             BudgetAmount = cmd.BudgetAmount,
             BudgetCurrency = Enum.Parse<CurrencyType>(cmd.BudgetCurrency),
             CapitalId = cmd.CapitalId,
-            PlannedFor = cmd.PlannedFor ?? DateTimeOffset.UtcNow
+            PlannedFor = cmd.PlannedFor ?? DateTimeOffset.UtcNow,
+            RepeatMonthly = cmd.RepeatMonthly,
+            GoalId = cmd.GoalId
         };
 
     internal static void ApplyUpdate(this BudgetEstimation est, UpdateBudgetEstimationCommand cmd)
@@ -43,5 +48,10 @@ internal static class BudgetEstimationExtensions
         est.CapitalId = cmd.CapitalId;
         est.IsCompleted = cmd.IsCompleted;
         est.PlannedFor = cmd.PlannedFor ?? est.PlannedFor;
+        est.RepeatMonthly = cmd.RepeatMonthly ?? est.RepeatMonthly;
+        est.IsCancelled = cmd.ResolveCancelled(est.IsCancelled);
     }
+
+    internal static bool ResolveCancelled(this UpdateBudgetEstimationCommand cmd, bool current)
+        => cmd.IsCancelled ?? !cmd.IsCompleted && current;
 }

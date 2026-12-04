@@ -8,6 +8,8 @@ public interface ICapitalRepository
 
     Task<IReadOnlyList<CapitalSummary>> GetSummariesAsync(ISpecification<Capital> specification, CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<CapitalPeriodTotals>> GetPeriodTotalsAsync(ISpecification<Capital> specification, DateTimeOffset? periodStart, DateTimeOffset? periodEnd, CancellationToken cancellationToken = default);
+
     Task<Capital?> GetAsync(ISpecification<Capital> specification, CancellationToken cancellationToken = default);
 
     Task<CapitalReferenceCounts> GetReferenceCountsAsync(int id, CancellationToken cancellationToken = default);

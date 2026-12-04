@@ -26,7 +26,7 @@
 
     <div class="form-group">
       <label for="amount" class="form-label">Amount ({{ source?.currency ?? '...' }})</label>
-      <input id="amount" appNumeric class="input" formControlName="amount" placeholder="0.00" />
+      <input id="amount" appNumeric="calc" class="input" formControlName="amount" placeholder="0.00" />
       @if (source) {
         <span class="form-hint">Available: {{ source.balance | number: '1.2-2' }} {{ source.currency }}</span>
       }

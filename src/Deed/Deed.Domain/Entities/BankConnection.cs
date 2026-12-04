@@ -16,6 +16,8 @@ public sealed class BankConnection : Entity, IAuditableEntity, ISoftDeletableEnt
 
     public string? ProviderAccountId { get; set; }
 
+    public string? WebhookKey { get; set; }
+
     public string Label { get; set; } = string.Empty;
 
     public string? Currency { get; set; }

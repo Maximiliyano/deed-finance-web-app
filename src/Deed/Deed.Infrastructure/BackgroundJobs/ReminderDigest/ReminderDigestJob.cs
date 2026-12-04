@@ -13,26 +13,31 @@ public sealed class ReminderDigestJob(
     IReminderDigestService digestService)
     : IJob
 {
+    private const int FallbackWindowMinutes = 15;
+
     public async Task Execute(IJobExecutionContext context)
     {
-        Log.Information("Job started: {Name}", nameof(ReminderDigestJob));
+        Log.Debug("Job started: {Name}", nameof(ReminderDigestJob));
 
         var now = DateTimeOffset.UtcNow;
-        var windowStart = now.AddMinutes(-15);
+        var windowEnd = context.ScheduledFireTimeUtc ?? now;
+        var windowStart = context.PreviousFireTimeUtc is { } previous
+            ? previous.AddSeconds(1)
+            : windowEnd.AddMinutes(-FallbackWindowMinutes);
 
         var allSettings = await userSettingsRepository.GetAllWithRemindersEnabledAsync(context.CancellationToken).ConfigureAwait(false);
 
-        Log.Information("Reminder check {Start:u} - {End:u}: {Count} user(s) with a reminder enabled", windowStart, now, allSettings.Count);
+        Log.Debug("Reminder check {Start:u} - {End:u}: {Count} user(s) with a reminder enabled", windowStart, windowEnd, allSettings.Count);
 
         foreach (var settings in allSettings)
         {
             if (string.IsNullOrWhiteSpace(settings.Email))
             {
-                Log.Information("Reminders skipped for user {User}: no e-mail address is saved in the settings", settings.CreatedBy);
+                Log.Debug("Reminders skipped for user {User}: no e-mail address is saved in the settings", settings.CreatedBy);
                 continue;
             }
 
-            var request = BuildRequest(settings, windowStart, now);
+            var request = BuildRequest(settings, windowStart, windowEnd);
 
             if (request is null)
             {
@@ -58,7 +63,7 @@ public sealed class ReminderDigestJob(
             }
         }
 
-        Log.Information("Job finished: {Name}", nameof(ReminderDigestJob));
+        Log.Debug("Job finished: {Name}", nameof(ReminderDigestJob));
     }
 
     private static ReminderDigestRequest? BuildRequest(UserSettings settings, DateTimeOffset windowStart, DateTimeOffset now)

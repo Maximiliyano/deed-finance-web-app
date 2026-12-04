@@ -29,6 +29,11 @@ internal sealed class CreateDebtCommandValidator : AbstractValidator<CreateDebtC
             .NotEmpty()
             .MaximumLength(128);
 
+        RuleFor(c => c.Direction)
+            .Must(d => Enum.TryParse<DebtDirection>(d, out _))
+            .When(c => c.Direction is not null)
+            .WithError(ValidationErrors.General.InvalidDirection);
+
         RuleFor(c => c.Note)
             .MaximumLength(512);
     }

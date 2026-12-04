@@ -1,10 +1,9 @@
 import { DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { EMPTY, Observable, catchError, finalize } from 'rxjs';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { EMPTY, Observable, catchError, of, switchMap } from 'rxjs';
 import { BankConnection } from '../../../bank/models/bank.model';
 import { BankConnectionService } from '../../../bank/services/bank-connection.service';
-import { CURRENCIES } from '../../../../core/types/currency-type';
 import { ConfirmDialogComponent } from '../../../../shared/components/dialogs/confirm-dialog/confirm-dialog.component';
 import { DialogService } from '../../../../shared/components/dialogs/services/dialog.service';
 import { PopupMessageService } from '../../../../shared/services/popup-message.service';
@@ -18,6 +17,7 @@ import { SharedModule } from '../../../../shared/shared.module';
 import { CapitalDetailsComponent } from '../../../capital/components/capital-details/capital-details.component';
 import { AddCapitalDialogComponent } from '../../../capital/components/capital-dialog/add-capital-dialog.component';
 import { AddCapitalRequest } from '../../../capital/models/add-capital-request';
+import { CapitalPeriodTotals } from '../../../capital/models/capital-period-totals';
 import { CapitalReferences } from '../../../capital/models/capital-references';
 import { CapitalResponse } from '../../../capital/models/capital-response';
 import { UpdateCapitalRequest } from '../../../capital/models/update-capital-request';
@@ -27,8 +27,8 @@ import { IncomeService } from '../../../incomes/services/income.service';
 import { CapitalCurrencyService } from '../../../capital/services/capital-currency.service';
 import { DashboardStore } from '../../services/dashboard-store.service';
 import { DebtService } from '../../services/debt.service';
-import { UserSettingsService } from '../../services/user-settings.service';
 import { QuickAddService } from '../../services/quick-add.service';
+import { PeriodBarComponent } from '../period-bar/period-bar.component';
 import { ReorderEvent } from '../category-breakdown/category-breakdown.model';
 import { injectReorderMode } from '../category-breakdown/reorder-mode';
 
@@ -55,7 +55,14 @@ const describeReferences = (references: CapitalReferences): string =>
   templateUrl: './capitals-panel.component.html',
   styleUrl: './capitals-panel.component.scss',
   standalone: true,
-  imports: [SharedModule, DragDropModule, SortToolbarComponent, PanelStateComponent, MoveButtonsComponent],
+  imports: [
+    SharedModule,
+    DragDropModule,
+    SortToolbarComponent,
+    PanelStateComponent,
+    MoveButtonsComponent,
+    PeriodBarComponent
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class CapitalsPanelComponent implements OnInit {
@@ -66,7 +73,6 @@ export class CapitalsPanelComponent implements OnInit {
   private readonly incomeService = inject(IncomeService);
   private readonly quickAdd = inject(QuickAddService);
   private readonly debtService = inject(DebtService);
-  private readonly userSettingsService = inject(UserSettingsService);
   private readonly dialogService = inject(DialogService);
   private readonly popup = inject(PopupMessageService);
   private readonly capitalCurrency = inject(CapitalCurrencyService);
@@ -76,14 +82,9 @@ export class CapitalsPanelComponent implements OnInit {
   private readonly bankConnections = inject(BankConnectionService);
   private readonly connections = toSignal(this.bankConnections.connections$, { initialValue: [] as BankConnection[] });
 
-  protected readonly matching = signal(false);
-  protected readonly canFindTransfers = computed(
-    () => this.connections().filter(connection => connection.capitalId !== null && !connection.isExcluded).length > 1
-  );
-
+  readonly period = this.store.activity;
+  readonly periodTotals = signal<ReadonlyMap<number, CapitalPeriodTotals>>(new Map());
   readonly isAnonymous = this.store.isAnonymous;
-  readonly userCurrency = this.store.userCurrency;
-  readonly currencyOptions = CURRENCIES;
   readonly sortOptions: SortOption[] = [
     { key: 'custom', title: 'Custom order', icon: 'fa-grip-vertical' },
     { key: 'balance-desc', title: 'Highest balance', icon: 'fa-arrow-down-wide-short' },
@@ -131,9 +132,9 @@ export class CapitalsPanelComponent implements OnInit {
       case 'name':
         return items.sort((a, b) => a.name.localeCompare(b.name));
       case 'incomes':
-        return items.sort((a, b) => b.totalIncome - a.totalIncome);
+        return items.sort((a, b) => this.periodIncome(b) - this.periodIncome(a));
       case 'expenses':
-        return items.sort((a, b) => b.totalExpense - a.totalExpense);
+        return items.sort((a, b) => this.periodExpense(b) - this.periodExpense(a));
       default:
         return items;
     }
@@ -154,7 +155,7 @@ export class CapitalsPanelComponent implements OnInit {
     const borrowed = new Map<number, number>();
 
     for (const debt of this.debts()) {
-      if (debt.capitalId != null && !debt.isPaid) {
+      if (debt.capitalId != null && !debt.isPaid && debt.direction === 'Borrowed') {
         borrowed.set(debt.capitalId, (borrowed.get(debt.capitalId) ?? 0) + debt.amount);
       }
     }
@@ -167,6 +168,35 @@ export class CapitalsPanelComponent implements OnInit {
 
     return id == null ? [] : this.transfers().filter(t => t.sourceCapitalId === id || t.destinationCapitalId === id);
   });
+
+  private readonly totalsKey = computed(() => {
+    const { periodStart, periodEnd } = this.period.range();
+    const totals = this.store
+      .capitals()
+      .map(c => `${c.id}:${c.totalIncome}:${c.totalExpense}:${c.totalTransferIn}:${c.totalTransferOut}`)
+      .join(',');
+
+    return `${periodStart.getTime()}|${periodEnd.getTime()}|${totals}`;
+  });
+
+  constructor() {
+    toObservable(this.totalsKey)
+      .pipe(
+        switchMap(() =>
+          this.capitalService.periodTotals(this.period.range()).pipe(catchError(() => of<CapitalPeriodTotals[]>([])))
+        ),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(totals => this.periodTotals.set(new Map(totals.map(total => [total.capitalId, total]))));
+  }
+
+  periodIncome(cap: CapitalResponse): number {
+    return this.periodTotals().get(cap.id)?.income ?? 0;
+  }
+
+  periodExpense(cap: CapitalResponse): number {
+    return this.periodTotals().get(cap.id)?.expense ?? 0;
+  }
 
   ngOnInit(): void {
     this.capitalService
@@ -218,19 +248,6 @@ export class CapitalsPanelComponent implements OnInit {
   clearFilters(): void {
     this.searchTerm.set('');
     this.filterBy.set('all');
-  }
-
-  changeCurrency(event: Event): void {
-    const currency = (event.target as HTMLSelectElement).value;
-    if (!currency || currency === this.userCurrency()) return;
-
-    this.userSettingsService
-      .patch({ currency })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => this.popup.success(`Totals are now shown in ${currency}`),
-        error: () => this.popup.error('Failed to change currency')
-      });
   }
 
   dropCapital(event: ReorderEvent): void {
@@ -414,34 +431,6 @@ export class CapitalsPanelComponent implements OnInit {
           error: () => this.popup.error('The capital could not be unlinked')
         });
     });
-  }
-
-  findTransfers(): void {
-    if (this.matching()) return;
-
-    this.matching.set(true);
-
-    this.bankConnections
-      .rematchTransfers()
-      .pipe(
-        finalize(() => this.matching.set(false)),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe({
-        next: found => {
-          if (found > 0) {
-            this.capitalService.refresh();
-            this.transferService.refresh();
-            this.expenseService.refresh();
-            this.incomeService.refresh();
-          }
-
-          this.popup.info(
-            found > 0 ? `${found} transfer(s) found between your cards` : 'No new transfers between your cards'
-          );
-        },
-        error: () => this.popup.error('Transfers could not be matched')
-      });
   }
 
   sendToPerson(): void {

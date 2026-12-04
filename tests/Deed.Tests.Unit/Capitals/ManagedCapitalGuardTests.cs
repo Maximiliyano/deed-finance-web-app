@@ -240,7 +240,7 @@ public sealed class ManagedCapitalGuardTests
         ReturnCapitalsById();
         _transfers.GetAsync(Arg.Any<ISpecification<Transfer>>(), Arg.Any<CancellationToken>())
             .Returns(new Transfer { Amount = 10m, DestinationAmount = 10m, SourceCapitalId = 1, DestinationCapitalId = 2 });
-        var handler = new DeleteTransferCommandHandler(_transfers, _capitals, _unitOfWork, _user);
+        var handler = new DeleteTransferCommandHandler(_transfers, _capitals, _unitOfWork, _user, Substitute.For<IBankNotificationRepository>());
 
         // Act
         var result = await handler.Handle(new DeleteTransferCommand(3), CancellationToken.None);

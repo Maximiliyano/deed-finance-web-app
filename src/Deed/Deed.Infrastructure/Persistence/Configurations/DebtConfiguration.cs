@@ -1,4 +1,5 @@
 using Deed.Domain.Entities;
+using Deed.Domain.Enums;
 using Deed.Infrastructure.Persistence.Constants;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -48,6 +49,16 @@ internal sealed class DebtConfiguration : IEntityTypeConfiguration<Debt>
 
         builder.Property(d => d.IsPaid)
             .HasDefaultValue(false);
+
+        builder.Property(d => d.Direction)
+            .HasConversion<int>()
+            .HasDefaultValue(DebtDirection.Borrowed);
+
+        builder.Property(d => d.BankExternalId)
+            .HasMaxLength(128);
+
+        builder.HasIndex(d => new { d.CreatedBy, d.BankExternalId })
+            .HasFilter("[BankExternalId] IS NOT NULL");
 
         builder.HasOne(d => d.Capital)
             .WithMany()

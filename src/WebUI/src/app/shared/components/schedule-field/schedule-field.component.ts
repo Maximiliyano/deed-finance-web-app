@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, forwardRef, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, forwardRef, signal } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import {
   DEFAULT_SCHEDULE,
@@ -12,6 +12,8 @@ import {
   isValidTime,
   scheduleToCron
 } from '../../utils/schedule';
+
+const pad = (value: number): string => String(value).padStart(2, '0');
 
 const FREQUENCIES: { value: ScheduleFrequency; label: string }[] = [
   { value: 'daily', label: 'Every day' },
@@ -36,7 +38,11 @@ export class ScheduleFieldComponent implements ControlValueAccessor {
   protected readonly frequencies = FREQUENCIES;
   protected readonly weekdays = WEEKDAYS;
   protected readonly monthDays = MONTH_DAYS;
+  protected readonly hours = Array.from({ length: 24 }, (_, index) => pad(index));
+  protected readonly minutes = Array.from({ length: 60 }, (_, index) => pad(index));
   protected readonly schedule = signal<Schedule>({ ...DEFAULT_SCHEDULE });
+  protected readonly currentHour = computed(() => this.schedule().time.slice(0, 2));
+  protected readonly currentMinute = computed(() => this.schedule().time.slice(3, 5));
   protected readonly unrecognized = signal(false);
   protected readonly disabled = signal(false);
 
@@ -70,7 +76,15 @@ export class ScheduleFieldComponent implements ControlValueAccessor {
     this.update({ frequency });
   }
 
-  protected setTime(time: string): void {
+  protected setHour(hour: string): void {
+    this.setTime(`${hour}:${this.currentMinute()}`);
+  }
+
+  protected setMinute(minute: string): void {
+    this.setTime(`${this.currentHour()}:${minute}`);
+  }
+
+  private setTime(time: string): void {
     if (isValidTime(time)) {
       this.update({ time });
     }

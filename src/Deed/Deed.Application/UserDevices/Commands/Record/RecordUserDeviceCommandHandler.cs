@@ -110,7 +110,7 @@ internal sealed class RecordUserDeviceCommandHandler(
             var html = $"""
                 <h2>New sign-in to Deed</h2>
                 <p><strong>{WebUtility.HtmlEncode(label)}</strong>{(string.IsNullOrEmpty(ipAddress) ? string.Empty : ", " + WebUtility.HtmlEncode(ipAddress))}, {local.ToString("dd MMM yyyy, HH:mm", CultureInfo.InvariantCulture)} ({WebUtility.HtmlEncode(zone.Id)})</p>
-                <p>If this was you, you can mark the device as yours in your profile under Session activity. If it was not, log out everywhere and change your password.</p>
+                <p>If this was you, no action is needed. If it was not, remove the device in your profile under Session activity and change your password.</p>
                 <br/>
                 <p style="color:#888;font-size:12px">This is an automated alert from Deed Finance.</p>
                 """;
