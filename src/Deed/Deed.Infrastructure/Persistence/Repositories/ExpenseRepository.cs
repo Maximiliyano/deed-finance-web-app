@@ -18,6 +18,17 @@ internal sealed class ExpenseRepository(IDeedDbContext context)
             .ToListAsync(cancellationToken))
         .ToHashSet(StringComparer.Ordinal);
 
+    public async Task<IReadOnlyDictionary<string, int>> GetLiveBankRecordCategoriesAsync(
+        string createdBy,
+        CancellationToken cancellationToken = default) =>
+        (await DbSet
+            .AsNoTracking()
+            .Where(e => e.CreatedBy == createdBy && e.BankExternalId != null)
+            .Select(e => new { Id = e.BankExternalId!, e.CategoryId })
+            .ToListAsync(cancellationToken))
+        .GroupBy(r => r.Id, StringComparer.Ordinal)
+        .ToDictionary(g => g.Key, g => g.First().CategoryId, StringComparer.Ordinal);
+
     public async Task<IReadOnlyDictionary<int, decimal>> GetLatestMeterReadingsAsync(
         IReadOnlyCollection<int> utilityBillIds,
         DateTimeOffset from,

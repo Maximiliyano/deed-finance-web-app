@@ -28,7 +28,6 @@ import { CategoryService } from '../../../category/services/category.service';
 import { IncomeResponse } from '../../../incomes/models/income-response';
 import { IncomeService } from '../../../incomes/services/income.service';
 import { DashboardStore } from '../../services/dashboard-store.service';
-import { PeriodBarComponent } from '../period-bar/period-bar.component';
 import { CapitalFilterComponent } from '../capital-filter/capital-filter.component';
 import { CategoryBreakdownComponent } from '../category-breakdown/category-breakdown.component';
 import { BreakdownGroup } from '../category-breakdown/breakdown-group';
@@ -49,7 +48,6 @@ import { QuickTransactionDialogComponent } from '../quick-transaction-dialog/qui
     CategoryBreakdownComponent,
     SortToolbarComponent,
     PanelStateComponent,
-    PeriodBarComponent,
     CapitalFilterComponent
   ],
   changeDetection: ChangeDetectionStrategy.OnPush

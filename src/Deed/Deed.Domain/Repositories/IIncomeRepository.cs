@@ -26,6 +26,10 @@ public interface IIncomeRepository
         int capitalId,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyDictionary<string, int>> GetLiveBankRecordCategoriesAsync(
+        string createdBy,
+        CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<CategoryAmount>> GetTotalsByCategoryAsync(
         string createdBy,
         IReadOnlyCollection<int>? capitalIds,

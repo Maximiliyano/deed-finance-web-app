@@ -15,6 +15,7 @@ namespace Deed.Application.BankNotifications.Import;
 internal sealed class BankPersonImporter(
     IDebtRepository debtRepository,
     ICapitalRepository capitalRepository,
+    BankCountedRecordRemover recordRemover,
     IBankDebtImporter debtImporter,
     IBankCategorySuggester suggester,
     IOptions<BankPairingSettings> settings)
@@ -80,6 +81,12 @@ internal sealed class BankPersonImporter(
         if (!incoming && capital.OnlyForSavings)
         {
             return BankAutomationDecision.Stop(Result.Failure(DomainErrors.Capital.ForSavingsOnly));
+        }
+
+        if (notification.ImportStatus == BankImportStatus.Imported
+            && !await recordRemover.RemoveAsync(notification, capital, incoming, cancellationToken).ConfigureAwait(false))
+        {
+            return BankAutomationDecision.Stop(Result.Failure(DomainErrors.Bank.NotConvertible));
         }
 
         capital.Balance += incoming ? notification.Amount : -notification.Amount;

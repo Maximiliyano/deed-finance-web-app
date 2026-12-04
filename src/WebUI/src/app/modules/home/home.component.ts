@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { NavItem } from '../../core/layout/header/nav-item';
 import { SharedModule } from '../../shared/shared.module';
+import { ActivityPeriodComponent } from './components/activity-period/activity-period.component';
 import { BudgetPlannerComponent } from './components/budget-planner/budget-planner.component';
 import { CapitalsPanelComponent } from './components/capitals-panel/capitals-panel.component';
 import { TransferRequestsComponent } from './components/transfer-requests/transfer-requests.component';
@@ -24,6 +25,7 @@ import { DashboardStore } from './services/dashboard-store.service';
     RouterLink,
     SharedModule,
     MobileDockComponent,
+    ActivityPeriodComponent,
     FinanceDashboardComponent,
     BudgetPlannerComponent,
     CapitalsPanelComponent,

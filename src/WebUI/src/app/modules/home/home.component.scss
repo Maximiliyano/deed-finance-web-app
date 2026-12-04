@@ -17,6 +17,12 @@
   }
 }
 
+.activity {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
 .dashboard > .page-header {
   margin-bottom: 0;
 }

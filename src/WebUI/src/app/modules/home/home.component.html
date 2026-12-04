@@ -30,25 +30,29 @@
 
   <app-transfer-requests />
 
-  @defer (on viewport) {
-    <app-capitals-panel />
-  } @placeholder {
-    <div class="section-spinner" id="capitals"><span class="circle-spinner"></span></div>
-  }
-
-  <div class="panel-row">
-    @defer (on viewport) {
-      <app-expenses-panel />
-    } @placeholder {
-      <div class="section-spinner" id="expenses"><span class="circle-spinner"></span></div>
-    }
+  <section class="activity" aria-label="Capitals, expenses and incomes">
+    <app-activity-period />
 
     @defer (on viewport) {
-      <app-incomes-panel />
+      <app-capitals-panel />
     } @placeholder {
-      <div class="section-spinner" id="incomes"><span class="circle-spinner"></span></div>
+      <div class="section-spinner" id="capitals"><span class="circle-spinner"></span></div>
     }
-  </div>
+
+    <div class="panel-row">
+      @defer (on viewport) {
+        <app-expenses-panel />
+      } @placeholder {
+        <div class="section-spinner" id="expenses"><span class="circle-spinner"></span></div>
+      }
+
+      @defer (on viewport) {
+        <app-incomes-panel />
+      } @placeholder {
+        <div class="section-spinner" id="incomes"><span class="circle-spinner"></span></div>
+      }
+    </div>
+  </section>
 
   @defer (on viewport) {
     <app-utility-bills-panel />

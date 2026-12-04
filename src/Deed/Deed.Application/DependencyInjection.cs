@@ -6,6 +6,7 @@ using Deed.Application.Auth.Picture;
 using Deed.Application.BankConnections.Service;
 using Deed.Application.BankNotifications.Ai;
 using Deed.Application.BankNotifications.Import;
+using Deed.Application.BankContacts.Reapply;
 using Deed.Application.BankRules;
 using Deed.Application.Exchanges;
 using Deed.Application.Exchanges.Service;
@@ -80,6 +81,7 @@ public static class DependencyInjection
             services.AddScoped<IBankOwnTransferImporter, BankOwnTransferImporter>();
             services.AddScoped<IBankPersonImporter, BankPersonImporter>();
             services.AddScoped<IBankAutomation, BankAutomation>();
+            services.AddScoped<BankContactReapplyExecutor>();
             services.AddScoped<IBankTransactionImporter, BankTransactionImporter>();
 
             services.AddScoped<IBankHistoryCapitalImporter, BankHistoryCapitalImporter>();

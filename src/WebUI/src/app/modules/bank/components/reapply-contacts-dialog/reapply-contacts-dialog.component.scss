@@ -1,0 +1,51 @@
+.form-hint {
+  margin: 0;
+}
+
+.reapply-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: 50vh;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.reapply-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.reapply-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.reapply-title {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reapply-amount {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.reapply-section {
+  margin: var(--space-3) 0 0;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}

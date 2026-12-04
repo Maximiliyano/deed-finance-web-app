@@ -269,6 +269,15 @@
               <button type="button" class="btn btn-secondary btn-sm" (click)="editContact(null)">
                 <i class="fas fa-user-plus"></i> Add a person
               </button>
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                [disabled]="bankContacts().length === 0"
+                title="Find past transactions that belong to your own accounts or to these people"
+                (click)="reapplyContacts()"
+              >
+                <i class="fas fa-clock-rotate-left"></i> Apply to past transactions
+              </button>
             </div>
           </div>
 

@@ -861,7 +861,7 @@ textarea {
 }
 .toolbar-select {
   height: 100%;
-  padding: 0 var(--space-2) 0 0;
+  padding: 0 var(--space-2) 0 var(--space-2);
   border: none;
   outline: none;
   background: transparent;
@@ -1400,6 +1400,16 @@ body:has(app-mobile-dock) {
   .toolbar-search,
   .toolbar-select {
     font-size: 16px;
+  }
+}
+
+.activity [id] {
+  @include respond-to('md') {
+    scroll-margin-top: 7rem;
+  }
+
+  @include respond-to('lg') {
+    scroll-margin-top: 5rem;
   }
 }
 

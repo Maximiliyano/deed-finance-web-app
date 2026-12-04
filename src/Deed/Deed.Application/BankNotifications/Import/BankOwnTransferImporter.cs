@@ -98,6 +98,14 @@ internal sealed class BankOwnTransferImporter(
         return await PairAsync(connection, notification, candidates[0].Notification, candidates[0].Connection, cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<bool> PairKnownAsync(
+        BankConnection connection,
+        BankNotification notification,
+        BankConnection otherConnection,
+        BankNotification other,
+        CancellationToken cancellationToken)
+        => await PairAsync(connection, notification, other, otherConnection, cancellationToken).ConfigureAwait(false) is { IsSuccess: true };
+
     private Result? Hold(
         BankNotification notification,
         bool holdable)

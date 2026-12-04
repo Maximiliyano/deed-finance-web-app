@@ -31,7 +31,6 @@ import { DashboardStore } from '../../services/dashboard-store.service';
 import { DebtService } from '../../services/debt.service';
 import { ImportStatementDialogComponent } from '../import-statement-dialog/import-statement-dialog.component';
 import { QuickAddService } from '../../services/quick-add.service';
-import { PeriodBarComponent } from '../period-bar/period-bar.component';
 import { ReorderEvent } from '../category-breakdown/reorder-event';
 import { injectReorderMode } from '../category-breakdown/reorder-mode';
 import { CapitalFilter } from './capital-filter';
@@ -57,14 +56,7 @@ const describeReferences = (references: CapitalReferences): string =>
   templateUrl: './capitals-panel.component.html',
   styleUrl: './capitals-panel.component.scss',
   standalone: true,
-  imports: [
-    SharedModule,
-    DragDropModule,
-    SortToolbarComponent,
-    PanelStateComponent,
-    MoveButtonsComponent,
-    PeriodBarComponent
-  ],
+  imports: [SharedModule, DragDropModule, SortToolbarComponent, PanelStateComponent, MoveButtonsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class CapitalsPanelComponent implements OnInit {

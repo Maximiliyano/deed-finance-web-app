@@ -37,6 +37,7 @@ import { BankRuleService } from '../../../bank/services/bank-rule.service';
 import { BankContactService } from '../../../bank/services/bank-contact.service';
 import { BankContact } from '../../../bank/models/bank-contact';
 import { BankContactDialogComponent } from '../../../bank/components/bank-contact-dialog/bank-contact-dialog.component';
+import { ReapplyContactsDialogComponent } from '../../../bank/components/reapply-contacts-dialog/reapply-contacts-dialog.component';
 import { BankRule } from '../../../bank/models/bank-rule';
 import { CategoryService } from '../../../category/services/category.service';
 import { BankConnectionSettingsDialogComponent } from '../../../bank/components/bank-connection-settings-dialog/bank-connection-settings-dialog.component';
@@ -388,6 +389,18 @@ export class ProfileComponent implements OnInit {
     const dialogRef = this.dialogService.open(BankContactDialogComponent, { data: { contact, own } });
 
     dialogRef.afterClosed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.cdr.markForCheck());
+  }
+
+  reapplyContacts(): void {
+    const dialogRef = this.dialogService.open(ReapplyContactsDialogComponent);
+
+    dialogRef.afterClosed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((changed: boolean) => {
+      if (changed) {
+        this.capitalService.refresh();
+      }
+
+      this.cdr.markForCheck();
+    });
   }
 
   deleteContact(contact: BankContact): void {

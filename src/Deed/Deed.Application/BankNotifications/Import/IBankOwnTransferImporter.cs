@@ -10,4 +10,11 @@ internal interface IBankOwnTransferImporter
         BankNotification notification,
         BankContactIdentifier? ownIdentifier,
         CancellationToken cancellationToken);
+
+    Task<bool> PairKnownAsync(
+        BankConnection connection,
+        BankNotification notification,
+        BankConnection otherConnection,
+        BankNotification other,
+        CancellationToken cancellationToken);
 }

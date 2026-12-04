@@ -30,6 +30,10 @@ public interface IExpenseRepository
         int capitalId,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyDictionary<string, int>> GetLiveBankRecordCategoriesAsync(
+        string createdBy,
+        CancellationToken cancellationToken = default);
+
     Task<IReadOnlyDictionary<int, decimal>> GetLatestMeterReadingsAsync(
         IReadOnlyCollection<int> utilityBillIds,
         DateTimeOffset from,

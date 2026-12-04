@@ -1,0 +1,81 @@
+<div class="dialog-header">
+  <h2 class="dialog-title">Apply to past transactions</h2>
+</div>
+
+<div class="dialog-body">
+  @if (loading()) {
+    <div class="section-spinner" role="status" aria-label="Checking your past transactions"></div>
+  } @else if (error(); as message) {
+    <p class="field-error" role="alert">{{ message }}</p>
+  } @else if (result(); as current) {
+    @if (done()) {
+      <p class="form-hint" role="status">
+        {{ current.applied }} of {{ current.planned }} changes were applied. Balances stay the same, because each
+        transaction is replaced by a record with the same effect.
+      </p>
+    } @else if (actionable().length === 0 && needsYou().length === 0) {
+      <p class="form-hint">Nothing to change. Your people and own accounts match no past transactions.</p>
+    } @else {
+      <p class="form-hint">
+        This is a preview, nothing has changed yet. Each transaction below is replaced by a transfer, a debt or a gift,
+        and the capital balances stay the same.
+      </p>
+    }
+
+    @if (actionable().length > 0) {
+      <ul class="reapply-list">
+        @for (item of actionable(); track item.notificationId + item.kind) {
+          <li class="reapply-item">
+            <span class="badge">{{ kindLabel(item) }}</span>
+            <div class="reapply-text">
+              <span class="reapply-title">{{ item.title }}</span>
+              <span class="form-hint">
+                {{ item.occurredAt | date: 'dd MMM yyyy' }}
+                @if (item.detail) {
+                  · {{ item.detail }}
+                }
+              </span>
+              @if (item.outcome === 'Skipped') {
+                <span class="field-error">Skipped: {{ reason(item) }}</span>
+              }
+            </div>
+            <span class="reapply-amount">{{ money(item) }}</span>
+            @if (item.outcome === 'Applied') {
+              <span class="badge badge-success">Applied</span>
+            }
+          </li>
+        }
+      </ul>
+    }
+
+    @if (needsYou().length > 0) {
+      <p class="reapply-section">Needs your decision ({{ needsYou().length }})</p>
+      <ul class="reapply-list">
+        @for (item of needsYou(); track item.notificationId + item.kind) {
+          <li class="reapply-item">
+            <span class="badge">{{ kindLabel(item) }}</span>
+            <div class="reapply-text">
+              <span class="reapply-title">{{ item.title }}</span>
+              <span class="form-hint">{{ item.occurredAt | date: 'dd MMM yyyy' }} · {{ reason(item) }}</span>
+            </div>
+            <span class="reapply-amount">{{ money(item) }}</span>
+          </li>
+        }
+      </ul>
+    }
+  }
+</div>
+
+<div class="dialog-footer">
+  <button type="button" class="btn btn-secondary btn-sm" (click)="close()">{{ done() ? 'Close' : 'Cancel' }}</button>
+  @if (!done()) {
+    <button
+      type="button"
+      class="btn btn-primary btn-sm"
+      [disabled]="loading() || applying() || actionable().length === 0"
+      (click)="apply()"
+    >
+      {{ applying() ? 'Applying...' : 'Apply ' + actionable().length + ' changes' }}
+    </button>
+  }
+</div>

@@ -78,6 +78,26 @@ internal static class ApiHelpers
         response.EnsureSuccessStatusCode();
     }
 
+    internal static async Task<int> CreateBankContactAsync(
+        HttpClient client,
+        string name,
+        string kind,
+        bool isOwn,
+        params (string Type, string Value)[] identifiers)
+    {
+        HttpResponseMessage response = await client.PostAsJsonAsync("/api/bank-contacts", new
+        {
+            name,
+            kind,
+            isOwn,
+            identifiers = identifiers.Select(i => new { type = i.Type, value = i.Value }).ToArray()
+        });
+
+        response.EnsureSuccessStatusCode();
+
+        return await response.Content.ReadFromJsonAsync<int>();
+    }
+
     internal static async Task<int> SendTransferAsync(
         HttpClient client,
         string recipientUserId,

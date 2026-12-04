@@ -20,7 +20,6 @@ import { ExpenseCategoryResponse } from '../../../expense/models/expense-categor
 import { ExpenseService } from '../../../expense/services/expense.service';
 import { PeriodFilter } from '../../models/period-filter';
 import { DashboardStore } from '../../services/dashboard-store.service';
-import { PeriodBarComponent } from '../period-bar/period-bar.component';
 import { CapitalFilterComponent } from '../capital-filter/capital-filter.component';
 import { CategoryBreakdownComponent } from '../category-breakdown/category-breakdown.component';
 import { BreakdownGroup } from '../category-breakdown/breakdown-group';
@@ -43,7 +42,6 @@ const LIMIT_MONTHS: Partial<Record<PeriodFilter, number>> = { month: 1, year: 12
     CategoryBreakdownComponent,
     SortToolbarComponent,
     PanelStateComponent,
-    PeriodBarComponent,
     CapitalFilterComponent
   ],
   changeDetection: ChangeDetectionStrategy.OnPush
