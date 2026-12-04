@@ -58,7 +58,7 @@ public sealed class BankOwnTransferImporterTests
         var incoming = Notification(BankTransactionDirection.Incoming, "tx-in", _monoConnection.Id);
 
         // Act
-        var result = await _sut.TryAsync(_monoConnection, incoming, OwnCard(), CancellationToken.None);
+        var result = await _sut.TryAsync(_monoConnection, incoming, true, CancellationToken.None);
 
         // Assert
         result.Should().NotBeNull();
@@ -77,7 +77,7 @@ public sealed class BankOwnTransferImporterTests
         incoming.HeldUntil = Now.AddMinutes(-1);
 
         // Act
-        var result = await _sut.TryAsync(_monoConnection, incoming, OwnCard(), CancellationToken.None);
+        var result = await _sut.TryAsync(_monoConnection, incoming, true, CancellationToken.None);
 
         // Assert
         result.Should().BeNull();
@@ -92,7 +92,7 @@ public sealed class BankOwnTransferImporterTests
         outgoing.Type = BankTransactionType.Transfer;
 
         // Act
-        var result = await _sut.TryAsync(_privatConnection, outgoing, null, CancellationToken.None);
+        var result = await _sut.TryAsync(_privatConnection, outgoing, false, CancellationToken.None);
 
         // Assert
         result.Should().BeNull();
@@ -107,7 +107,7 @@ public sealed class BankOwnTransferImporterTests
         salary.Type = BankTransactionType.TopUp;
 
         // Act
-        var result = await _sut.TryAsync(_monoConnection, salary, null, CancellationToken.None);
+        var result = await _sut.TryAsync(_monoConnection, salary, false, CancellationToken.None);
 
         // Assert
         result.Should().BeNull();
@@ -128,7 +128,7 @@ public sealed class BankOwnTransferImporterTests
         _capitals.GetAsync(Arg.Any<ISpecification<Capital>>(), Arg.Any<CancellationToken>()).Returns(_privat, _mono);
 
         // Act
-        var result = await _sut.TryAsync(_monoConnection, incoming, OwnCard(), CancellationToken.None);
+        var result = await _sut.TryAsync(_monoConnection, incoming, true, CancellationToken.None);
 
         // Assert
         result!.IsSuccess.Should().BeTrue();
@@ -153,7 +153,7 @@ public sealed class BankOwnTransferImporterTests
             .Returns(new List<BankNotification> { first, second });
 
         // Act
-        var result = await _sut.TryAsync(_monoConnection, incoming, OwnCard(), CancellationToken.None);
+        var result = await _sut.TryAsync(_monoConnection, incoming, true, CancellationToken.None);
 
         // Assert
         result!.Errors.Should().ContainSingle(e => e.Code == DomainErrors.Bank.PairAmbiguous.Code);
@@ -172,7 +172,7 @@ public sealed class BankOwnTransferImporterTests
         incoming.SkipAutomation = true;
 
         // Act
-        var result = await _sut.TryAsync(_monoConnection, incoming, OwnCard(), CancellationToken.None);
+        var result = await _sut.TryAsync(_monoConnection, incoming, true, CancellationToken.None);
 
         // Assert
         result.Should().BeNull();
@@ -188,15 +188,12 @@ public sealed class BankOwnTransferImporterTests
         var incoming = Notification(BankTransactionDirection.Incoming, "tx-in", _monoConnection.Id);
 
         // Act
-        var result = await _sut.TryAsync(_monoConnection, incoming, OwnCard(), CancellationToken.None);
+        var result = await _sut.TryAsync(_monoConnection, incoming, true, CancellationToken.None);
 
         // Assert
         result.Should().BeNull();
         incoming.HeldUntil.Should().BeNull();
     }
-
-    private static BankContactIdentifier OwnCard()
-        => new() { Type = BankContactIdentifierType.Card, Value = "1234" };
 
     private static BankNotification Notification(
         BankTransactionDirection direction,

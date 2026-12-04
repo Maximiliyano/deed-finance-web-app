@@ -35,11 +35,16 @@ internal sealed class ProxyKeyMiddleware(
     internal static bool IsBankWebhook(HttpContext context)
         => context.Request.Path.StartsWithSegments(BankWebhookPrefix, StringComparison.OrdinalIgnoreCase);
 
-    private bool HasValidKey(HttpContext context)
+    internal static bool CarriesKey(
+        HttpContext context,
+        string expected)
     {
         string provided = context.Request.Headers[ProxyHeaders.ProxyKey].ToString();
 
         return provided.Length > 0
-               && CryptographicOperations.FixedTimeEquals(_key, Encoding.UTF8.GetBytes(provided));
+               && CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(expected), Encoding.UTF8.GetBytes(provided));
     }
+
+    private bool HasValidKey(HttpContext context)
+        => CarriesKey(context, options.Value.Key!);
 }

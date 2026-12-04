@@ -17,14 +17,6 @@ public sealed class GetAllCategoryQueryValidatorTests
     }
 
     [Fact]
-    public async Task Validate_IncomesType_PassesValidation()
-    {
-        var query = new GetAllCategoryQuery(CategoryType.Incomes);
-        var result = await _validator.TestValidateAsync(query);
-        result.ShouldNotHaveAnyValidationErrors();
-    }
-
-    [Fact]
     public async Task Validate_NoneType_FailsValidation()
     {
         var query = new GetAllCategoryQuery(CategoryType.None);

@@ -26,7 +26,7 @@ public sealed class GetAdminUsersQueryHandlerTests
 
         IReadOnlyDictionary<string, UserDataCounts> counts = new Dictionary<string, UserDataCounts>
         {
-            ["auth0|1"] = new(2, 5, 3, 0, 1, 4, 0, 0, 1)
+            ["auth0|1"] = new(2, 5, 3, 0, 1, 4, 0, 0)
         };
         _repositoryMock
             .GetDataCountsAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())

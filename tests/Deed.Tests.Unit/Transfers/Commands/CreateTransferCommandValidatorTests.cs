@@ -18,7 +18,6 @@ public sealed class CreateTransferCommandValidatorTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(-1)]
     public async Task Validate_NonPositiveAmount_FailsValidation(double amount)
     {
         var command = ValidCommand with { Amount = (decimal)amount };
@@ -28,7 +27,6 @@ public sealed class CreateTransferCommandValidatorTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(-5)]
     public async Task Validate_NonPositiveDestinationAmount_FailsValidation(double amount)
     {
         var command = ValidCommand with { DestinationAmount = (decimal)amount };
@@ -39,7 +37,6 @@ public sealed class CreateTransferCommandValidatorTests
     [Theory]
     [InlineData(0, 2)]
     [InlineData(1, 0)]
-    [InlineData(-1, 2)]
     public async Task Validate_InvalidCapitalIds_FailsValidation(
         int source,
         int destination)

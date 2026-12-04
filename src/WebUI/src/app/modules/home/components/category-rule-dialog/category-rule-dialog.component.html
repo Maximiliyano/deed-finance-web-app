@@ -1,0 +1,48 @@
+<div class="dialog-header">
+  <h2 class="dialog-title">Always use this category?</h2>
+</div>
+
+<div class="dialog-body">
+  <p class="rule-lead">
+    Keep <strong>{{ data.categoryName }}</strong> for every bank transaction that contains the text below, now and in
+    the future.
+  </p>
+
+  <div class="form-group">
+    <label for="ruleText" class="form-label">When the text contains</label>
+    <input
+      id="ruleText"
+      class="input"
+      type="text"
+      maxlength="128"
+      autocomplete="off"
+      [value]="text()"
+      (input)="setText($event)"
+    />
+    @if (data.suggestions.length > 0) {
+      <div class="rule-chips" role="group" aria-label="Suggested text">
+        @for (suggestion of data.suggestions; track suggestion) {
+          <button
+            type="button"
+            class="segmented-btn"
+            [class.active]="text() === suggestion"
+            (click)="text.set(suggestion)"
+          >
+            {{ suggestion }}
+          </button>
+        }
+      </div>
+    }
+    <span class="form-hint">Part of the name is enough, capital letters do not matter. At least 3 characters.</span>
+  </div>
+
+  <label class="checkbox-row">
+    <input type="checkbox" class="checkbox" [checked]="convertPast()" (change)="setConvertPast($event)" />
+    <span class="checkbox-label">Also apply to past transactions</span>
+  </label>
+</div>
+
+<div class="dialog-footer">
+  <button type="button" class="btn btn-secondary btn-sm" (click)="skip()">Not now</button>
+  <button type="button" class="btn btn-primary btn-sm" [disabled]="!valid()" (click)="lock()">Lock it</button>
+</div>

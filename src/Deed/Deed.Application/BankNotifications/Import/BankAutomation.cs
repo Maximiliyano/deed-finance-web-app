@@ -31,7 +31,7 @@ internal sealed class BankAutomation(
         }
 
         var result = await ownTransferImporter
-            .TryAsync(connection, notification, match?.Identifier, cancellationToken)
+            .TryAsync(connection, notification, match is { Contact.IsOwn: true }, cancellationToken)
             .ConfigureAwait(false);
 
         return result switch

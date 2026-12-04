@@ -203,7 +203,10 @@ internal sealed class BankTransactionImporter(
             _rules[notification.CreatedBy] = rules;
         }
 
-        return rules.FirstOrDefault(r => r.Direction == notification.Direction && Mentions(notification, r.Counterparty));
+        return rules
+            .Where(r => r.Direction == notification.Direction && Mentions(notification, r.Counterparty))
+            .OrderByDescending(r => r.Counterparty.Length)
+            .FirstOrDefault();
     }
 
     internal static bool Mentions(

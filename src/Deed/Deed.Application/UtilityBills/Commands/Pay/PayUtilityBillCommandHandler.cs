@@ -2,6 +2,7 @@ using Deed.Application.Abstractions.Messaging;
 using Deed.Application.Auth;
 using Deed.Application.Capitals.Specifications;
 using Deed.Application.Exchanges;
+using Deed.Application.Expenses.Specifications;
 using Deed.Application.UtilityBills.Specifications;
 using Deed.Domain.Entities;
 using Deed.Domain.Errors;
@@ -24,6 +25,18 @@ internal sealed class PayUtilityBillCommandHandler(
         PayUtilityBillCommand command,
         CancellationToken cancellationToken)
     {
+        if (!user.IsAuthenticated)
+        {
+            var count = await expenseRepository
+                .CountAsync(new ExpenseByQueriesSpecification(user.Id), cancellationToken)
+                .ConfigureAwait(false);
+
+            if (count >= AuthConstants.EntityLimit)
+            {
+                return Result.Failure<int>(DomainErrors.Anonymous.LimitReached);
+            }
+        }
+
         var bill = await billRepository
             .GetAsync(new UtilityBillByIdSpecification(command.Id, user.Id), cancellationToken)
             .ConfigureAwait(false);

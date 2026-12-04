@@ -11,6 +11,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DialogRef } from '../../../../shared/components/dialogs/models/dialog-ref';
 import { CalculatorButtonComponent } from '../../../../shared/components/calculator-button/calculator-button.component';
+import { TagInputComponent } from '../../../../shared/components/inputs/tag-input/tag-input.component';
 import { NumericInputDirective } from '../../../../shared/directives/numeric-input.directive';
 import { DIALOG_DATA } from '../../../../shared/components/dialogs/models/dialog-consts';
 import { CapitalResponse } from '../../../capital/models/capital-response';
@@ -19,13 +20,21 @@ import { CategoryType } from '../../../../core/types/category-type';
 import { notFutureDate, utcTodayDateString } from '../../../../core/utils/date';
 import { CategoryService } from '../../../category/services/category.service';
 import { QuickTransactionDialogData } from './quick-transaction-dialog-data';
+import { isUsableRuleText, ruleSuggestions } from '../category-rule-dialog/rule-suggestions';
 
 @Component({
   selector: 'app-quick-transaction-dialog',
   templateUrl: './quick-transaction-dialog.component.html',
   styleUrl: './quick-transaction-dialog.component.scss',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormsModule, NumericInputDirective, CalculatorButtonComponent],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    FormsModule,
+    NumericInputDirective,
+    CalculatorButtonComponent,
+    TagInputComponent
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class QuickTransactionDialogComponent implements OnInit, AfterViewInit {
@@ -42,7 +51,7 @@ export class QuickTransactionDialogComponent implements OnInit, AfterViewInit {
   capitals: CapitalResponse[] = this.data.capitals;
 
   selectedCurrency(): string | null {
-    return this.capitals.find(c => c.id === this.form.value.capitalId)?.currency ?? null;
+    return this.capitals.find(c => c.id === this.form.getRawValue().capitalId)?.currency ?? null;
   }
   categories: CategoryResponse[] = this.data.categories.filter(c => !c.isDeleted);
   showNewCategory = false;
@@ -51,6 +60,10 @@ export class QuickTransactionDialogComponent implements OnInit, AfterViewInit {
   detailsOnly = false;
   isDuplicate = false;
   editId: number | null = null;
+  lockRule = false;
+  ruleText = '';
+  ruleConvert = true;
+  ruleChips: string[] = [];
 
   ngOnInit(): void {
     const e = this.data.editItem;
@@ -83,8 +96,15 @@ export class QuickTransactionDialogComponent implements OnInit, AfterViewInit {
         [Validators.required, notFutureDate]
       ],
       purpose: [e?.purpose ?? copy?.purpose ?? ''],
-      tags: [(e?.tagNames ?? copy?.tagNames ?? []).join(', ')]
+      tags: [[...(e?.tagNames ?? copy?.tagNames ?? [])]]
     });
+
+    if (this.isEdit) {
+      this.form.controls['capitalId'].disable({ emitEvent: false });
+    }
+
+    this.ruleChips = ruleSuggestions(e?.purpose);
+    this.ruleText = this.ruleChips[0] ?? '';
 
     if (this.detailsOnly) {
       this.form.controls['amount'].disable({ emitEvent: false });
@@ -104,17 +124,18 @@ export class QuickTransactionDialogComponent implements OnInit, AfterViewInit {
     });
   }
 
-  private parseTags(): string[] {
-    const raw = String(this.form.getRawValue().tags ?? '');
+  private currentTags(): string[] {
+    return (this.form.getRawValue().tags as string[] | null) ?? [];
+  }
 
-    return [
-      ...new Set(
-        raw
-          .split(',')
-          .map(tag => tag.trim())
-          .filter(Boolean)
-      )
-    ];
+  get lockAvailable(): boolean {
+    return (
+      this.isEdit && this.detailsOnly && Number(this.form.getRawValue().categoryId) !== this.data.editItem?.categoryId
+    );
+  }
+
+  get ruleInvalid(): boolean {
+    return this.lockAvailable && this.lockRule && !isUsableRuleText(this.ruleText);
   }
 
   get isExpense(): boolean {
@@ -167,7 +188,9 @@ export class QuickTransactionDialogComponent implements OnInit, AfterViewInit {
         paymentDate: v.paymentDate,
         purpose: v.purpose || null,
         date: v.paymentDate,
-        tagNames: this.tagsChanged() ? this.parseTags() : undefined
+        tagNames: this.tagsChanged() ? this.currentTags() : undefined,
+        lockRule:
+          this.lockAvailable && this.lockRule ? { text: this.ruleText.trim(), convertPast: this.ruleConvert } : null
       });
     } else {
       this.dialogRef.close({
@@ -176,7 +199,7 @@ export class QuickTransactionDialogComponent implements OnInit, AfterViewInit {
         amount: Number(v.amount),
         paymentDate: v.paymentDate,
         purpose: v.purpose || null,
-        tagNames: this.isExpense && this.parseTags().length ? this.parseTags() : null
+        tagNames: this.isExpense && this.currentTags().length ? this.currentTags() : null
       });
     }
   }
@@ -184,7 +207,7 @@ export class QuickTransactionDialogComponent implements OnInit, AfterViewInit {
   private tagsChanged(): boolean {
     const before = (this.data.editItem?.tagNames ?? []).join('|');
 
-    return this.isExpense && this.parseTags().join('|') !== before;
+    return this.isExpense && this.currentTags().join('|') !== before;
   }
 
   cancel(): void {

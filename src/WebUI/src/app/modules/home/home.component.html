@@ -23,6 +23,12 @@
   }
 
   @defer (on viewport) {
+    <app-budget-charts id="charts" />
+  } @placeholder {
+    <div class="section-spinner" id="charts"><span class="circle-spinner"></span></div>
+  }
+
+  @defer (on viewport) {
     <app-budget-planner />
   } @placeholder {
     <div class="section-spinner" id="budgetEstimations"><span class="circle-spinner"></span></div>

@@ -17,8 +17,8 @@ internal sealed class CreateCategoryCommandValidator : AbstractValidator<CreateC
             .WithError(ValidationErrors.Category.EmptyName)
             .MaximumLength(ValidationConstants.MaxLengthName)
             .WithError(ValidationErrors.Category.NameTooLong)
-            .MustAsync(async (name, ct) =>
-                !await repository.AnyAsync(new CategoryByNameSpecification(name), ct).ConfigureAwait(false))
+            .MustAsync(async (command, name, ct) =>
+                !await repository.AnyAsync(new CategoryByNameSpecification(name, command.Type), ct).ConfigureAwait(false))
             .WithError(ValidationErrors.Category.AlreadyExists);
 
         RuleFor(c => c.Type)

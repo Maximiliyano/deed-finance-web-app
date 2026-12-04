@@ -132,17 +132,70 @@ public sealed class BankCounterpartyMatcherTests
     }
 
     [Fact]
-    public void Match_OwnContactIsNeverMatchedByName()
+    public void Match_OwnContactByNameWithoutATransferCue_IsNotMatched()
     {
         // Arrange
-        var own = Contact(1, "Ivan Petrenko", Id(BankContactIdentifierType.Card, "1234"));
-        own.IsOwn = true;
+        var own = OwnContact();
 
         // Act
-        var match = BankCounterpartyMatcher.Match(Notification("Ivan Petrenko", null), [own]);
+        var match = BankCounterpartyMatcher.Match(Notification("Salary for Ivan Petrenko", null), [own]);
 
         // Assert
         match.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("Ivan Petrenko - Від: Ivan Petrenko")]
+    [InlineData("Переказ Petrenko Ivan")]
+    [InlineData("From Ivan Petrenko")]
+    public void Match_OwnContactByNameWithATransferCue_IsMatchedWithoutAnIdentifier(string text)
+    {
+        // Arrange
+        var own = OwnContact();
+
+        // Act
+        var match = BankCounterpartyMatcher.Match(Notification(text, null), [own]);
+
+        // Assert
+        match.Should().NotBeNull();
+        match!.Contact.IsOwn.Should().BeTrue();
+        match.ByIdentifier.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Match_OwnContactByNameOnATransferTypedRow_IsMatched()
+    {
+        // Arrange
+        var own = OwnContact();
+        var notification = Notification("Ivan Petrenko", null);
+        notification.Type = BankTransactionType.Transfer;
+
+        // Act
+        var match = BankCounterpartyMatcher.Match(notification, [own]);
+
+        // Assert
+        match.Should().NotBeNull();
+    }
+
+    [Theory]
+    [InlineData("Від: 1234", true)]
+    [InlineData("Ivan - з картки 1234", true)]
+    [InlineData("Transfer to 1234", true)]
+    [InlineData("Order 1234", false)]
+    [InlineData("Photo1234", false)]
+    [InlineData("Від: 12345", false)]
+    public void Match_BareCardTail_OnlyCountsDirectlyAfterACardWord(
+        string text,
+        bool expected)
+    {
+        // Arrange
+        var contacts = new List<BankContact> { Contact(1, "Shop", Id(BankContactIdentifierType.Card, "1234")) };
+
+        // Act
+        var match = BankCounterpartyMatcher.Match(Notification(text, null), contacts);
+
+        // Assert
+        (match is not null).Should().Be(expected);
     }
 
     [Fact]
@@ -170,6 +223,14 @@ public sealed class BankCounterpartyMatcherTests
 
         // Assert
         match.Should().BeNull();
+    }
+
+    private static BankContact OwnContact()
+    {
+        var own = Contact(1, "Ivan Petrenko", Id(BankContactIdentifierType.Card, "6176"));
+        own.IsOwn = true;
+
+        return own;
     }
 
     private static BankContactIdentifier Id(

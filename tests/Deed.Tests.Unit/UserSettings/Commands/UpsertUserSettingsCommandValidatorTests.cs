@@ -23,124 +23,110 @@ public sealed class UpsertUserSettingsCommandValidatorTests
     [Fact]
     public async Task Validate_ValidCommand_PassesValidation()
     {
-        var result = await _validator.TestValidateAsync(ValidCommand);
+        // Arrange
+        var command = ValidCommand;
+
+        // Act
+        var result = await _validator.TestValidateAsync(command);
+
+        // Assert
         result.ShouldNotHaveAnyValidationErrors();
     }
 
     [Fact]
     public async Task Validate_CurrencyNone_FailsValidation()
     {
+        // Arrange
         var command = ValidCommand with { Currency = nameof(CurrencyType.None) };
+
+        // Act
         var result = await _validator.TestValidateAsync(command);
+
+        // Assert
         result.ShouldHaveValidationErrorFor(c => c.Currency);
     }
 
     [Fact]
-    public async Task Validate_BalanceReminderCronExceedsMaxLength_FailsValidation()
+    public async Task Validate_ReminderCronsAroundMaxLength_FailOnlyAboveIt()
     {
-        var command = ValidCommand with { BalanceReminderCron = new string('a', 129) };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.BalanceReminderCron);
+        // Arrange
+        var atMax = ValidCommand with
+        {
+            BalanceReminderCron = new string('a', 128),
+            ExpenseReminderCron = new string('a', 128),
+            DebtReminderCron = new string('a', 128)
+        };
+        var above = ValidCommand with
+        {
+            BalanceReminderCron = new string('a', 129),
+            ExpenseReminderCron = new string('a', 129),
+            DebtReminderCron = new string('a', 129)
+        };
+
+        // Act
+        var okResult = await _validator.TestValidateAsync(atMax);
+        var failResult = await _validator.TestValidateAsync(above);
+
+        // Assert
+        okResult.ShouldNotHaveAnyValidationErrors();
+        failResult.ShouldHaveValidationErrorFor(c => c.BalanceReminderCron);
+        failResult.ShouldHaveValidationErrorFor(c => c.ExpenseReminderCron);
+        failResult.ShouldHaveValidationErrorFor(c => c.DebtReminderCron);
     }
 
-    [Fact]
-    public async Task Validate_BalanceReminderCronAtMaxLength_PassesValidation()
+    [Theory]
+    [InlineData("bad")]
+    [InlineData(null)]
+    public async Task Validate_EnabledUtilityBillReminderWithInvalidCron_FailsValidation(string? cron)
     {
-        var command = ValidCommand with { BalanceReminderCron = new string('a', 128) };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldNotHaveValidationErrorFor(c => c.BalanceReminderCron);
-    }
+        // Arrange
+        _cron.IsValid(cron).Returns(false);
+        var command = ValidCommand with { UtilityBillReminderEnabled = true, UtilityBillReminderCron = cron };
 
-    [Fact]
-    public async Task Validate_ExpenseReminderCronExceedsMaxLength_FailsValidation()
-    {
-        var command = ValidCommand with { ExpenseReminderCron = new string('a', 129) };
+        // Act
         var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.ExpenseReminderCron);
-    }
 
-    [Fact]
-    public async Task Validate_ExpenseReminderCronAtMaxLength_PassesValidation()
-    {
-        var command = ValidCommand with { ExpenseReminderCron = new string('a', 128) };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldNotHaveValidationErrorFor(c => c.ExpenseReminderCron);
-    }
-
-    [Fact]
-    public async Task Validate_DebtReminderCronExceedsMaxLength_FailsValidation()
-    {
-        var command = ValidCommand with { DebtReminderCron = new string('a', 129) };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.DebtReminderCron);
-    }
-
-    [Fact]
-    public async Task Validate_DebtReminderCronAtMaxLength_PassesValidation()
-    {
-        var command = ValidCommand with { DebtReminderCron = new string('a', 128) };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldNotHaveValidationErrorFor(c => c.DebtReminderCron);
-    }
-
-    [Fact]
-    public async Task Validate_EnabledUtilityBillReminderWithInvalidCron_FailsValidation()
-    {
-        _cron.IsValid("bad").Returns(false);
-        var command = ValidCommand with { UtilityBillReminderEnabled = true, UtilityBillReminderCron = "bad" };
-        var result = await _validator.TestValidateAsync(command);
+        // Assert
         result.ShouldHaveValidationErrorFor(c => c.UtilityBillReminderCron);
     }
 
     [Fact]
-    public async Task Validate_EnabledUtilityBillReminderWithoutCron_FailsValidation()
+    public async Task Validate_DisabledUtilityBillReminderIgnoresTheCron()
     {
-        _cron.IsValid(null).Returns(false);
-        var command = ValidCommand with { UtilityBillReminderEnabled = true, UtilityBillReminderCron = null };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.UtilityBillReminderCron);
-    }
-
-    [Fact]
-    public async Task Validate_DisabledUtilityBillReminderWithoutCron_PassesValidation()
-    {
+        // Arrange
         _cron.IsValid(Arg.Any<string?>()).Returns(false);
+
+        // Act
         var result = await _validator.TestValidateAsync(ValidCommand);
+
+        // Assert
         result.ShouldNotHaveValidationErrorFor(c => c.UtilityBillReminderCron);
     }
 
-    [Fact]
-    public async Task Validate_UtilityBillReminderCronExceedsMaxLength_FailsValidation()
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("", true)]
+    [InlineData("Europe/Kyiv", true)]
+    [InlineData("Nowhere/Land", false)]
+    [InlineData("GMT+2", false)]
+    public async Task Validate_TimeZone_OnlyKnownOrEmptyPasses(
+        string? zone,
+        bool valid)
     {
-        var command = ValidCommand with { UtilityBillReminderEnabled = true, UtilityBillReminderCron = new string('a', 129) };
+        // Arrange
+        var command = ValidCommand with { TimeZoneId = zone };
+
+        // Act
         var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.UtilityBillReminderCron);
-    }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("UTC")]
-    [InlineData("Europe/Kyiv")]
-    public async Task Validate_KnownOrEmptyTimeZone_PassesValidation(string? zone)
-    {
-        var result = await _validator.TestValidateAsync(ValidCommand with { TimeZoneId = zone });
-        result.ShouldNotHaveValidationErrorFor(c => c.TimeZoneId);
-    }
-
-    [Theory]
-    [InlineData("Nowhere/Land")]
-    [InlineData("GMT+2")]
-    public async Task Validate_UnknownTimeZone_FailsValidation(string zone)
-    {
-        var result = await _validator.TestValidateAsync(ValidCommand with { TimeZoneId = zone });
-        result.ShouldHaveValidationErrorFor(c => c.TimeZoneId);
-    }
-
-    [Fact]
-    public async Task Validate_TimeZoneExceedsMaxLength_FailsValidation()
-    {
-        var result = await _validator.TestValidateAsync(ValidCommand with { TimeZoneId = new string('a', 65) });
-        result.ShouldHaveValidationErrorFor(c => c.TimeZoneId);
+        // Assert
+        if (valid)
+        {
+            result.ShouldNotHaveValidationErrorFor(c => c.TimeZoneId);
+        }
+        else
+        {
+            result.ShouldHaveValidationErrorFor(c => c.TimeZoneId);
+        }
     }
 }

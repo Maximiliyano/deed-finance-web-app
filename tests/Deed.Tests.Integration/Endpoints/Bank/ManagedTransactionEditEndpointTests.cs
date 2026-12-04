@@ -126,6 +126,38 @@ public sealed class ManagedTransactionEditEndpointTests(DeedApiFactory factory)
     }
 
     [Fact]
+    public async Task Expense_ThatCameFromTheBank_CannotChangeCapitalEvenWhenTheCapitalIsNoLongerManaged()
+    {
+        // Arrange
+        string userId = NewUserId("owner");
+        HttpClient user = ClientFor(userId);
+        int source = await ApiHelpers.CreateCapitalAsync(user, "UAH", 600m);
+        int other = await ApiHelpers.CreateCapitalAsync(user, "UAH", 300m);
+        (int first, int second) = await TwoCategoriesAsync(CategoryType.Expenses);
+        int expenseId = await SeedExpenseAsync(userId, source, 100m, first, DateTimeOffset.UtcNow.AddHours(-4));
+
+        // Act
+        HttpResponseMessage moved = await user.PutAsJsonAsync("/api/expenses", new { id = expenseId, capitalId = other });
+
+        // Assert
+        moved.IsSuccessStatusCode.Should().BeFalse();
+        (await moved.Content.ReadAsStringAsync()).Should().Contain("Capital.BankRowLocked");
+        (await LoadExpenseAsync(expenseId)).CapitalId.Should().Be(source);
+        (await ApiHelpers.GetCapitalAsync(user, source)).Balance.Should().Be(600m);
+        (await ApiHelpers.GetCapitalAsync(user, other)).Balance.Should().Be(300m);
+
+        // Act
+        HttpResponseMessage recategorised = await user.PutAsJsonAsync("/api/expenses", new { id = expenseId, categoryId = second, purpose = "Fixed" });
+
+        // Assert
+        recategorised.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        Expense edited = await LoadExpenseAsync(expenseId);
+        edited.CategoryId.Should().Be(second);
+        edited.CapitalId.Should().Be(source);
+        (await ApiHelpers.GetCapitalAsync(user, source)).Balance.Should().Be(600m);
+    }
+
+    [Fact]
     public async Task Income_OnAManagedCapital_AmountIsLockedWhileNoteCategoryAndTheBankTimeAreKept()
     {
         // Arrange

@@ -39,7 +39,7 @@ internal sealed class ReapplyBankContactsCommandHandler(
 
         if (contacts.Count == 0)
         {
-            return Result.Success(new BankContactReapplyResponse(command.DryRun, 0, 0, 0, []));
+            return Result.Success(new BankContactReapplyResponse(command.DryRun, 0, 0, 0, new BankContactReapplySkippedResponse(0, 0, 0, 0), []));
         }
 
         var connections = (await connectionRepository
@@ -101,6 +101,7 @@ internal sealed class ReapplyBankContactsCommandHandler(
             items.Count(i => i.Outcome is "Planned" or "Applied" or "Skipped"),
             items.Count(i => i.Outcome == "Applied"),
             items.Count(i => i.Outcome == "NeedsYou"),
+            BankContactReapplyPlanner.Summarize(input, plan),
             items);
 
         Log.Information(

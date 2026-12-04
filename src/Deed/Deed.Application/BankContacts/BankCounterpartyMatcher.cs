@@ -33,7 +33,8 @@ internal static partial class BankCounterpartyMatcher
             return byIdentifier.Select(m => m.Contact.Id).Distinct().Count() == 1 ? byIdentifier[0] : null;
         }
 
-        var byName = MatchByName(text, contacts);
+        var transferLike = notification.Type == BankTransactionType.Transfer || TransferCue().IsMatch(text);
+        var byName = MatchByName(text, transferLike, contacts);
 
         return byName.Count == 1 ? new BankCounterpartyMatch(byName[0], null) : null;
     }
@@ -71,12 +72,13 @@ internal static partial class BankCounterpartyMatcher
 
     private static List<BankContact> MatchByName(
         string text,
+        bool transferLike,
         IReadOnlyList<BankContact> contacts)
     {
         var normalized = BankCategoryResolver.Normalize(text);
         var matches = new List<BankContact>();
 
-        foreach (var contact in contacts.Where(c => !c.IsOwn))
+        foreach (var contact in contacts.Where(c => transferLike || !c.IsOwn))
         {
             var tokens = BankCategoryResolver.Normalize(contact.Name).Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
@@ -101,6 +103,11 @@ internal static partial class BankCounterpartyMatcher
         }
 
         foreach (Match match in MaskedCard().Matches(text))
+        {
+            tails.Add(match.Groups[1].Value);
+        }
+
+        foreach (Match match in KeywordCard().Matches(text))
         {
             tails.Add(match.Groups[1].Value);
         }
@@ -130,6 +137,12 @@ internal static partial class BankCounterpartyMatcher
 
     [GeneratedRegex(@"[*xX×….]\s?(\d{4})(?!\d)", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
     private static partial Regex MaskedCard();
+
+    [GeneratedRegex(@"(?<![\p{L}\d])(?:від|з\s+картки|з\s+карти|на\s+картку|на\s+карту|картк[аиу]|карт[уи]|card|from|to)\s*[:\-]?\s*(\d{4})(?!\d)", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 100)]
+    private static partial Regex KeywordCard();
+
+    [GeneratedRegex(@"(?<![\p{L}\d])(?:від|з\s+картки|на\s+картку|переказ|from|transfer)(?![\p{L}\d])", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 100)]
+    private static partial Regex TransferCue();
 
     [GeneratedRegex(@"\+?\d[\d \-()]{7,}\d", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
     private static partial Regex PhoneNumber();

@@ -2,6 +2,27 @@
 
 @include sheet.sheet-layout;
 
+.est-status {
+  flex-wrap: nowrap;
+
+  .segmented-btn {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .est-status-done.active {
+    border-color: var(--success);
+    background: var(--success-bg);
+    color: var(--success);
+  }
+
+  .est-status-skip.active {
+    border-color: var(--danger);
+    background: var(--danger-bg);
+    color: var(--danger);
+  }
+}
+
 .est-summary-row {
   display: flex;
   align-items: center;

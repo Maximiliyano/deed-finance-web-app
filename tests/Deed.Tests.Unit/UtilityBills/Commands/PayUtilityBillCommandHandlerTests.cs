@@ -34,6 +34,23 @@ public sealed class PayUtilityBillCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_AnonymousUserAtTheEntityLimit_IsRejectedAndNothingIsSaved()
+    {
+        // Arrange
+        _userMock.IsAuthenticated.Returns(false);
+        _expenseRepositoryMock.CountAsync(Arg.Any<ExpenseByQueriesSpecification>()).Returns(AuthConstants.EntityLimit);
+
+        // Act
+        var result = await _handler.Handle(new PayUtilityBillCommand(1, 480m, DateTimeOffset.UtcNow), CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.Errors.Should().ContainSingle().Which.Should().Be(DomainErrors.Anonymous.LimitReached);
+        _expenseRepositoryMock.DidNotReceive().Create(Arg.Any<Expense>());
+        await _unitOfWorkMock.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task Handle_WhenValid_CreatesExpenseAndDeductsCapitalBalance()
     {
         // Arrange

@@ -12,77 +12,61 @@ public sealed class CreateGoalCommandValidatorTests
         "Save for car", 10000m, nameof(CurrencyType.UAH), 0m, null, null);
 
     [Fact]
-    public async Task Validate_ValidCommand_PassesValidation()
+    public async Task Validate_ValidCommandAtMaxLengths_PassesValidation()
     {
-        var result = await _validator.TestValidateAsync(ValidCommand);
+        // Arrange
+        var command = ValidCommand with { Title = new string('a', 64), Note = new string('a', 512) };
+
+        // Act
+        var result = await _validator.TestValidateAsync(command);
+
+        // Assert
         result.ShouldNotHaveAnyValidationErrors();
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData(null)]
-    public async Task Validate_EmptyTitle_FailsValidation(string? title)
-    {
-        var command = ValidCommand with { Title = title! };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.Title);
-    }
-
     [Fact]
-    public async Task Validate_TitleExceedsMaxLength_FailsValidation()
+    public async Task Validate_EmptyTitleOrTooLongTexts_FailsEachProperty()
     {
-        var command = ValidCommand with { Title = new string('a', 65) };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.Title);
+        // Arrange
+        var empty = ValidCommand with { Title = "" };
+        var tooLong = ValidCommand with { Title = new string('a', 65), Note = new string('a', 513) };
+
+        // Act
+        var emptyResult = await _validator.TestValidateAsync(empty);
+        var longResult = await _validator.TestValidateAsync(tooLong);
+
+        // Assert
+        emptyResult.ShouldHaveValidationErrorFor(c => c.Title);
+        longResult.ShouldHaveValidationErrorFor(c => c.Title);
+        longResult.ShouldHaveValidationErrorFor(c => c.Note);
     }
 
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    public async Task Validate_TargetAmountNotGreaterThanZero_FailsValidation(decimal amount)
+    public async Task Validate_NonPositiveTargetAmount_FailsValidation(decimal amount)
     {
+        // Arrange
         var command = ValidCommand with { TargetAmount = amount };
+
+        // Act
         var result = await _validator.TestValidateAsync(command);
+
+        // Assert
         result.ShouldHaveValidationErrorFor(c => c.TargetAmount);
     }
 
     [Fact]
-    public async Task Validate_CurrencyNone_FailsValidation()
+    public async Task Validate_NoCurrencyAndNegativeCurrentAmount_FailsValidation()
     {
-        var command = ValidCommand with { Currency = nameof(CurrencyType.None) };
+        // Arrange
+        var command = ValidCommand with { Currency = nameof(CurrencyType.None), CurrentAmount = -1m };
+
+        // Act
         var result = await _validator.TestValidateAsync(command);
+
+        // Assert
         result.ShouldHaveValidationErrorFor(c => c.Currency);
-    }
-
-    [Fact]
-    public async Task Validate_NegativeCurrentAmount_FailsValidation()
-    {
-        var command = ValidCommand with { CurrentAmount = -1m };
-        var result = await _validator.TestValidateAsync(command);
         result.ShouldHaveValidationErrorFor(c => c.CurrentAmount);
-    }
-
-    [Fact]
-    public async Task Validate_ZeroCurrentAmount_PassesValidation()
-    {
-        var command = ValidCommand with { CurrentAmount = 0m };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldNotHaveValidationErrorFor(c => c.CurrentAmount);
-    }
-
-    [Fact]
-    public async Task Validate_NoteExceedsMaxLength_FailsValidation()
-    {
-        var command = ValidCommand with { Note = new string('a', 513) };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.Note);
-    }
-
-    [Fact]
-    public async Task Validate_NoteAtMaxLength_PassesValidation()
-    {
-        var command = ValidCommand with { Note = new string('a', 512) };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldNotHaveValidationErrorFor(c => c.Note);
     }
 }

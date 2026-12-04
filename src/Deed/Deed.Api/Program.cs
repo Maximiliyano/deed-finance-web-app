@@ -4,7 +4,6 @@ using Deed.Api.Hubs;
 using Deed.Application;
 using Deed.Application.Abstractions.Settings;
 using Deed.Infrastructure;
-using HealthChecks.UI.Client;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Serilog;
 
@@ -69,7 +68,12 @@ app.MapHealthChecks("health/live", new HealthCheckOptions
 
 app.MapHealthChecks("health", new HealthCheckOptions
 {
-    ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponse
+    ResponseWriter = (context, report) =>
+    {
+        context.Response.ContentType = "application/json";
+
+        return context.Response.WriteAsync($"{{\"status\":\"{report.Status}\"}}");
+    }
 }).AllowAnonymous();
 
 app.MapEndpoints();

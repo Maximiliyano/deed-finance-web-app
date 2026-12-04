@@ -20,6 +20,20 @@
     opacity: 0.6;
     cursor: not-allowed;
   }
+
+  &.is-compact {
+    justify-content: center;
+    width: var(--ctl-h);
+    height: var(--ctl-h);
+    min-height: var(--ctl-h);
+    padding: 0;
+
+    .icon-current {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+    }
+  }
 }
 
 .icon-current {

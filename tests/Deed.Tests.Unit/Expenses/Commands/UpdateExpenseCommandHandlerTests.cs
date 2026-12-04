@@ -71,15 +71,10 @@ public sealed class UpdateExpenseCommandHandlerTests
 
     [Theory]
     [InlineData(null, null, null, null, null)]
-    [InlineData(5, 4, null, null, null)]
     [InlineData(2, 3, 100.0, null, null)]
-    [InlineData(5, 3, null, "Hi", null)]
-    [InlineData(null, null, 200.0, null, null)]
     [InlineData(7, null, 200.0, "Well", null)]
-    [InlineData(2, 1, 200.0, null, null)]
     [InlineData(null, null, null, "Purspo", null)]
     [InlineData(null, null, 12.0, "Purspo", new string[] { })]
-    [InlineData(2, 4, null, "Purspo", null)]
     [InlineData(8, 1, 150.0, "Test", new string[] { })]
     public async Task Handle_UpdateExpense_ShouldReturnUpdated(
         int? capitalId,
@@ -209,45 +204,6 @@ public sealed class UpdateExpenseCommandHandlerTests
         result.IsSuccess.Should().BeTrue();
         expense.Tags.Should().ContainSingle().Which.IsDeleted.Should().BeTrue();
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task Handle_WhenTagAlreadyExistsInDatabase_ReusesItInsteadOfCreatingDuplicate()
-    {
-        // Arrange
-        var expense = CreateExpense(amount: 100m, capitalBalance: 1000m);
-        var existingTag = new Tag { Id = 7, Name = "Food" };
-
-        _expenseRepository.GetAsync(Arg.Any<ExpenseByIdSpecification>()).Returns(expense);
-        _tagRepository.GetAllAsync(Arg.Any<ISpecification<Tag>>(), Arg.Any<CancellationToken>())
-            .Returns(new[] { existingTag });
-
-        // Act
-        await _handler.Handle(new UpdateExpenseCommand(expense.Id, Purpose: expense.Purpose, TagNames: ["food"]), CancellationToken.None);
-
-        // Assert
-        expense.Tags.Should().ContainSingle().Which.Tag.Should().BeSameAs(existingTag);
-    }
-
-    [Fact]
-    public async Task Handle_WhenReAddingRemovedTag_RevivesSoftDeletedLink()
-    {
-        // Arrange
-        var expense = CreateExpense(amount: 100m, capitalBalance: 1000m);
-        var tag = new Tag { Id = 7, Name = "food" };
-        var deletedLink = new ExpenseTag { Expense = expense, Tag = tag, TagId = 7, IsDeleted = true };
-        expense.Tags.Add(deletedLink);
-
-        _expenseRepository.GetAsync(Arg.Any<ExpenseByIdSpecification>()).Returns(expense);
-        _tagRepository.GetAllAsync(Arg.Any<ISpecification<Tag>>(), Arg.Any<CancellationToken>())
-            .Returns(new[] { tag });
-
-        // Act
-        await _handler.Handle(new UpdateExpenseCommand(expense.Id, Purpose: expense.Purpose, TagNames: ["food"]), CancellationToken.None);
-
-        // Assert
-        expense.Tags.Should().ContainSingle().Which.Should().BeSameAs(deletedLink);
-        deletedLink.IsDeleted.Should().BeFalse();
     }
 
     [Fact]

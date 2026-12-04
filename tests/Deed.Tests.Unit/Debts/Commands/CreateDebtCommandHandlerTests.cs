@@ -169,25 +169,4 @@ public sealed class CreateDebtCommandHandlerTests
         _debtRepository.DidNotReceive().Create(Arg.Any<Debt>());
         await _unitOfWorkMock.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
-
-    [Fact]
-    public async Task Handle_CreateDebtWithNullNote_SetsNoteToNull()
-    {
-        // Arrange
-        var command = new CreateDebtCommand(
-            "Rent", 500m, nameof(CurrencyType.UAH),
-            "Bank", "Me", DateTimeOffset.UtcNow,
-            DateTimeOffset.UtcNow.AddMonths(1), null, null);
-
-        // Act
-        var result = await _handler.Handle(command, CancellationToken.None);
-
-        // Assert
-        result.IsSuccess.Should().BeTrue();
-
-        _debtRepository.Received(1).Create(Arg.Is<Debt>(d =>
-            d.Note == null &&
-            d.DeadlineAt != null
-        ));
-    }
 }

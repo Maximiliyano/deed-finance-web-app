@@ -47,7 +47,6 @@ internal sealed class SoftDeletePurgeService(
             .ExecuteDeleteAsync(cancellationToken);
 
         purged += await Expired<BankConnection>(cutoff).ExecuteDeleteAsync(cancellationToken);
-        purged += await Expired<UserDevice>(cutoff).ExecuteDeleteAsync(cancellationToken);
         purged += await Expired<Exchange>(cutoff).ExecuteDeleteAsync(cancellationToken);
 
         Log.Information("Soft delete purge removed {Count} records deleted before {Cutoff:u}", purged, cutoff);

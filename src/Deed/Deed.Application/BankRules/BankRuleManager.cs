@@ -14,8 +14,16 @@ internal sealed class BankRuleManager(
     IBankNotificationRepository notifications,
     IBankConnectionRepository connections)
 {
+    private const int MinTextLength = 3;
     private const int MaxCounterpartyLength = 128;
     private const int MaxConvertedRows = 2000;
+
+    internal static bool IsUsableText(
+        BankNotification notification,
+        string text)
+        => text.Length is >= MinTextLength and <= MaxCounterpartyLength
+            && text.Any(char.IsLetter)
+            && BankTransactionImporter.Mentions(notification, text);
 
     internal static string? NameOf(BankNotification notification)
     {

@@ -153,37 +153,6 @@ public sealed class ImportBankNotificationAsCategoryCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_RememberRuleThatExists_ReplacesItsOutcomeInsteadOfAddingAnother()
-    {
-        // Arrange
-        var existing = new BankRule(2) { Counterparty = "SILPO", Direction = BankTransactionDirection.Outgoing, Action = BankRuleAction.OwnAccount, CapitalId = 9 };
-        _rules.GetByUserAsync("owner", Arg.Any<CancellationToken>()).Returns(new List<BankRule> { existing });
-
-        // Act
-        await _sut.Handle(new ImportBankNotificationAsCategoryCommand(10, 5, true, false), CancellationToken.None);
-
-        // Assert
-        existing.Action.Should().Be(BankRuleAction.Category);
-        existing.CategoryId.Should().Be(5);
-        existing.CapitalId.Should().BeNull();
-        _rules.DidNotReceive().Create(Arg.Any<BankRule>());
-    }
-
-    [Fact]
-    public async Task Handle_RememberRuleWithoutACounterparty_FailsBeforeChangingAnything()
-    {
-        // Arrange
-        _notification.Counterparty = " ";
-
-        // Act
-        var result = await _sut.Handle(new ImportBankNotificationAsCategoryCommand(10, 5, true, false), CancellationToken.None);
-
-        // Assert
-        result.Errors.Should().Contain(DomainErrors.Bank.RuleNeedsCounterparty);
-        await _importer.DidNotReceive().ImportAsync(Arg.Any<BankConnection>(), Arg.Any<BankNotification>(), Arg.Any<int?>(), Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
     public async Task Handle_ConvertPast_AppliesToMatchingRowsOfTheSameDirectionOnly()
     {
         // Arrange

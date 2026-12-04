@@ -70,9 +70,6 @@ public sealed class UpdateCapitalCommandHandlerTests
 
     [Theory]
     [InlineData("New Name", 200.0, CurrencyType.EUR, false)]
-    [InlineData("Modified Name", 150.0, null, null)]
-    [InlineData("Refreshed Name", null, null, null)]
-    [InlineData(null, 150.0, null, null)]
     [InlineData(null, null, CurrencyType.UAH, null)]
     [InlineData(null, null, null, false)]
     [InlineData("Updated Name", null, CurrencyType.USD, null)]

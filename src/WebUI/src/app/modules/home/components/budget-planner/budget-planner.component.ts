@@ -14,6 +14,8 @@ import {
   SortToolbarComponent
 } from '../../../../shared/components/sort-toolbar/sort-toolbar.component';
 import { SharedModule } from '../../../../shared/shared.module';
+import { reorderEnabled } from '../../../../shared/utils/reorder-preference';
+import { SwipeRowDirective } from '../../../../shared/directives/swipe-row.directive';
 import { convertCurrency } from '../../../../shared/utils/currency-conversion.util';
 import { BudgetEstimation } from '../../models/budget-estimation';
 import { BudgetEstimationForm } from '../../models/budget-estimation-form';
@@ -26,7 +28,6 @@ import { GoalService } from '../../services/goal.service';
 import { Goal } from '../../models/goal.model';
 import { BudgetEstimationDialogComponent } from '../budget-estimation-dialog/budget-estimation-dialog.component';
 import { BudgetEstimationDialogData } from '../budget-estimation-dialog/budget-estimation-dialog-data';
-import { BudgetChartsComponent } from './budget-charts/budget-charts.component';
 import { BUDGET_BAR_COLORS } from './budget-planner.constants';
 import { PeriodBarComponent } from '../period-bar/period-bar.component';
 import { createReorderMode } from '../reorder/reorder-mode';
@@ -58,8 +59,8 @@ function sortEstimations(items: readonly BudgetEstimation[], by: EstimationSort)
   imports: [
     SharedModule,
     DragDropModule,
+    SwipeRowDirective,
     PeriodBarComponent,
-    BudgetChartsComponent,
     SortToolbarComponent,
     PanelStateComponent,
     MoveButtonsComponent
@@ -77,7 +78,6 @@ export class BudgetPlannerComponent implements OnInit {
 
   protected readonly barColors = BUDGET_BAR_COLORS;
   protected readonly defaultCurrency = CURRENCY_DEFAULT;
-  protected readonly showCharts = signal(false);
   protected readonly sortOptions = NAMED_AMOUNT_SORT_OPTIONS;
   protected readonly reorder = createReorderMode();
   protected readonly sortBy = signal<EstimationSort>('custom');
@@ -96,7 +96,8 @@ export class BudgetPlannerComponent implements OnInit {
   }
 
   protected readonly canReorder = computed(
-    () => this.sortBy() === 'custom' && !this.store.isAnonymous() && this.sortedEstimations().length > 1
+    () =>
+      reorderEnabled() && this.sortBy() === 'custom' && !this.store.isAnonymous() && this.sortedEstimations().length > 1
   );
   protected readonly reordering = computed(() => this.reorder.active() && this.canReorder());
   protected readonly isProfitable = computed(() => this.store.profit() >= 0);
@@ -224,10 +225,6 @@ export class BudgetPlannerComponent implements OnInit {
     const converted = fromCurrency ? this.convertUserCurrency(amount, fromCurrency) : amount;
 
     return Math.min(100, Math.round((converted / totalCapital) * 100));
-  }
-
-  protected toggleCharts(): void {
-    this.showCharts.update(value => !value);
   }
 
   protected dropEstimation(event: { previousIndex: number; currentIndex: number }): void {
@@ -378,7 +375,23 @@ export class BudgetPlannerComponent implements OnInit {
 
   protected toggleEstimationCancelled(estimation: BudgetEstimation, event: Event): void {
     event.stopPropagation();
+    this.setCancelled(estimation);
+  }
 
+  protected toggleEstimationCompleted(estimation: BudgetEstimation, event: Event): void {
+    event.stopPropagation();
+    this.setCompleted(estimation);
+  }
+
+  protected swipeComplete(estimation: BudgetEstimation): void {
+    this.setCompleted(estimation);
+  }
+
+  protected swipeCancel(estimation: BudgetEstimation): void {
+    this.setCancelled(estimation);
+  }
+
+  private setCancelled(estimation: BudgetEstimation): void {
     const request: UpdateBudgetEstimationRequest = {
       description: estimation.description,
       budgetAmount: estimation.budgetAmount,
@@ -397,15 +410,13 @@ export class BudgetPlannerComponent implements OnInit {
       });
   }
 
-  protected toggleEstimationCompleted(estimation: BudgetEstimation, event: Event): void {
-    event.stopPropagation();
-
+  private setCompleted(estimation: BudgetEstimation): void {
     const request: UpdateBudgetEstimationRequest = {
       description: estimation.description,
       budgetAmount: estimation.budgetAmount,
       budgetCurrency: estimation.budgetCurrency,
       capitalId: estimation.capitalId,
-      isCompleted: (event.target as HTMLInputElement).checked
+      isCompleted: !estimation.isCompleted
     };
 
     this.budgetEstimationService

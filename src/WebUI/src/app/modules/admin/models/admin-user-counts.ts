@@ -7,5 +7,4 @@ export interface AdminUserCounts {
   debts: number;
   utilityBills: number;
   bankConnections: number;
-  devices: number;
 }

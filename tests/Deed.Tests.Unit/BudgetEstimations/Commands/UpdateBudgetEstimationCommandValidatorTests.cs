@@ -13,43 +13,33 @@ public sealed class UpdateBudgetEstimationCommandValidatorTests
         1, "Rent", 500m, nameof(CurrencyType.UAH), null, false);
 
     [Fact]
-    public async Task Validate_ValidCommand_PassesValidation()
+    public async Task Validate_InvalidFields_FailsEachProperty()
     {
-        var result = await _validator.TestValidateAsync(ValidCommand);
-        result.ShouldNotHaveAnyValidationErrors();
-    }
+        // Arrange
+        var empty = ValidCommand with { Description = "", BudgetAmount = -1m, BudgetCurrency = nameof(CurrencyType.None) };
+        var tooLong = ValidCommand with { Description = new string('a', 65) };
 
-    [Theory]
-    [InlineData("")]
-    [InlineData(null)]
-    public async Task Validate_EmptyDescription_FailsValidation(string? description)
-    {
-        var command = ValidCommand with { Description = description! };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.Description);
-    }
+        // Act
+        var emptyResult = await _validator.TestValidateAsync(empty);
+        var longResult = await _validator.TestValidateAsync(tooLong);
 
-    [Fact]
-    public async Task Validate_DescriptionExceedsMaxLength_FailsValidation()
-    {
-        var command = ValidCommand with { Description = new string('a', 65) };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.Description);
-    }
-
-    [Fact]
-    public async Task Validate_NegativeBudgetAmount_FailsValidation()
-    {
-        var command = ValidCommand with { BudgetAmount = -1m };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.BudgetAmount);
+        // Assert
+        emptyResult.ShouldHaveValidationErrorFor(c => c.Description);
+        emptyResult.ShouldHaveValidationErrorFor(c => c.BudgetAmount);
+        emptyResult.ShouldHaveValidationErrorFor(c => c.BudgetCurrency);
+        longResult.ShouldHaveValidationErrorFor(c => c.Description);
     }
 
     [Fact]
     public async Task Validate_CompletedAndCancelledTogether_FailsValidation()
     {
+        // Arrange
         var command = ValidCommand with { IsCompleted = true, IsCancelled = true };
+
+        // Act
         var result = await _validator.TestValidateAsync(command);
+
+        // Assert
         result.Errors.Should().ContainSingle(e => e.ErrorCode == "BudgetEstimation.CompletedAndCancelled");
     }
 
@@ -61,16 +51,13 @@ public sealed class UpdateBudgetEstimationCommandValidatorTests
         bool completed,
         bool? cancelled)
     {
+        // Arrange
         var command = ValidCommand with { IsCompleted = completed, IsCancelled = cancelled };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldNotHaveAnyValidationErrors();
-    }
 
-    [Fact]
-    public async Task Validate_CurrencyNone_FailsValidation()
-    {
-        var command = ValidCommand with { BudgetCurrency = nameof(CurrencyType.None) };
+        // Act
         var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.BudgetCurrency);
+
+        // Assert
+        result.ShouldNotHaveAnyValidationErrors();
     }
 }

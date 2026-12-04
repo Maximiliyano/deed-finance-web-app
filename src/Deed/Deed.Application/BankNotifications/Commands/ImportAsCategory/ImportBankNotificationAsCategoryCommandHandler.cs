@@ -71,11 +71,16 @@ internal sealed class ImportBankNotificationAsCategoryCommandHandler(
             return Result.Failure<int>(DomainErrors.Bank.CategoryTypeMismatch);
         }
 
-        var counterparty = command.RememberRule ? BankRuleManager.NameOf(notification) : null;
+        var counterparty = command.RememberRule ? command.RuleText?.Trim() ?? BankRuleManager.NameOf(notification) : null;
 
         if (command.RememberRule && counterparty is null)
         {
             return Result.Failure<int>(DomainErrors.Bank.RuleNeedsCounterparty);
+        }
+
+        if (command.RememberRule && command.RuleText is not null && !BankRuleManager.IsUsableText(notification, counterparty!))
+        {
+            return Result.Failure<int>(DomainErrors.Bank.RuleTextNotInTransaction);
         }
 
         var applied = await ApplyAsync(connection, notification, command.CategoryId, cancellationToken).ConfigureAwait(false);

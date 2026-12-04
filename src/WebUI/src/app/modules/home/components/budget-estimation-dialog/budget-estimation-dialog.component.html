@@ -46,11 +46,11 @@
 
     <div class="form-row amount-row">
       <div class="form-group">
-        <div class="label-with-action">
-          <label for="budgetAmount" class="form-label">Budget amount</label>
+        <label for="budgetAmount" class="form-label">Budget amount</label>
+        <div class="input-with-action">
+          <input id="budgetAmount" appNumeric="calc" class="input" formControlName="budgetAmount" />
           <app-calculator-button [control]="form.controls['budgetAmount']" [currency]="form.value.budgetCurrency" />
         </div>
-        <input id="budgetAmount" appNumeric="calc" class="input" formControlName="budgetAmount" />
       </div>
       <div class="form-group">
         <label for="budgetCurrency" class="form-label">Currency</label>
@@ -85,14 +85,41 @@
     }
 
     @if (isEdit) {
-      <label class="checkbox-row">
-        <input type="checkbox" formControlName="isCompleted" class="checkbox" />
-        <span class="checkbox-label">Mark as completed</span>
-      </label>
-      <label class="checkbox-row">
-        <input type="checkbox" formControlName="isCancelled" class="checkbox" />
-        <span class="checkbox-label">Won't be completed</span>
-      </label>
+      <div class="form-group">
+        <span id="estimationStatusLabel" class="form-label">Status</span>
+        <div class="segmented est-status" role="radiogroup" aria-labelledby="estimationStatusLabel">
+          <button
+            type="button"
+            role="radio"
+            class="segmented-btn"
+            [class.active]="status === 'open'"
+            [attr.aria-checked]="status === 'open'"
+            (click)="setStatus('open')"
+          >
+            Open
+          </button>
+          <button
+            type="button"
+            role="radio"
+            class="segmented-btn est-status-done"
+            [class.active]="status === 'completed'"
+            [attr.aria-checked]="status === 'completed'"
+            (click)="setStatus('completed')"
+          >
+            <i class="fas fa-check" aria-hidden="true"></i> Completed
+          </button>
+          <button
+            type="button"
+            role="radio"
+            class="segmented-btn est-status-skip"
+            [class.active]="status === 'cancelled'"
+            [attr.aria-checked]="status === 'cancelled'"
+            (click)="setStatus('cancelled')"
+          >
+            <i class="fas fa-xmark" aria-hidden="true"></i> Won't complete
+          </button>
+        </div>
+      </div>
     }
 
     @if (selectedCapital) {

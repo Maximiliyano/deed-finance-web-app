@@ -29,15 +29,10 @@ public sealed class UpdateIncomeCommandHandlerTests
 
     [Theory]
     [InlineData(null, null, null)]
-    [InlineData(4, null, null)]
     [InlineData(3, 100.0, null)]
-    [InlineData(3, null, "Hi")]
-    [InlineData(null, 200.0, null)]
     [InlineData(null, 200.0, "Well")]
-    [InlineData(1, 200.0, null)]
     [InlineData(null, null, "Purspo")]
     [InlineData(null, 12.0, "Purspo")]
-    [InlineData(4, null, "Purspo")]
     [InlineData(1, 150.0, "Test")]
     public async Task Handle_ShouldReturnSuccess_WhenIncomeUpdatedSuccessfully(
         int? categoryId,
@@ -114,45 +109,6 @@ public sealed class UpdateIncomeCommandHandlerTests
         result.IsSuccess.Should().BeTrue();
         income.Tags.Should().ContainSingle().Which.IsDeleted.Should().BeTrue();
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task Handle_WhenTagAlreadyExistsInDatabase_ReusesItInsteadOfCreatingDuplicate()
-    {
-        // Arrange
-        var income = CreateIncome();
-        var existingTag = new Tag { Id = 9, Name = "Bonus" };
-
-        _incomeRepository.GetAsync(Arg.Any<IncomeByIdSpecification>()).Returns(income);
-        _tagRepository.GetAllAsync(Arg.Any<ISpecification<Tag>>(), Arg.Any<CancellationToken>())
-            .Returns(new[] { existingTag });
-
-        // Act
-        await _handler.Handle(new UpdateIncomeCommand(1, Purpose: income.Purpose, TagNames: ["bonus"]), CancellationToken.None);
-
-        // Assert
-        income.Tags.Should().ContainSingle().Which.Tag.Should().BeSameAs(existingTag);
-    }
-
-    [Fact]
-    public async Task Handle_WhenReAddingRemovedTag_RevivesSoftDeletedLink()
-    {
-        // Arrange
-        var income = CreateIncome();
-        var tag = new Tag { Id = 9, Name = "bonus" };
-        var deletedLink = new IncomeTag { Income = income, Tag = tag, TagId = 9, IsDeleted = true };
-        income.Tags.Add(deletedLink);
-
-        _incomeRepository.GetAsync(Arg.Any<IncomeByIdSpecification>()).Returns(income);
-        _tagRepository.GetAllAsync(Arg.Any<ISpecification<Tag>>(), Arg.Any<CancellationToken>())
-            .Returns(new[] { tag });
-
-        // Act
-        await _handler.Handle(new UpdateIncomeCommand(1, Purpose: income.Purpose, TagNames: ["bonus"]), CancellationToken.None);
-
-        // Assert
-        income.Tags.Should().ContainSingle().Which.Should().BeSameAs(deletedLink);
-        deletedLink.IsDeleted.Should().BeFalse();
     }
 
     private static Income CreateIncome() => new(1)

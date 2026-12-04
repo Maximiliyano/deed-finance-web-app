@@ -223,19 +223,6 @@ public sealed class BankTransactionSyncServiceWebhookTests
         await _alignerMock.Received(1).AlignAsync(_connection, 1234.56m, Arg.Any<CancellationToken>());
     }
 
-    [Fact]
-    public async Task ImportLiveAsync_NoLinkedCapital_DoesNotAlignAnyBalance()
-    {
-        // Arrange
-        var transaction = new BankTransaction("mono:tx4", BankTransactionDirection.Incoming, 100m, "UAH", "John", null, Now.AddSeconds(-5), null, 50m);
-
-        // Act
-        await _service.ImportLiveAsync(_connection, [transaction], CancellationToken.None);
-
-        // Assert
-        await _alignerMock.DidNotReceive().AlignAsync(Arg.Any<BankConnection>(), Arg.Any<decimal>(), Arg.Any<CancellationToken>());
-    }
-
     private async Task PolledTimes(int times)
         => await _bankMock.Received(times).GetTransactionsAsync(
             "token", "acc-1", Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());

@@ -5,4 +5,22 @@
   headerText="{{ data.capital.name }} details"
   (submitForm)="handleSubmit()"
 >
+  <dl class="capital-meta">
+    <div>
+      <dt>Created</dt>
+      <dd>{{ data.capital.createdAt | date: 'dd MMM yyyy, HH:mm' }}</dd>
+    </div>
+    <div>
+      <dt>Created by</dt>
+      <dd>You</dd>
+    </div>
+    <div>
+      <dt>Updated</dt>
+      <dd>{{ data.capital.updatedAt ? (data.capital.updatedAt | date: 'dd MMM yyyy, HH:mm') : 'Never' }}</dd>
+    </div>
+    <div>
+      <dt>Updated by</dt>
+      <dd>{{ updatedBy }}</dd>
+    </div>
+  </dl>
 </app-form>

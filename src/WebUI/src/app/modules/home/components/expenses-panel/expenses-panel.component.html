@@ -35,14 +35,7 @@
       }
     </div>
   </div>
-  @if (store.hasCapitalFilter()) {
-    <div class="filter-note">
-      <i class="fas fa-filter"></i> Showing {{ store.selectedCapitalIds().size }} selected
-      {{ store.selectedCapitalIds().size === 1 ? 'capital' : 'capitals' }}
-      <button type="button" class="btn btn-ghost btn-sm" (click)="store.clearCapitals()">Show all</button>
-    </div>
-  }
-  @if (allGroups().length > 0 || store.hasCapitalFilter()) {
+  @if (allGroups().length > 0) {
     <div class="toolbar">
       <input
         class="toolbar-search toolbar-search--grow"
@@ -55,7 +48,6 @@
         [value]="search.input()"
         (input)="search.set($event)"
       />
-      <app-capital-filter />
     </div>
   }
   @if (search.active()) {

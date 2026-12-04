@@ -37,6 +37,29 @@ public sealed class BankContactReapplyPlannerTests
     }
 
     [Fact]
+    public void Plan_RowsThatNameTheAccountHolderWithoutAnyDigits_PairAndAreNotReportedAsSkipped()
+    {
+        // Arrange
+        var owner = new BankContact(2)
+        {
+            Name = "Vasylyshyn Maksym",
+            IsOwn = true,
+            Identifiers = [new BankContactIdentifier { Type = BankContactIdentifierType.Card, Value = "6176" }]
+        };
+        var sent = Row(1, 10, BankTransactionDirection.Outgoing, 7000m, "Vasylyshyn Maksym - Від: Vasylyshyn Maksym", BankImportStatus.Pending);
+        var received = Row(2, 20, BankTransactionDirection.Incoming, 7000m, "Vasylyshyn Maksym - Від: Vasylyshyn Maksym", BankImportStatus.Pending, minutes: 3);
+
+        // Act
+        var plan = Plan([sent, received], [owner]);
+
+        // Assert
+        var action = plan.Should().ContainSingle().Subject;
+        action.Kind.Should().Be(BankReapplyKind.OwnTransfer);
+        action.Notification.Should().BeSameAs(sent);
+        action.Other.Should().BeSameAs(received);
+    }
+
+    [Fact]
     public void Plan_TwoTransferTypedRowsWithoutAnyOwnCard_StillPair()
     {
         // Arrange

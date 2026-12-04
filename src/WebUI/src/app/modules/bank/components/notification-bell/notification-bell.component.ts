@@ -60,7 +60,6 @@ export class NotificationBellComponent implements OnInit {
   private readonly goals = toSignal(this.goalService.goals$, { initialValue: [] as Goal[] });
   private readonly dismissedGoals = signal<ReadonlySet<string>>(this.readDismissed());
   protected readonly completing = signal<ReadonlySet<number>>(new Set<number>());
-  protected readonly bankUnread = this.service.unreadCount;
   protected readonly markable = computed(() => this.service.unreadCount() + this.reachedGoals().length);
 
   protected readonly reachedGoals = computed(() =>

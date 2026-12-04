@@ -1,4 +1,5 @@
 using Deed.Application.Abstractions.Data;
+using Deed.Application.Auth.Picture;
 using Deed.Application.BankConnections.Service;
 using Deed.Domain.Repositories;
 using Deed.Infrastructure.Persistence;
@@ -11,6 +12,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Deed.Tests.Integration.Infrastructure;
 
@@ -56,6 +58,9 @@ public sealed class DeedApiFactory : WebApplicationFactory<Api.Program>, IAsyncL
             }
 
             services.AddSingleton<IBankBackfillTrigger, NoopBankBackfillTrigger>();
+
+            services.RemoveAll<IProfilePictureService>();
+            services.AddSingleton<IProfilePictureService, FakeProfilePictureService>();
 
             services.AddDbContext<DeedDbContext>((svc, options) =>
             {

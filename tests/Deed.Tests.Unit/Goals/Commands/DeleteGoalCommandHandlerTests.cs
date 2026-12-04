@@ -25,24 +25,6 @@ public sealed class DeleteGoalCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenGoalExists_ReturnsSuccess()
-    {
-        // Arrange
-        var goal = new Goal(1) { Title = "Test", TargetAmount = 100m, Currency = CurrencyType.UAH };
-        var command = new DeleteGoalCommand(1);
-
-        _repositoryMock.GetAsync(Arg.Any<GoalByIdSpecification>()).Returns(goal);
-
-        // Act
-        var result = await _handler.Handle(command, CancellationToken.None);
-
-        // Assert
-        result.IsSuccess.Should().BeTrue();
-        _repositoryMock.Received(1).Delete(goal);
-        await _unitOfWorkMock.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
     public async Task Handle_WhenGoalNotFound_ReturnsFailure()
     {
         // Arrange

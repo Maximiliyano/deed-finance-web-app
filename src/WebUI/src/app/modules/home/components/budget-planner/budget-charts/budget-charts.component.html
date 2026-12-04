@@ -1,140 +1,288 @@
-<div class="bp-charts">
-  <div class="segmented" role="tablist" aria-label="Chart view">
-    @for (tab of tabs; track tab.key) {
-      <button
-        type="button"
-        role="tab"
-        class="segmented-btn"
-        [class.active]="chartTab() === tab.key"
-        [attr.aria-selected]="chartTab() === tab.key"
-        (click)="chartTab.set(tab.key)"
-      >
-        {{ tab.label }}
-      </button>
-    }
-  </div>
-
-  @if (store.capitals().length > 0) {
-    <div class="bp-capital-filter">
-      <span class="bp-filter-label">Capitals</span>
-      <div class="segmented">
+<section class="card bp-charts-card" aria-label="Charts">
+  <div class="card-header">
+    <h2>
+      <span class="icon-chip chip-accent"><i class="fas fa-chart-pie"></i></span> Charts
+    </h2>
+    <div class="segmented" role="tablist" aria-label="Chart view">
+      @for (tab of tabs; track tab.key) {
         <button
           type="button"
+          role="tab"
           class="segmented-btn"
-          [class.active]="!store.hasCapitalFilter()"
-          [attr.aria-pressed]="!store.hasCapitalFilter()"
-          (click)="store.clearCapitals()"
+          [class.active]="chartTab() === tab.key"
+          [attr.aria-selected]="chartTab() === tab.key"
+          (click)="chartTab.set(tab.key)"
         >
-          All
+          {{ tab.label }}
         </button>
-        @for (cap of store.capitals(); track cap.id) {
+      }
+    </div>
+  </div>
+
+  <app-period-bar [state]="store.plan" [flush]="true" />
+
+  <div class="bp-charts">
+    @if (store.capitals().length > 0) {
+      <div class="bp-capital-filter">
+        <span class="bp-filter-label">Capitals</span>
+        <div class="segmented">
           <button
             type="button"
             class="segmented-btn"
-            [class.active]="store.isCapitalSelected(cap.id)"
-            [attr.aria-pressed]="store.isCapitalSelected(cap.id)"
-            (click)="store.toggleCapital(cap.id)"
+            [class.active]="!store.hasCapitalFilter()"
+            [attr.aria-pressed]="!store.hasCapitalFilter()"
+            (click)="store.clearCapitals()"
           >
-            {{ cap.name }}
+            All
           </button>
-        }
-      </div>
-    </div>
-  }
-
-  @if (chartTab() === 'general') {
-    <div class="bp-chart-general">
-      <div class="bp-donut-wrap">
-        <svg viewBox="0 0 36 36" class="bp-donut-svg" aria-hidden="true">
-          <circle class="bp-donut-track" cx="18" cy="18" r="15.915"></circle>
-          <circle
-            class="bp-donut-loss"
-            cx="18"
-            cy="18"
-            r="15.915"
-            stroke-dashoffset="0"
-            [attr.stroke-dasharray]="donutLossPct() + ' ' + (100 - donutLossPct())"
-          ></circle>
-          <circle
-            class="bp-donut-net"
-            cx="18"
-            cy="18"
-            r="15.915"
-            [class.is-deficit]="store.filteredNetProfit() < 0"
-            [attr.stroke-dasharray]="donutNetPct() + ' ' + (100 - donutNetPct())"
-            [attr.stroke-dashoffset]="-donutLossPct()"
-          ></circle>
-        </svg>
-        <div class="bp-donut-center">
-          <span class="bp-donut-center-label">{{ store.filteredNetProfit() >= 0 ? 'Net profit' : 'Net deficit' }}</span>
-          <span class="bp-donut-center-value" [class]="store.filteredNetProfit() >= 0 ? 'text-success' : 'text-danger'">
-            {{ store.filteredNetProfit() | currencySymbol: store.chartCurrency() }}
-          </span>
-          <span class="bp-donut-center-sub">{{ store.planFilterLabel() }}</span>
-        </div>
-      </div>
-      <ul class="bp-donut-legend">
-        <li>
-          <span class="bp-spend-dot dot-income"></span>
-          <span>Incomes</span>
-          <strong class="text-success">{{ store.filteredIncome() | currencySymbol: store.chartCurrency() }}</strong>
-        </li>
-        <li>
-          <span class="bp-spend-dot dot-loss"></span>
-          <span>Losses</span>
-          <strong class="text-danger">{{ store.filteredLoss() | currencySymbol: store.chartCurrency() }}</strong>
-        </li>
-        <li>
-          <span class="bp-spend-dot" [class]="store.filteredNetProfit() >= 0 ? 'dot-net' : 'dot-loss'"></span>
-          <span>{{ store.filteredNetProfit() >= 0 ? 'Net profit' : 'Net deficit' }}</span>
-          <strong [class]="store.filteredNetProfit() >= 0 ? 'text-success' : 'text-danger'">
-            {{ store.filteredNetProfit() | currencySymbol: store.chartCurrency() }}
-          </strong>
-        </li>
-      </ul>
-    </div>
-  } @else {
-    @let data = breakdown();
-    @if (data.items.length > 0) {
-      <div class="bp-spend">
-        <div class="bp-spend-header">
-          <span class="bp-spend-title">{{ data.title }}</span>
-          <span class="bp-spend-total" [class]="data.tone">{{
-            data.total | currencySymbol: store.chartCurrency()
-          }}</span>
-        </div>
-        <div class="bp-spend-bar">
-          @for (item of data.items; track item.name) {
-            <div
-              class="bp-spend-seg"
-              [style.flex-grow]="item.amount"
-              [style.background-color]="item.color"
-              [title]="
-                item.name +
-                ' — ' +
-                (item.amount | currencySymbol: store.chartCurrency()) +
-                ' (' +
-                (item.pct | number: '1.0-1') +
-                '%)'
-              "
-            ></div>
+          @for (cap of store.capitals(); track cap.id) {
+            <button
+              type="button"
+              class="segmented-btn"
+              [class.active]="store.isCapitalSelected(cap.id)"
+              [attr.aria-pressed]="store.isCapitalSelected(cap.id)"
+              (click)="store.toggleCapital(cap.id)"
+            >
+              {{ cap.name }}
+            </button>
           }
         </div>
-        <div class="bp-spend-legend">
-          @for (item of data.items; track item.name) {
-            <span class="bp-spend-legend-item">
-              <span class="bp-spend-dot" [style.background-color]="item.color"></span>
-              <span class="bp-spend-name">{{ item.name }}</span>
-              <span class="bp-spend-amount">{{ item.amount | currencySymbol: store.chartCurrency() }}</span>
-              <span class="bp-spend-pct">{{ item.pct | number: '1.0-1' }}%</span>
-            </span>
-          }
-        </div>
-      </div>
-    } @else {
-      <div class="empty-state compact">
-        <p class="empty-hint">{{ data.empty }}</p>
       </div>
     }
-  }
-</div>
+
+    @if (chartTab() === 'general') {
+      <div class="bp-chart-general">
+        <div class="bp-donut-wrap">
+          <svg viewBox="0 0 36 36" class="bp-donut-svg" aria-hidden="true">
+            <circle class="bp-donut-track" cx="18" cy="18" r="15.915"></circle>
+            <circle
+              class="bp-donut-loss"
+              cx="18"
+              cy="18"
+              r="15.915"
+              stroke-dashoffset="0"
+              [attr.stroke-dasharray]="donutLossPct() + ' ' + (100 - donutLossPct())"
+            ></circle>
+            <circle
+              class="bp-donut-net"
+              cx="18"
+              cy="18"
+              r="15.915"
+              [class.is-deficit]="store.filteredNetProfit() < 0"
+              [attr.stroke-dasharray]="donutNetPct() + ' ' + (100 - donutNetPct())"
+              [attr.stroke-dashoffset]="-donutLossPct()"
+            ></circle>
+          </svg>
+          <div class="bp-donut-center">
+            <span class="bp-donut-center-label">{{
+              store.filteredNetProfit() >= 0 ? 'Net profit' : 'Net deficit'
+            }}</span>
+            <span
+              class="bp-donut-center-value"
+              [class]="store.filteredNetProfit() >= 0 ? 'text-success' : 'text-danger'"
+            >
+              {{ store.filteredNetProfit() | currencySymbol: store.chartCurrency() }}
+            </span>
+            <span class="bp-donut-center-sub">{{ store.planFilterLabel() }}</span>
+          </div>
+        </div>
+        <ul class="bp-donut-legend">
+          <li>
+            <span class="bp-spend-dot dot-income"></span>
+            <span>Incomes</span>
+            <strong class="text-success">{{ store.filteredIncome() | currencySymbol: store.chartCurrency() }}</strong>
+          </li>
+          <li>
+            <span class="bp-spend-dot dot-loss"></span>
+            <span>Expenses</span>
+            <strong class="text-danger">{{ store.filteredLoss() | currencySymbol: store.chartCurrency() }}</strong>
+          </li>
+          <li>
+            <span class="bp-spend-dot" [class]="store.filteredNetProfit() >= 0 ? 'dot-net' : 'dot-loss'"></span>
+            <span>{{ store.filteredNetProfit() >= 0 ? 'Net profit' : 'Net deficit' }}</span>
+            <strong [class]="store.filteredNetProfit() >= 0 ? 'text-success' : 'text-danger'">
+              {{ store.filteredNetProfit() | currencySymbol: store.chartCurrency() }}
+            </strong>
+          </li>
+          <li class="bp-planned">
+            <span class="bp-spend-dot dot-planned"></span>
+            <span>Planned in the budget</span>
+            <strong>{{ store.filteredPlanned() | currencySymbol: store.chartCurrency() }}</strong>
+          </li>
+        </ul>
+      </div>
+    } @else {
+      @let data = breakdown();
+      @if (data.items.length > 0) {
+        <div class="bp-spend">
+          <div class="bp-spend-header">
+            <span class="bp-spend-title">{{ data.title }}</span>
+            <span class="bp-spend-total" [class]="data.tone">{{
+              data.total | currencySymbol: store.chartCurrency()
+            }}</span>
+          </div>
+
+          <div class="segmented chart-styles" role="radiogroup" aria-label="Chart style">
+            @for (option of styles; track option.key) {
+              <button
+                type="button"
+                role="radio"
+                class="segmented-btn"
+                [class.active]="chartStyle() === option.key"
+                [attr.aria-checked]="chartStyle() === option.key"
+                (click)="chartStyle.set(option.key)"
+              >
+                <i class="fas" [class]="option.icon" aria-hidden="true"></i> {{ option.label }}
+              </button>
+            }
+          </div>
+
+          @switch (chartStyle()) {
+            @case ('donut') {
+              <div class="bp-chart-general">
+                <div class="bp-donut-wrap">
+                  <svg viewBox="0 0 36 36" class="bp-donut-svg">
+                    <circle class="bp-donut-track" cx="18" cy="18" r="15.915"></circle>
+                    @for (slice of slices(); track slice.item.name) {
+                      <circle
+                        class="bp-donut-slice"
+                        cx="18"
+                        cy="18"
+                        r="15.915"
+                        [class.is-selected]="selected() === slice.item.name"
+                        [attr.stroke]="slice.item.color"
+                        [attr.stroke-dasharray]="slice.dash + ' ' + (100 - slice.dash)"
+                        [attr.stroke-dashoffset]="-slice.offset"
+                        (click)="select(slice.item)"
+                      ></circle>
+                    }
+                  </svg>
+                  <div class="bp-donut-center">
+                    <span class="bp-donut-center-label">Total</span>
+                    <span class="bp-donut-center-value" [class]="data.tone">{{
+                      data.total | currencySymbol: store.chartCurrency()
+                    }}</span>
+                  </div>
+                </div>
+                <ul class="bp-donut-legend">
+                  @for (item of data.items; track item.name) {
+                    <li>
+                      <button
+                        type="button"
+                        class="bp-legend-btn"
+                        [class.is-selected]="selected() === item.name"
+                        [attr.aria-pressed]="selected() === item.name"
+                        (click)="select(item)"
+                      >
+                        <span class="bp-spend-dot" [style.background-color]="item.color"></span>
+                        <span class="bp-spend-name">{{ item.name }}</span>
+                        <span class="bp-spend-amount">{{ item.amount | currencySymbol: store.chartCurrency() }}</span>
+                        <span class="bp-spend-pct">{{ item.pct | number: '1.0-1' }}%</span>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
+            @case ('bars') {
+              <ul class="bp-ranked">
+                @for (item of data.items; track item.name) {
+                  <li>
+                    <button
+                      type="button"
+                      class="bp-ranked-row"
+                      [class.is-selected]="selected() === item.name"
+                      [attr.aria-pressed]="selected() === item.name"
+                      (click)="select(item)"
+                    >
+                      <span class="bp-ranked-name">{{ item.name }}</span>
+                      <span class="bp-ranked-amount">{{ item.amount | currencySymbol: store.chartCurrency() }}</span>
+                      <span class="bp-ranked-track">
+                        <span
+                          class="bp-ranked-fill"
+                          [style.width.%]="item.pct"
+                          [style.background-color]="item.color"
+                        ></span>
+                      </span>
+                      <span class="bp-ranked-pct">{{ item.pct | number: '1.0-1' }}%</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+            @case ('stacked') {
+              <div class="bp-spend-bar">
+                @for (item of data.items; track item.name) {
+                  <button
+                    type="button"
+                    class="bp-spend-seg"
+                    [class.is-selected]="selected() === item.name"
+                    [style.flex-grow]="item.amount"
+                    [style.background-color]="item.color"
+                    [attr.aria-label]="item.name + ', ' + (item.pct | number: '1.0-1') + '%'"
+                    (click)="select(item)"
+                  >
+                    @if (item.pct >= 8) {
+                      <span class="bp-seg-label">{{ item.pct | number: '1.0-0' }}%</span>
+                    }
+                  </button>
+                }
+              </div>
+              <div class="bp-spend-legend">
+                @for (item of data.items; track item.name) {
+                  <button
+                    type="button"
+                    class="bp-legend-btn bp-spend-legend-item"
+                    [class.is-selected]="selected() === item.name"
+                    [attr.aria-pressed]="selected() === item.name"
+                    (click)="select(item)"
+                  >
+                    <span class="bp-spend-dot" [style.background-color]="item.color"></span>
+                    <span class="bp-spend-name">{{ item.name }}</span>
+                    <span class="bp-spend-amount">{{ item.amount | currencySymbol: store.chartCurrency() }}</span>
+                    <span class="bp-spend-pct">{{ item.pct | number: '1.0-1' }}%</span>
+                  </button>
+                }
+              </div>
+            }
+            @case ('tiles') {
+              <div class="bp-tiles">
+                @for (item of data.items; track item.name) {
+                  <button
+                    type="button"
+                    class="bp-tile"
+                    [class.is-selected]="selected() === item.name"
+                    [attr.aria-pressed]="selected() === item.name"
+                    [style.flex-grow]="item.pct"
+                    [style.background-color]="item.color"
+                    (click)="select(item)"
+                  >
+                    <span class="bp-tile-name">{{ item.name }}</span>
+                    <span class="bp-tile-amount">{{ item.amount | currencySymbol: store.chartCurrency() }}</span>
+                    <span class="bp-tile-pct">{{ item.pct | number: '1.0-1' }}%</span>
+                  </button>
+                }
+              </div>
+            }
+          }
+
+          <p class="bp-caption" aria-live="polite">
+            @if (caption(); as picked) {
+              <strong>{{ picked.name }}</strong>
+              <span>
+                {{ picked.amount | currencySymbol: store.chartCurrency() }} · {{ picked.pct | number: '1.0-1' }}% of the
+                total
+              </span>
+            } @else {
+              <span class="text-muted">Tap a slice, bar or tile to see its amount.</span>
+            }
+          </p>
+        </div>
+      } @else {
+        <div class="empty-state compact">
+          <p class="empty-hint">{{ data.empty }}</p>
+        </div>
+      }
+    }
+  </div>
+</section>

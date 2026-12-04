@@ -142,7 +142,7 @@ public sealed class AdminUsersEndpointTests(DeedApiFactory factory)
     }
 
     [Fact]
-    public async Task ActingAs_NeverOverwritesTheTargetEmailOrRecordsTheAdminDevice()
+    public async Task ActingAs_NeverOverwritesTheTargetEmail()
     {
         // Arrange
         string userId = NewUserId("owner");
@@ -162,7 +162,6 @@ public sealed class AdminUsersEndpointTests(DeedApiFactory factory)
         UserSettings settings = await db.UserSettings.SingleAsync(s => s.CreatedBy == userId);
         settings.Currency.Should().Be(Deed.Domain.Enums.CurrencyType.USD);
         settings.Email.Should().Be("owner@example.com");
-        (await db.UserDevices.CountAsync(d => d.CreatedBy == userId || d.CreatedBy == adminId)).Should().Be(0);
     }
 
     [Fact]

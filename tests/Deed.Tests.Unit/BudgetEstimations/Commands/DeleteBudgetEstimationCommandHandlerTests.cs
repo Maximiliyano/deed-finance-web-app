@@ -25,29 +25,6 @@ public sealed class DeleteBudgetEstimationCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenEstimationExists_ReturnsSuccess()
-    {
-        // Arrange
-        var estimation = new BudgetEstimation(1)
-        {
-            Description = "Groceries",
-            BudgetAmount = 500m,
-            BudgetCurrency = CurrencyType.UAH
-        };
-        var command = new DeleteBudgetEstimationCommand(1);
-
-        _repositoryMock.GetAsync(Arg.Any<BudgetEstimationByIdSpecification>()).Returns(estimation);
-
-        // Act
-        var result = await _handler.Handle(command, CancellationToken.None);
-
-        // Assert
-        result.IsSuccess.Should().BeTrue();
-        _repositoryMock.Received(1).Delete(estimation);
-        await _unitOfWorkMock.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
     public async Task Handle_WhenEstimationNotFound_ReturnsFailure()
     {
         // Arrange

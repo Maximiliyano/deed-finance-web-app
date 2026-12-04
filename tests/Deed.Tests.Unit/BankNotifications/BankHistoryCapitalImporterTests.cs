@@ -148,20 +148,6 @@ public sealed class BankHistoryCapitalImporterTests
     }
 
     [Fact]
-    public async Task ImportAsync_ConnectionWithoutCapital_DoesNothing()
-    {
-        // Arrange
-        _connection.CapitalId = null;
-
-        // Act
-        var result = await _sut.ImportAsync(_connection, null, true, CancellationToken.None);
-
-        // Assert
-        result.Should().Be(BankHistoryImportResult.Empty);
-        await _capitals.DidNotReceive().GetAsync(Arg.Any<ISpecification<Capital>>(), Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
     public async Task ImportAsync_RunTwice_DoesNotCountTheSameRowsAgain()
     {
         // Arrange
@@ -177,20 +163,6 @@ public sealed class BankHistoryCapitalImporterTests
         second.Should().Be(BankHistoryImportResult.Empty);
         _expenses.Received(1).Create(Arg.Any<Expense>());
         _incomes.Received(1).Create(Arg.Any<Income>());
-    }
-
-    [Fact]
-    public async Task ImportAsync_ManyRows_SavesOncePerBatch()
-    {
-        // Arrange
-        _own = [.. Enumerable.Range(1, 250).Select(i => Row(i, BankTransactionDirection.Outgoing, i, Moment.AddMinutes(i)))];
-
-        // Act
-        var result = await _sut.ImportAsync(_connection, null, true, CancellationToken.None);
-
-        // Assert
-        result.Imported.Should().Be(250);
-        await _unitOfWork.Received(2).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]

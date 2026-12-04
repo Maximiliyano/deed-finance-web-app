@@ -1,3 +1,4 @@
+using Deed.Application.BankContacts.Responses;
 using Deed.Application.BankNotifications.Import;
 using Deed.Domain.Entities;
 using Deed.Domain.Enums;
@@ -38,6 +39,47 @@ internal static class BankContactReapplyPlanner
 
         return actions;
     }
+
+    internal static BankContactReapplySkippedResponse Summarize(
+        BankReapplyInput input,
+        IReadOnlyList<BankReapplyAction> plan)
+    {
+        var touched = new HashSet<int>();
+
+        foreach (var action in plan)
+        {
+            touched.Add(action.Notification.Id);
+
+            if (action.Other is not null)
+            {
+                touched.Add(action.Other.Id);
+            }
+        }
+
+        var candidates = input.Notifications
+            .Where(n => n.Kind == BankNotificationKind.Transaction
+                && n.Direction != BankTransactionDirection.None
+                && n.ImportStatus is BankImportStatus.Pending or BankImportStatus.Imported)
+            .ToList();
+
+        var yourChoice = candidates.Count(n => n.SkipAutomation);
+        var excluded = candidates.Count(n => !n.SkipAutomation && !HasLiveConnection(n, input));
+        var converted = candidates.Count(n => !n.SkipAutomation
+            && HasLiveConnection(n, input)
+            && n.ImportStatus == BankImportStatus.Imported
+            && !input.RecordCategories.ContainsKey(n.ExternalId));
+        var noMatch = candidates.Count(n => IsEligible(n, input) && !touched.Contains(n.Id));
+
+        return new BankContactReapplySkippedResponse(yourChoice, excluded, converted, noMatch);
+    }
+
+    private static bool HasLiveConnection(
+        BankNotification notification,
+        BankReapplyInput input)
+        => notification.BankConnectionId is { } connectionId
+            && input.Connections.TryGetValue(connectionId, out var connection)
+            && !connection.IsExcluded
+            && connection.CapitalId is not null;
 
     private static bool IsEligible(
         BankNotification notification,

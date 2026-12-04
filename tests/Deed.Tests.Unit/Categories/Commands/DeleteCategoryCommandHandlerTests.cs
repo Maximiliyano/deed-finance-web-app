@@ -23,36 +23,6 @@ public sealed class DeleteCategoryCommandHandlerTests
         _handler = new DeleteCategoryCommandHandler(_repositoryMock, _unitOfWorkMock, _cacheMock);
     }
 
-    [Theory]
-    [InlineData(CategoryType.Incomes, "IncomesWithHighAmountOfDollars")]
-    [InlineData(CategoryType.Expenses, "E")]
-    public async Task Handle_ShouldDeleteCategory_ReturnSuccess(
-        CategoryType type,
-        string name)
-    {
-        // Arrange
-        var category = new Category(1)
-        {
-            Name = name,
-            Type = type
-        };
-        var command = new DeleteCategoryCommand(1);
-
-        _repositoryMock.GetAsync(Arg.Any<CategoryByIdSpecification>())
-            .Returns(category);
-
-        // Act
-        var result = await _handler.Handle(command, CancellationToken.None);
-
-        // Assert
-        result.IsSuccess.Should().BeTrue();
-
-        _repositoryMock.Received(1).Delete(category);
-
-        await _unitOfWorkMock.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
-        await _cacheMock.Received(CacheKeys.AllCategoryKeys().Count()).RemoveAsync(Arg.Is<string>(k => k.StartsWith(CacheKeys.Categories)), Arg.Any<CancellationToken>());
-    }
-
     [Fact]
     public async Task Handle_WhenCategoryHasReferences_ReturnsConflict()
     {

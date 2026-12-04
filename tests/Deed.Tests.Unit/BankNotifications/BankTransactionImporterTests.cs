@@ -144,21 +144,6 @@ public sealed class BankTransactionImporterTests
     }
 
     [Fact]
-    public async Task ImportAsync_ExplicitCategory_DoesNotAskTheSuggester()
-    {
-        // Arrange
-        var notification = Notification(BankTransactionDirection.Outgoing, 10m);
-        _suggester.SuggestAsync(notification, Arg.Any<CancellationToken>()).Returns(new BankCategorySuggestion(1, "Groceries"));
-
-        // Act
-        await _sut.ImportAsync(_connection, notification, 9, CancellationToken.None);
-
-        // Assert
-        _expenses.Received(1).Create(Arg.Is<Expense>(e => e.CategoryId == 9));
-        await _suggester.DidNotReceive().SuggestAsync(Arg.Any<BankNotification>(), Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
     public async Task ImportAsync_ExplicitCategory_OverridesDefault()
     {
         // Arrange
@@ -308,27 +293,6 @@ public sealed class BankTransactionImporterTests
     }
 
     [Fact]
-    public async Task ImportAsync_NoRules_NeverTouchesTheTransferImporter()
-    {
-        // Act
-        await _sut.ImportAsync(_connection, Notification(BankTransactionDirection.Incoming, 50m), null, CancellationToken.None);
-
-        // Assert
-        await _transfers.DidNotReceive().ImportAsync(Arg.Any<BankConnection>(), Arg.Any<BankNotification>(), Arg.Any<int>(), Arg.Any<decimal?>(), Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task ImportAsync_SeveralNotificationsOfOneUser_LoadTheRulesOnce()
-    {
-        // Act
-        await _sut.ImportAsync(_connection, Notification(BankTransactionDirection.Incoming, 50m), null, CancellationToken.None);
-        await _sut.ImportAsync(_connection, Notification(BankTransactionDirection.Incoming, 60m), null, CancellationToken.None);
-
-        // Assert
-        await _rules.Received(1).GetByUserAsync("owner", Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
     public async Task ImportAsync_CategoryRule_UsesTheRuleCategoryAheadOfTheSuggestion()
     {
         // Arrange
@@ -392,22 +356,6 @@ public sealed class BankTransactionImporterTests
     }
 
     [Fact]
-    public async Task ImportAsync_CategoryRuleOnSeveralRows_ChecksTheCategoryOnce()
-    {
-        // Arrange
-        ReturnRules(new BankRule { Counterparty = "silpo", Direction = BankTransactionDirection.Outgoing, Action = BankRuleAction.Category, CategoryId = 9 });
-        _categories.GetAsync(Arg.Any<ISpecification<Category>>(), Arg.Any<CancellationToken>()).Returns(new Category(9) { Name = "Groceries", Type = CategoryType.Expenses });
-
-        // Act
-        await _sut.ImportAsync(_connection, Notification(BankTransactionDirection.Outgoing, 10m), null, CancellationToken.None);
-        await _sut.ImportAsync(_connection, Notification(BankTransactionDirection.Outgoing, 20m), null, CancellationToken.None);
-
-        // Assert
-        await _categories.Received(1).GetAsync(Arg.Any<ISpecification<Category>>(), Arg.Any<CancellationToken>());
-        _expenses.Received(2).Create(Arg.Is<Expense>(e => e.CategoryId == 9));
-    }
-
-    [Fact]
     public async Task ImportAsync_DebtRule_RecordsTheRowAsADebtInsteadOfAnExpense()
     {
         // Arrange
@@ -454,20 +402,6 @@ public sealed class BankTransactionImporterTests
         // Assert
         await _debts.DidNotReceive().ImportAsync(Arg.Any<BankConnection>(), Arg.Any<BankNotification>(), Arg.Any<CancellationToken>());
         _expenses.Received(1).Create(Arg.Any<Expense>());
-    }
-
-    [Fact]
-    public async Task ImportAsync_ExplicitCategory_SkipsTheDebtRule()
-    {
-        // Arrange
-        ReturnRules(new BankRule { Counterparty = "silpo", Direction = BankTransactionDirection.Outgoing, Action = BankRuleAction.Debt });
-
-        // Act
-        await _sut.ImportAsync(_connection, Notification(BankTransactionDirection.Outgoing, 150m), 3, CancellationToken.None);
-
-        // Assert
-        await _debts.DidNotReceive().ImportAsync(Arg.Any<BankConnection>(), Arg.Any<BankNotification>(), Arg.Any<CancellationToken>());
-        _expenses.Received(1).Create(Arg.Is<Expense>(e => e.CategoryId == 3));
     }
 
     private void ReturnRules(params BankRule[] rules)

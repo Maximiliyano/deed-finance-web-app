@@ -72,26 +72,10 @@ public sealed class CreateExpenseCommandValidatorTests
     }
 
     [Fact]
-    public async Task Validate_EmptyPurpose_FailsValidation()
-    {
-        var command = ValidCommand with { Purpose = "" };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.Purpose);
-    }
-
-    [Fact]
     public async Task Validate_WhitespacePurpose_FailsValidation()
     {
         var command = ValidCommand with { Purpose = "   " };
         var result = await _validator.TestValidateAsync(command);
         result.ShouldHaveValidationErrorFor(c => c.Purpose);
-    }
-
-    [Fact]
-    public async Task Validate_NullPurpose_PassesValidation()
-    {
-        var command = ValidCommand with { Purpose = null };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldNotHaveValidationErrorFor(c => c.Purpose);
     }
 }

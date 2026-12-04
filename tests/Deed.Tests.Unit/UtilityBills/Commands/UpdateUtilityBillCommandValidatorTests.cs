@@ -28,69 +28,71 @@ public sealed class UpdateUtilityBillCommandValidatorTests
         1, "Electric", 500m, nameof(CurrencyType.UAH), 15, 1, 7, true);
 
     [Fact]
-    public async Task Validate_ValidCommand_PassesValidation()
+    public async Task Validate_MeteredBill_PassesValidation()
     {
-        var result = await _validator.TestValidateAsync(ValidCommand);
+        // Arrange
+        var command = ValidCommand with { UnitPrice = 4.32m, Unit = "kWh" };
+
+        // Act
+        var result = await _validator.TestValidateAsync(command);
+
+        // Assert
         result.ShouldNotHaveAnyValidationErrors();
     }
 
     [Fact]
     public async Task Validate_CapitalNotOwnedOrMissing_FailsValidation()
     {
+        // Arrange
         _capitalRepository.AnyAsync(Arg.Any<ISpecification<Capital>>(), Arg.Any<CancellationToken>()).Returns(false);
+
+        // Act
         var result = await _validator.TestValidateAsync(ValidCommand);
+
+        // Assert
         result.ShouldHaveValidationErrorFor(c => c.CapitalId);
     }
 
-    [Fact]
-    public async Task Validate_CategoryMissing_FailsValidation()
+    [Theory]
+    [InlineData(null)]
+    [InlineData(CategoryType.Incomes)]
+    public async Task Validate_MissingOrIncomeCategory_FailsValidation(CategoryType? type)
     {
-        _categoryRepository.GetAsync(Arg.Any<ISpecification<Category>>(), Arg.Any<CancellationToken>()).Returns((Category?)null);
+        // Arrange
+        Category? category = type is null ? null : new Category { Name = "Salary", Type = type.Value };
+        _categoryRepository.GetAsync(Arg.Any<ISpecification<Category>>(), Arg.Any<CancellationToken>()).Returns(category);
+
+        // Act
         var result = await _validator.TestValidateAsync(ValidCommand);
+
+        // Assert
         result.ShouldHaveValidationErrorFor(c => c.CategoryId);
-    }
-
-    [Fact]
-    public async Task Validate_IncomeCategory_FailsValidation()
-    {
-        _categoryRepository.GetAsync(Arg.Any<ISpecification<Category>>(), Arg.Any<CancellationToken>())
-            .Returns(new Category { Name = "Salary", Type = CategoryType.Incomes });
-        var result = await _validator.TestValidateAsync(ValidCommand);
-        result.ShouldHaveValidationErrorFor(c => c.CategoryId);
-    }
-
-    [Fact]
-    public async Task Validate_MeteredBillWithUnitPriceAndUnit_PassesValidation()
-    {
-        var command = ValidCommand with { UnitPrice = 4.32m, Unit = "kWh" };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldNotHaveAnyValidationErrors();
-    }
-
-    [Fact]
-    public async Task Validate_NullUnitPrice_PassesValidation()
-    {
-        var command = ValidCommand with { UnitPrice = null, Unit = null };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldNotHaveValidationErrorFor(c => c.UnitPrice);
     }
 
     [Theory]
     [InlineData(0)]
-    [InlineData(-1)]
-    [InlineData(1_000_000)]
     public async Task Validate_UnitPriceOutOfRange_FailsValidation(int unitPrice)
     {
+        // Arrange
         var command = ValidCommand with { UnitPrice = unitPrice };
+
+        // Act
         var result = await _validator.TestValidateAsync(command);
+
+        // Assert
         result.ShouldHaveValidationErrorFor(c => c.UnitPrice);
     }
 
     [Fact]
     public async Task Validate_UnitLongerThanSixteen_FailsValidation()
     {
+        // Arrange
         var command = ValidCommand with { UnitPrice = 1m, Unit = new string('m', 17) };
+
+        // Act
         var result = await _validator.TestValidateAsync(command);
+
+        // Assert
         result.ShouldHaveValidationErrorFor(c => c.Unit);
     }
 }

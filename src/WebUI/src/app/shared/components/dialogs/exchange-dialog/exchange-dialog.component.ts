@@ -13,7 +13,6 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DIALOG_DATA } from '../models/dialog-consts';
 import { convertCurrency } from '../../../utils/currency-conversion.util';
-import { IconComponent } from '../../icon/icon.component';
 import { NumericInputDirective } from '../../../directives/numeric-input.directive';
 import { ClipboardModule } from '@angular/cdk/clipboard';
 import { SectionLoadingService } from '../../../services/section-loading.service';

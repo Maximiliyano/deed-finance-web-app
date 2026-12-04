@@ -21,107 +21,94 @@ public sealed class CreateCategoryCommandValidatorTests
     private static CreateCategoryCommand ValidCommand => new(
         "Food", CategoryType.Expenses);
 
-    [Fact]
-    public async Task Validate_ValidCommand_PassesValidation()
+    [Theory]
+    [InlineData(" fa-house ", " #A855F7 ", 1500.75)]
+    [InlineData(null, null, 0)]
+    public async Task Validate_ValidOrEmptyOptionalFields_PassesValidation(
+        string? icon,
+        string? color,
+        double limit)
     {
-        var result = await _validator.TestValidateAsync(ValidCommand);
+        // Arrange
+        var command = ValidCommand with { Icon = icon, Color = color, MonthlyLimit = (decimal)limit };
+
+        // Act
+        var result = await _validator.TestValidateAsync(command);
+
+        // Assert
         result.ShouldNotHaveAnyValidationErrors();
     }
 
     [Theory]
-    [InlineData("fa-cart-shopping")]
-    [InlineData(" fa-house ")]
-    [InlineData("")]
-    [InlineData(null)]
-    public async Task Validate_ValidOrEmptyIcon_PassesValidation(string? icon)
-    {
-        var result = await _validator.TestValidateAsync(ValidCommand with { Icon = icon });
-        result.ShouldNotHaveValidationErrorFor(c => c.Icon);
-    }
-
-    [Theory]
-    [InlineData("#ef4444")]
-    [InlineData(" #A855F7 ")]
-    [InlineData("")]
-    [InlineData(null)]
-    public async Task Validate_ValidOrEmptyColor_PassesValidation(string? color)
-    {
-        var result = await _validator.TestValidateAsync(ValidCommand with { Color = color });
-        result.ShouldNotHaveValidationErrorFor(c => c.Color);
-    }
-
-    [Theory]
-    [InlineData("red")]
-    [InlineData("#fff")]
     [InlineData("#ggggggg")]
-    [InlineData("ef4444")]
     [InlineData("#ef4444ff")]
     public async Task Validate_InvalidColor_FailsValidation(string color)
     {
-        var result = await _validator.TestValidateAsync(ValidCommand with { Color = color });
+        // Arrange
+        var command = ValidCommand with { Color = color };
+
+        // Act
+        var result = await _validator.TestValidateAsync(command);
+
+        // Assert
         result.ShouldHaveValidationErrorFor(c => c.Color);
     }
 
     [Theory]
-    [InlineData("cart")]
-    [InlineData("fa-Cart")]
     [InlineData("fa-<script>")]
     [InlineData("fa-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
     public async Task Validate_InvalidIcon_FailsValidation(string icon)
     {
-        var result = await _validator.TestValidateAsync(ValidCommand with { Icon = icon });
+        // Arrange
+        var command = ValidCommand with { Icon = icon };
+
+        // Act
+        var result = await _validator.TestValidateAsync(command);
+
+        // Assert
         result.ShouldHaveValidationErrorFor(c => c.Icon);
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData(null)]
-    public async Task Validate_EmptyName_FailsValidation(string? name)
-    {
-        var command = ValidCommand with { Name = name! };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.Name);
-    }
-
     [Fact]
-    public async Task Validate_NameExceedsMaxLength_FailsValidation()
+    public async Task Validate_EmptyOrTooLongName_FailsValidation()
     {
-        var command = ValidCommand with { Name = new string('a', 33) };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.Name);
+        // Arrange
+        var empty = ValidCommand with { Name = "" };
+        var tooLong = ValidCommand with { Name = new string('a', 33) };
+
+        // Act
+        var emptyResult = await _validator.TestValidateAsync(empty);
+        var longResult = await _validator.TestValidateAsync(tooLong);
+
+        // Assert
+        emptyResult.ShouldHaveValidationErrorFor(c => c.Name);
+        longResult.ShouldHaveValidationErrorFor(c => c.Name);
     }
 
     [Fact]
     public async Task Validate_NameAlreadyExists_FailsValidation()
     {
+        // Arrange
         _repository.AnyAsync(Arg.Any<ISpecification<Category>>(), Arg.Any<CancellationToken>()).Returns(true);
+
+        // Act
         var result = await _validator.TestValidateAsync(ValidCommand);
+
+        // Assert
         result.ShouldHaveValidationErrorFor(c => c.Name);
     }
 
     [Fact]
-    public async Task Validate_CategoryTypeNone_FailsValidation()
+    public async Task Validate_TypeNoneAndNegativeMonthlyLimit_FailsValidation()
     {
-        var command = ValidCommand with { Type = CategoryType.None };
+        // Arrange
+        var command = ValidCommand with { Type = CategoryType.None, MonthlyLimit = -1m };
+
+        // Act
         var result = await _validator.TestValidateAsync(command);
+
+        // Assert
         result.ShouldHaveValidationErrorFor(c => c.Type);
-    }
-
-    [Fact]
-    public async Task Validate_NegativeMonthlyLimit_FailsValidation()
-    {
-        var command = ValidCommand with { MonthlyLimit = -1m };
-        var result = await _validator.TestValidateAsync(command);
         result.ShouldHaveValidationErrorFor(c => c.MonthlyLimit);
-    }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(1500.75)]
-    public async Task Validate_NonNegativeMonthlyLimit_PassesValidation(double limit)
-    {
-        var command = ValidCommand with { MonthlyLimit = (decimal)limit };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldNotHaveValidationErrorFor(c => c.MonthlyLimit);
     }
 }

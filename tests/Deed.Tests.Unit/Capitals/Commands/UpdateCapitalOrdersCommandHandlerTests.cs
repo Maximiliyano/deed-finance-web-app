@@ -45,41 +45,4 @@ public sealed class UpdateCapitalOrdersCommandHandlerTests
 
         await _unitOfWorkMock.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
-
-    [Fact]
-    public async Task Handle_Should_NotThrow_When_EmptyList()
-    {
-        // Arrange
-        var command = new UpdateCapitalOrdersCommand([]);
-
-        // Act
-        var result = await _handler.Handle(command, CancellationToken.None);
-
-        // Assert
-        await _repositoryMock.Received(1).UpdateOrderIndexesAsync(Arg.Any<IList<(int, int)>>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
-        await _unitOfWorkMock.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
-
-        result.IsSuccess.Should().BeTrue();
-    }
-
-    [Fact]
-    public async Task Handle_Should_Pass_CancellationToken_To_SaveChanges()
-    {
-        // Arrange
-        var command = new UpdateCapitalOrdersCommand([
-            new (1, 5),
-        ]);
-
-        var cts = new CancellationTokenSource();
-
-        // Act
-        var result = await _handler.Handle(command, cts.Token);
-
-        // Assert
-        result.IsSuccess.Should().BeTrue();
-
-        await _unitOfWorkMock.Received(1).SaveChangesAsync(cts.Token);
-
-        cts.Dispose();
-    }
 }

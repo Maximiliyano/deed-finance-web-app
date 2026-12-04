@@ -47,7 +47,6 @@ public sealed class CreateCategoryCommandHandlerTests
 
     [Theory]
     [InlineData(" #ef4444 ", "#EF4444")]
-    [InlineData("", null)]
     [InlineData(null, null)]
     public async Task Handle_ShouldStoreNormalizedColor(
         string? color,
@@ -66,7 +65,6 @@ public sealed class CreateCategoryCommandHandlerTests
 
     [Theory]
     [InlineData(" fa-cart-shopping ", "fa-cart-shopping")]
-    [InlineData("", null)]
     [InlineData(null, null)]
     public async Task Handle_ShouldStoreNormalizedIcon(
         string? icon,

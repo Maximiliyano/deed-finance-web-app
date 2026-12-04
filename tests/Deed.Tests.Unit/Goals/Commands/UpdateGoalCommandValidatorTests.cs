@@ -14,59 +14,50 @@ public sealed class UpdateGoalCommandValidatorTests
     [Fact]
     public async Task Validate_ValidCommand_PassesValidation()
     {
-        var result = await _validator.TestValidateAsync(ValidCommand);
+        // Arrange
+        var command = ValidCommand;
+
+        // Act
+        var result = await _validator.TestValidateAsync(command);
+
+        // Assert
         result.ShouldNotHaveAnyValidationErrors();
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData(null)]
-    public async Task Validate_EmptyTitle_FailsValidation(string? title)
-    {
-        var command = ValidCommand with { Title = title! };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.Title);
-    }
-
     [Fact]
-    public async Task Validate_TitleExceedsMaxLength_FailsValidation()
+    public async Task Validate_InvalidFields_FailsEachProperty()
     {
-        var command = ValidCommand with { Title = new string('a', 65) };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.Title);
-    }
+        // Arrange
+        var command = ValidCommand with
+        {
+            Title = "",
+            TargetAmount = 0m,
+            Currency = nameof(CurrencyType.None),
+            CurrentAmount = -1m,
+            Note = new string('a', 513)
+        };
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-1)]
-    public async Task Validate_TargetAmountNotGreaterThanZero_FailsValidation(decimal amount)
-    {
-        var command = ValidCommand with { TargetAmount = amount };
+        // Act
         var result = await _validator.TestValidateAsync(command);
+
+        // Assert
+        result.ShouldHaveValidationErrorFor(c => c.Title);
         result.ShouldHaveValidationErrorFor(c => c.TargetAmount);
-    }
-
-    [Fact]
-    public async Task Validate_CurrencyNone_FailsValidation()
-    {
-        var command = ValidCommand with { Currency = nameof(CurrencyType.None) };
-        var result = await _validator.TestValidateAsync(command);
         result.ShouldHaveValidationErrorFor(c => c.Currency);
-    }
-
-    [Fact]
-    public async Task Validate_NegativeCurrentAmount_FailsValidation()
-    {
-        var command = ValidCommand with { CurrentAmount = -1m };
-        var result = await _validator.TestValidateAsync(command);
         result.ShouldHaveValidationErrorFor(c => c.CurrentAmount);
+        result.ShouldHaveValidationErrorFor(c => c.Note);
     }
 
     [Fact]
-    public async Task Validate_NoteExceedsMaxLength_FailsValidation()
+    public async Task Validate_TitleAboveMaxLength_FailsValidation()
     {
-        var command = ValidCommand with { Note = new string('a', 513) };
+        // Arrange
+        var command = ValidCommand with { Title = new string('a', 65) };
+
+        // Act
         var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.Note);
+
+        // Assert
+        result.ShouldHaveValidationErrorFor(c => c.Title);
     }
 }

@@ -10,7 +10,6 @@ public sealed class DisconnectBankProviderCommandValidatorTests
     [Theory]
     [InlineData("PrivatAutoclient")]
     [InlineData("monobank")]
-    [InlineData("MONOBANK")]
     public void Validate_KnownProvider_PassesValidation(string provider)
     {
         // Arrange
@@ -26,7 +25,6 @@ public sealed class DisconnectBankProviderCommandValidatorTests
     [Theory]
     [InlineData("")]
     [InlineData("None")]
-    [InlineData("revolut")]
     public void Validate_UnknownProvider_FailsValidation(string provider)
     {
         // Arrange

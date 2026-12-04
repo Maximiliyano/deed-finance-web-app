@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { SharedModule } from '../../../../shared/shared.module';
 import { DashboardStore } from '../../services/dashboard-store.service';
+import { CapitalFilterComponent } from '../capital-filter/capital-filter.component';
 import { PeriodBarComponent } from '../period-bar/period-bar.component';
 
 @Component({
@@ -8,9 +9,10 @@ import { PeriodBarComponent } from '../period-bar/period-bar.component';
   templateUrl: './activity-period.component.html',
   styleUrl: './activity-period.component.scss',
   standalone: true,
-  imports: [SharedModule, PeriodBarComponent],
+  imports: [SharedModule, PeriodBarComponent, CapitalFilterComponent],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ActivityPeriodComponent {
-  protected readonly period = inject(DashboardStore).activity;
+  protected readonly store = inject(DashboardStore);
+  protected readonly period = this.store.activity;
 }

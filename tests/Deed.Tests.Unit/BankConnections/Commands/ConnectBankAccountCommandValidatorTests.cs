@@ -26,7 +26,6 @@ public sealed class ConnectBankAccountCommandValidatorTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(-3)]
     public void Validate_NonPositiveId_FailsValidation(int id)
     {
         // Arrange

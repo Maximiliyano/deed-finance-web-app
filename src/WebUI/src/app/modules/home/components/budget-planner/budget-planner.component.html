@@ -4,17 +4,6 @@
       <span class="icon-chip chip-accent"><i class="fas fa-chart-pie"></i></span> Budget planner
     </h2>
     <div class="card-header-actions">
-      <button
-        type="button"
-        class="icon-btn charts-toggle"
-        [class.active]="showCharts()"
-        [attr.aria-pressed]="showCharts()"
-        [attr.aria-label]="showCharts() ? 'Hide charts' : 'Show charts'"
-        (click)="toggleCharts()"
-      >
-        <i class="fas fa-chart-pie"></i>
-      </button>
-
       @if (canReorder() && reorder.compact()) {
         <button
           type="button"
@@ -37,10 +26,6 @@
   </div>
 
   <app-period-bar [state]="store.plan" />
-
-  @if (showCharts()) {
-    <app-budget-charts />
-  }
 
   @let items = sortedEstimations();
 
@@ -84,6 +69,12 @@
               : barColors[$index % barColors.length];
         <div
           class="bp-item"
+          appSwipeRow
+          swipeLeftIcon="fa-check"
+          swipeRightIcon="fa-xmark"
+          [swipeEnabled]="!store.isAnonymous() && !reordering()"
+          (swipedLeft)="swipeComplete(est)"
+          (swipedRight)="swipeCancel(est)"
           cdkDrag
           [cdkDragDisabled]="!draggable"
           [class.bp-completed]="est.isCompleted"
@@ -126,15 +117,17 @@
                     }
                   </span>
                   @if (!store.isAnonymous()) {
-                    <label class="bp-complete-toggle" (click)="$event.stopPropagation()">
-                      <input
-                        type="checkbox"
-                        class="checkbox checkbox-success"
-                        [checked]="est.isCompleted"
-                        [attr.aria-label]="est.isCompleted ? 'Mark as incomplete' : 'Mark as completed'"
-                        (change)="toggleEstimationCompleted(est, $event)"
-                      />
-                    </label>
+                    <button
+                      type="button"
+                      class="icon-btn bp-complete-toggle"
+                      [class.is-active]="est.isCompleted"
+                      [attr.aria-pressed]="est.isCompleted"
+                      [attr.aria-label]="est.isCompleted ? 'Mark as incomplete' : 'Mark as completed'"
+                      [title]="est.isCompleted ? 'Mark as incomplete' : 'Mark as completed'"
+                      (click)="toggleEstimationCompleted(est, $event)"
+                    >
+                      <i class="fas fa-check"></i>
+                    </button>
                     <button
                       type="button"
                       class="icon-btn bp-cancel-toggle"
@@ -144,7 +137,7 @@
                       [title]="est.isCancelled ? 'Mark as open again' : 'Won\'t be completed'"
                       (click)="toggleEstimationCancelled(est, $event)"
                     >
-                      <i class="fas fa-circle-xmark"></i>
+                      <i class="fas fa-xmark"></i>
                     </button>
                     <button
                       type="button"

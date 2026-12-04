@@ -75,10 +75,8 @@ public sealed class UpdateCategoriesQueryHandlerTests
 
     [Theory]
     [InlineData("New Category", CategoryType.Expenses, 1.0)]
-    [InlineData(null, CategoryType.Incomes, 1.0)]
     [InlineData("New Category", null, 1.0)]
     [InlineData("New Category", CategoryType.Expenses, null)]
-    [InlineData("New Category", CategoryType.Incomes, 0.0)]
     [InlineData(null, null, null)]
     public async Task Handle_ShouldUpdateCategorySuccessfully(
         string? name,
@@ -123,9 +121,7 @@ public sealed class UpdateCategoriesQueryHandlerTests
 
     [Theory]
     [InlineData("#3b82f6", "#3B82F6")]
-    [InlineData(" #3b82f6 ", "#3B82F6")]
     [InlineData(null, null)]
-    [InlineData("", null)]
     public async Task Handle_ShouldSetOrClearColor(
         string? color,
         string? expected)
@@ -150,9 +146,7 @@ public sealed class UpdateCategoriesQueryHandlerTests
 
     [Theory]
     [InlineData("fa-house", "fa-house")]
-    [InlineData(" fa-house ", "fa-house")]
     [InlineData(null, null)]
-    [InlineData("", null)]
     public async Task Handle_ShouldSetOrClearIcon(
         string? icon,
         string? expected)

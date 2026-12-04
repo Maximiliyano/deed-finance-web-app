@@ -10,7 +10,7 @@ internal sealed class ImportAsCategory : IEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapPost("api/bank-notifications/{id:int}/as-category", async (int id, ImportBankNotificationAsCategoryRequest request, ISender sender, CancellationToken ct) =>
-            (await sender.Send(new ImportBankNotificationAsCategoryCommand(id, request.CategoryId, request.RememberRule, request.ConvertPast), ct))
+            (await sender.Send(new ImportBankNotificationAsCategoryCommand(id, request.CategoryId, request.RememberRule, request.ConvertPast, request.RuleText), ct))
                 .Process())
             .RequireAuthorization()
             .WithTags(nameof(BankNotifications));

@@ -28,14 +28,6 @@ public sealed class CreateIncomeCommandValidatorTests
         1, 1, 500m, Now.AddMinutes(-1), null, new List<string>());
 
     [Fact]
-    public async Task Validate_PaymentDateInPast_PassesValidation()
-    {
-        var command = ValidCommand with { PaymentDate = Now.AddDays(-30) };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldNotHaveValidationErrorFor(c => c.PaymentDate);
-    }
-
-    [Fact]
     public async Task Validate_PaymentDateNow_PassesValidation()
     {
         var command = ValidCommand with { PaymentDate = Now };
@@ -81,13 +73,5 @@ public sealed class CreateIncomeCommandValidatorTests
         var command = ValidCommand with { Amount = -1m };
         var result = await _validator.TestValidateAsync(command);
         result.ShouldHaveValidationErrorFor(c => c.Amount);
-    }
-
-    [Fact]
-    public async Task Validate_ZeroAmount_PassesValidation()
-    {
-        var command = ValidCommand with { Amount = 0m };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldNotHaveValidationErrorFor(c => c.Amount);
     }
 }

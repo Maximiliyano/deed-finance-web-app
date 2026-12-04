@@ -49,6 +49,18 @@ export class ReapplyContactsDialogComponent implements OnInit {
     () => this.result()?.items.filter(item => item.outcome !== 'NeedsYou') ?? []
   );
   protected readonly needsYou = computed(() => this.result()?.items.filter(item => item.outcome === 'NeedsYou') ?? []);
+  protected readonly skippedNotes = computed(() => {
+    const skipped = this.result()?.skipped;
+
+    if (!skipped) return [];
+
+    return [
+      { count: skipped.noMatch, text: 'did not match any person or own account' },
+      { count: skipped.yourChoice, text: 'were set by you and are left as they are' },
+      { count: skipped.alreadyConverted, text: 'are already a transfer, a debt or a repayment' },
+      { count: skipped.excludedConnection, text: 'belong to a bank connection that is excluded or has no capital' }
+    ].filter(note => note.count > 0);
+  });
 
   ngOnInit(): void {
     this.run(true);

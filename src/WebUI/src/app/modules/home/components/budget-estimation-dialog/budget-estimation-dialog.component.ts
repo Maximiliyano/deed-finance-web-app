@@ -14,6 +14,7 @@ import { convertCurrency } from '../../../../shared/utils/currency-conversion.ut
 import { Goal } from '../../models/goal.model';
 import { MAX_GOAL_MONTHS, goalMonthlyAmount, goalMonthlyDates } from './goal-monthly-plan';
 import { BudgetEstimationDialogData } from './budget-estimation-dialog-data';
+import { EstimationStatus } from './estimation-status';
 
 @Component({
   selector: 'app-budget-estimation-dialog',
@@ -82,6 +83,17 @@ export class BudgetEstimationDialogComponent implements OnInit {
       .get('plannedFor')
       ?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.applyGoal(false));
+  }
+
+  get status(): EstimationStatus {
+    const value = this.form.getRawValue();
+
+    return value.isCompleted ? 'completed' : value.isCancelled ? 'cancelled' : 'open';
+  }
+
+  setStatus(status: EstimationStatus): void {
+    this.form.patchValue({ isCompleted: status === 'completed', isCancelled: status === 'cancelled' });
+    this.form.markAsDirty();
   }
 
   get showGoal(): boolean {

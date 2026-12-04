@@ -7,7 +7,8 @@
 
 .period-bar {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--border);
@@ -15,13 +16,6 @@
 
   @include respond-to('md') {
     padding: var(--space-3) var(--space-5);
-  }
-
-  @container (min-width: 48rem) {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
   }
 }
 
@@ -31,6 +25,7 @@
 }
 
 .period-tabs {
+  flex: 1 1 16rem;
   flex-wrap: nowrap;
   gap: var(--space-1);
 
@@ -45,35 +40,49 @@
   padding-inline: var(--space-2);
 
   @include respond-to('md') {
-    flex: none;
     padding-inline: var(--space-4);
   }
 }
 
 .period-nav {
+  flex: 1 1 16rem;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
   min-width: 0;
-  max-width: 100%;
+}
+
+.period-nav .segmented-btn {
+  flex: none;
+  height: var(--ctl-h);
+  padding-block: 0;
 }
 
 .period-input {
   flex: 1 1 auto;
   width: auto;
   min-width: 0;
-  max-width: 12rem;
-  padding: 0.35rem var(--space-3);
+  height: var(--ctl-h);
+  min-height: var(--ctl-h);
+  padding: 0 var(--space-3);
   font-size: var(--fs-sm);
   font-variant-numeric: tabular-nums;
+  line-height: 1.25;
   text-align: center;
+  appearance: none;
+  -webkit-appearance: none;
+
+  @include touch {
+    font-size: 16px;
+  }
+
+  &::-webkit-date-and-time-value {
+    min-height: 1.25em;
+    text-align: center;
+  }
 }
 
 .period-sep {
   color: var(--text-muted);
-}
-
-.period-input-year {
-  max-width: 6.5rem;
 }

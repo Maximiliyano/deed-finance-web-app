@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text;
 using Deed.Application.Auth;
 using Deed.Application.Auth.Picture;
 using Microsoft.Net.Http.Headers;
@@ -8,6 +9,11 @@ namespace Deed.Api.Endpoints.User;
 internal sealed class Picture : IEndpoint
 {
     public const string Route = "api/users/me/picture";
+
+    private const int VersionLength = 16;
+
+    public static Uri UrlFor(Uri source) =>
+        new($"{Route}?v={Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(source.AbsoluteUri)))[..VersionLength]}", UriKind.Relative);
 
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
@@ -32,7 +38,8 @@ internal sealed class Picture : IEndpoint
             var data = picture.Data.ToArray();
             var tag = $"\"{Convert.ToHexString(SHA256.HashData(data))[..16]}\"";
 
-            response.Headers.CacheControl = "private, max-age=86400";
+            response.Headers.CacheControl = "private, no-cache";
+            response.Headers.Vary = HeaderNames.Cookie;
 
             return Results.File(data, picture.ContentType, entityTag: new EntityTagHeaderValue(tag));
         })

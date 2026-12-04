@@ -24,6 +24,9 @@ public static partial class DomainErrors
         public static Error RuleNeedsCounterparty
             => Error.BadRequest("Bank.RuleNeedsCounterparty", "This transaction has no name to build a rule from.");
 
+        public static Error RuleTextNotInTransaction
+            => Error.BadRequest("Bank.RuleTextNotInTransaction", "The text of a rule must have at least 3 characters, include a letter and appear in this transaction.");
+
         public static Error WebhookUnknown
             => Error.NotFound("Bank.WebhookUnknown", "No bank connection uses this webhook address.");
 
@@ -50,15 +53,6 @@ public static partial class DomainErrors
 
         public static Error NotPending
             => Error.Conflict("Bank.NotPending", "This transaction is no longer waiting for confirmation.");
-
-        public static Error MailNotConfigured
-            => Error.BadRequest("Bank.MailNotConfigured", "Importing statements by e-mail is not set up on this server.");
-
-        public static Error MailNotConnected
-            => Error.NotFound("Bank.MailNotConnected", "Connect a Privat24 e-mail account first.");
-
-        public static Error MailSyncFailed
-            => Error.Failure("Bank.MailSyncFailed", "The statement mailbox could not be checked. Try again later.");
 
         public static Error WaitingForPair
             => Error.Conflict("Bank.WaitingForPair", "This transaction looks like a move between your own accounts and waits for the other side.");

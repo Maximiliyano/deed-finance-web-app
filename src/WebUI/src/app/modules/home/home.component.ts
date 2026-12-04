@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { NavItem } from '../../core/layout/header/nav-item';
 import { SharedModule } from '../../shared/shared.module';
 import { ActivityPeriodComponent } from './components/activity-period/activity-period.component';
+import { BudgetChartsComponent } from './components/budget-planner/budget-charts/budget-charts.component';
 import { BudgetPlannerComponent } from './components/budget-planner/budget-planner.component';
 import { CapitalsPanelComponent } from './components/capitals-panel/capitals-panel.component';
 import { TransferRequestsComponent } from './components/transfer-requests/transfer-requests.component';
@@ -27,6 +28,7 @@ import { DashboardStore } from './services/dashboard-store.service';
     MobileDockComponent,
     ActivityPeriodComponent,
     FinanceDashboardComponent,
+    BudgetChartsComponent,
     BudgetPlannerComponent,
     CapitalsPanelComponent,
     TransferRequestsComponent,

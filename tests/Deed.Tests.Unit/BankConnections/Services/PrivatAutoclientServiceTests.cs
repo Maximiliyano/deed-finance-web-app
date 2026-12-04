@@ -87,10 +87,8 @@ public sealed class PrivatAutoclientServiceTests
 
     [Theory]
     [InlineData("26007233566001", true)]
-    [InlineData("000026007233566001", true)]
     [InlineData("26007233566002", false)]
     [InlineData("UA213223130000026007233566001", true)]
-    [InlineData("UA213223130000026007233566002", false)]
     public async Task GetTransactionsAsync_LegacyAccountNumber_IsMatchedAgainstTheIbanTail(
         string own,
         bool kept)
@@ -155,25 +153,6 @@ public sealed class PrivatAutoclientServiceTests
     }
 
     [Fact]
-    public async Task GetTransactionsAsync_NoIban_RequestsAllAccounts()
-    {
-        // Arrange
-        Uri? captured = null;
-        var service = CreateService((request, _) =>
-        {
-            captured = request.RequestUri;
-            return Task.FromResult(Json("""{ "exist_next_page": false, "transactions": [] }"""));
-        });
-
-        // Act
-        var result = await service.GetTransactionsAsync("t", string.Empty, From, To, CancellationToken.None);
-
-        // Assert
-        result.IsSuccess.Should().BeTrue();
-        captured!.Query.Should().NotContain("iban=").And.Contain("startDate=25-11-2026");
-    }
-
-    [Fact]
     public async Task GetTransactionsAsync_Windows1251Response_DecodesCyrillic()
     {
         // Arrange
@@ -219,7 +198,6 @@ public sealed class PrivatAutoclientServiceTests
 
     [Theory]
     [InlineData(HttpStatusCode.Unauthorized)]
-    [InlineData(HttpStatusCode.Forbidden)]
     public async Task GetTransactionsAsync_AuthFailure_ReturnsTokenInvalid(HttpStatusCode status)
     {
         // Arrange

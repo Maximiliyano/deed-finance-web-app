@@ -15,7 +15,6 @@ import { AuthService } from '../../services/auth-service';
 
 import { SharedModule } from '../../../../shared/shared.module';
 import { ScheduleFieldComponent } from '../../../../shared/components/schedule-field/schedule-field.component';
-import { SessionActivityComponent } from '../session-activity/session-activity.component';
 import { DialogService } from '../../../../shared/components/dialogs/services/dialog.service';
 import { DialogRef } from '../../../../shared/components/dialogs/models/dialog-ref';
 import { ConfirmDialogComponent } from '../../../../shared/components/dialogs/confirm-dialog/confirm-dialog.component';
@@ -32,6 +31,7 @@ import { BankAccountService } from '../../../bank/services/bank-account.service'
 import { CapitalService } from '../../../capital/services/capital.service';
 import { formatMoney } from '../../../bank/utils/bank-format';
 import { applyMotionMode, readMotionMode } from '../../../../shared/utils/motion';
+import { reorderEnabled, setReorderEnabled } from '../../../../shared/utils/reorder-preference';
 import { BankConnectionService } from '../../../bank/services/bank-connection.service';
 import { BankRuleService } from '../../../bank/services/bank-rule.service';
 import { BankContactService } from '../../../bank/services/bank-contact.service';
@@ -76,7 +76,7 @@ const REMINDERS = [
   templateUrl: './profile.component.html',
   standalone: true,
   styleUrl: './profile.component.scss',
-  imports: [SharedModule, ScheduleFieldComponent, SessionActivityComponent],
+  imports: [SharedModule, ScheduleFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ProfileComponent implements OnInit {
@@ -122,6 +122,7 @@ export class ProfileComponent implements OnInit {
   );
   readonly syncing = signal(false);
   readonly motionFull = signal(readMotionMode() === 'full');
+  readonly reorderOn = reorderEnabled;
   readonly aiSuggestions = signal(false);
   readonly refreshing = signal(false);
   readonly connectingId = signal<number | null>(null);
@@ -421,6 +422,10 @@ export class ProfileComponent implements OnInit {
         next: () => this.popupMessageService.success('Rule removed'),
         error: () => this.popupMessageService.error('The rule could not be removed')
       });
+  }
+
+  setReorder(enabled: boolean): void {
+    setReorderEnabled(enabled);
   }
 
   setMotion(full: boolean): void {

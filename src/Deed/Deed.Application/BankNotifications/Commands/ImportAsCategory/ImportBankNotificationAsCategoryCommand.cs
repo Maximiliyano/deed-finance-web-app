@@ -6,4 +6,5 @@ public sealed record ImportBankNotificationAsCategoryCommand(
     int Id,
     int CategoryId,
     bool RememberRule,
-    bool ConvertPast) : ICommand<int>;
+    bool ConvertPast,
+    string? RuleText = null) : ICommand<int>;

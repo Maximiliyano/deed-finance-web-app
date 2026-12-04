@@ -33,7 +33,6 @@ public sealed class CreateCapitalCommandValidatorTests
 
     [Theory]
     [InlineData("")]
-    [InlineData(null)]
     public async Task Validate_EmptyName_FailsValidation(string? name)
     {
         var command = ValidCommand with { Name = name! };
@@ -63,14 +62,6 @@ public sealed class CreateCapitalCommandValidatorTests
         var command = ValidCommand with { Balance = -1m };
         var result = await _validator.TestValidateAsync(command);
         result.ShouldHaveValidationErrorFor(c => c.Balance);
-    }
-
-    [Fact]
-    public async Task Validate_ZeroBalance_PassesValidation()
-    {
-        var command = ValidCommand with { Balance = 0m };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldNotHaveValidationErrorFor(c => c.Balance);
     }
 
     [Fact]

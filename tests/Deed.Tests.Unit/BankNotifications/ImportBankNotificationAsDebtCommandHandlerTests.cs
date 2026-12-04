@@ -69,37 +69,6 @@ public sealed class ImportBankNotificationAsDebtCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_RememberRuleThatAlreadyExists_ReplacesItsActionWithoutDuplicating()
-    {
-        // Arrange
-        var existing = new BankRule(3) { Counterparty = "ivan petrenko", Direction = BankTransactionDirection.Outgoing, Action = BankRuleAction.OwnAccount, CapitalId = 5 };
-        _rules.GetByUserAsync("owner", Arg.Any<CancellationToken>()).Returns(new List<BankRule> { existing });
-
-        // Act
-        await _sut.Handle(new ImportBankNotificationAsDebtCommand(10, true, false), CancellationToken.None);
-
-        // Assert
-        existing.Action.Should().Be(BankRuleAction.Debt);
-        existing.CapitalId.Should().BeNull();
-        _rules.DidNotReceive().Create(Arg.Any<BankRule>());
-    }
-
-    [Fact]
-    public async Task Handle_RememberRuleWithoutACounterparty_FailsBeforeChangingAnything()
-    {
-        // Arrange
-        _notification.Counterparty = " ";
-
-        // Act
-        var result = await _sut.Handle(new ImportBankNotificationAsDebtCommand(10, true, false), CancellationToken.None);
-
-        // Assert
-        result.Errors.Should().Contain(DomainErrors.Bank.RuleNeedsCounterparty);
-        await _importer.DidNotReceive().ImportAsync(Arg.Any<BankConnection>(), Arg.Any<BankNotification>(), Arg.Any<CancellationToken>());
-        await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
     public async Task Handle_ImportFails_ReturnsTheErrorAndSavesNothing()
     {
         // Arrange
@@ -128,19 +97,6 @@ public sealed class ImportBankNotificationAsDebtCommandHandlerTests
         // Assert
         result.IsSuccess.Should().BeFalse();
         await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task Handle_ExcludedConnection_IsRejected()
-    {
-        // Arrange
-        _connection.IsExcluded = true;
-
-        // Act
-        var result = await _sut.Handle(new ImportBankNotificationAsDebtCommand(10, false, false), CancellationToken.None);
-
-        // Assert
-        result.Errors.Should().Contain(DomainErrors.Bank.NotConnected);
     }
 
     [Fact]

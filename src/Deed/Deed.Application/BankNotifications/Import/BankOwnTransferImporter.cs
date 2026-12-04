@@ -28,7 +28,7 @@ internal sealed class BankOwnTransferImporter(
     public async Task<Result?> TryAsync(
         BankConnection connection,
         BankNotification notification,
-        BankContactIdentifier? ownIdentifier,
+        bool matchedOwnContact,
         CancellationToken cancellationToken)
     {
         if (notification.SkipAutomation
@@ -49,7 +49,7 @@ internal sealed class BankOwnTransferImporter(
             return null;
         }
 
-        var looksOwn = ownIdentifier is not null || notification.Type == BankTransactionType.Transfer;
+        var looksOwn = matchedOwnContact || notification.Type == BankTransactionType.Transfer;
         var window = TimeSpan.FromHours(settings.Value.PairWindowHours);
         var incoming = notification.Direction == BankTransactionDirection.Incoming;
 

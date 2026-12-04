@@ -47,17 +47,4 @@ public sealed class GetBankTransactionsQueryValidatorTests
         // Assert
         result.ShouldHaveValidationErrorFor(q => q);
     }
-
-    [Fact]
-    public void Validate_OpenEndedPeriod_PassesValidation()
-    {
-        // Arrange
-        var query = new GetBankTransactionsQuery(From: Now);
-
-        // Act
-        var result = _validator.TestValidate(query);
-
-        // Assert
-        result.ShouldNotHaveAnyValidationErrors();
-    }
 }

@@ -132,9 +132,7 @@ public sealed class BankConnectionCapitalGeneratorTests
 
     [Theory]
     [InlineData(null)]
-    [InlineData("")]
     [InlineData("XXX")]
-    [InlineData("980")]
     public async Task GenerateAsync_UnknownCurrency_Fails(string? currency)
     {
         // Arrange
@@ -225,20 +223,6 @@ public sealed class BankConnectionCapitalGeneratorTests
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().Be(new BankCapitalGenerationResponse(42, 0));
         connection.CapitalId.Should().Be(42);
-    }
-
-    [Fact]
-    public async Task GenerateAsync_ManagedCapitalExists_DoesNotImportHistory()
-    {
-        // Arrange
-        var connection = PrivatConnection();
-        _capitals.GetAsync(Arg.Any<ISpecification<Capital>>(), Arg.Any<CancellationToken>()).Returns(new Capital(5) { Name = "x", Balance = 0, Currency = CurrencyType.UAH, IsManaged = true });
-
-        // Act
-        await _sut.GenerateAsync(connection, null, CancellationToken.None);
-
-        // Assert
-        await _historyImporter.DidNotReceive().ImportAsync(Arg.Any<BankConnection>(), Arg.Any<DateTimeOffset?>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

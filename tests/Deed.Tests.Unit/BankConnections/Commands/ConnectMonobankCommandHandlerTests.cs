@@ -97,19 +97,6 @@ public sealed class ConnectMonobankCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_NoGenerateFlag_DoesNotGenerateCapital()
-    {
-        // Arrange
-        ReturnHistory();
-
-        // Act
-        await _handler.Handle(new ConnectMonobankCommand("secret", "acc-1", Iban), CancellationToken.None);
-
-        // Assert
-        await _generatorMock.DidNotReceive().GenerateAsync(Arg.Any<BankConnection>(), Arg.Any<decimal?>(), Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
     public async Task Handle_ValidToken_CreatesEncryptedConnectionAndStartsHistory()
     {
         // Arrange

@@ -29,11 +29,17 @@ public abstract class IntegrationTest
         string userId,
         string? email = null,
         bool admin = false,
-        string? actingAs = null)
+        string? actingAs = null,
+        string? picture = null)
     {
         HttpClient client = _factory.CreateClient();
 
         client.DefaultRequestHeaders.Add(TestAuthHandler.UserHeader, userId);
+
+        if (picture is not null)
+        {
+            client.DefaultRequestHeaders.Add(TestAuthHandler.PictureHeader, picture);
+        }
 
         if (email is not null)
         {

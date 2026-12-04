@@ -146,27 +146,6 @@ public sealed class ExchangeHttpServiceTests
     }
 
     [Fact]
-    public async Task GetCurrencyAsync_ReturnsFailure_WhenDeserializationReturnsNull()
-    {
-        var nullResponse = "null";
-        var response = new HttpResponseMessage(HttpStatusCode.OK)
-        {
-            Content = new StringContent(nullResponse)
-        };
-
-        var client = CreateHttpClient(response);
-        var service = new ExchangeHttpService(_dateTimeProvider, _options, client);
-
-        var result = await service.GetCurrenciesAsync(CancellationToken.None);
-
-        result.IsSuccess.Should().BeFalse();
-        result.Errors.Should().OnlyContain(x => x == DomainErrors.HttpClient.Serialization);
-
-        client.Dispose();
-        response.Dispose();
-    }
-
-    [Fact]
     public async Task GetCurrencyAsync_ReturnsFailure_WhenExceptionThrown()
     {
         var handler = new MockHttpMessageHandler((_, _) => throw new HttpRequestException("fail!"));

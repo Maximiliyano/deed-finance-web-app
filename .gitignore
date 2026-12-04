@@ -425,3 +425,4 @@ src/WebUI/deno.lock
 /.impeccable
 /.claude
 /.idea
+/src/Deed/mssql-data/

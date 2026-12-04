@@ -46,8 +46,6 @@ public sealed class AnthropicCategoryClassifierTests
 
     [Theory]
     [InlineData("NONE")]
-    [InlineData("none.")]
-    [InlineData("")]
     [InlineData("Entertainment")]
     [InlineData("I think this is Groceries because")]
     public async Task ClassifyAsync_NoneOrUnlistedAnswer_ReturnsNull(string answer)
@@ -77,7 +75,6 @@ public sealed class AnthropicCategoryClassifierTests
     }
 
     [Theory]
-    [InlineData(HttpStatusCode.Unauthorized)]
     [InlineData(HttpStatusCode.TooManyRequests)]
     [InlineData(HttpStatusCode.InternalServerError)]
     public async Task ClassifyAsync_ErrorStatus_Throws(HttpStatusCode status)

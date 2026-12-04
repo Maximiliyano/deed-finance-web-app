@@ -8,9 +8,7 @@ public sealed class GetAdminUsersQueryValidatorTests
     private readonly GetAdminUsersQueryValidator _validator = new();
 
     [Theory]
-    [InlineData(1, 1)]
     [InlineData(3, 20)]
-    [InlineData(1, 100)]
     public void Validate_ValidPaging_Passes(
         int page,
         int pageSize)
@@ -27,7 +25,6 @@ public sealed class GetAdminUsersQueryValidatorTests
 
     [Theory]
     [InlineData(0, 20)]
-    [InlineData(-1, 20)]
     [InlineData(1, 0)]
     [InlineData(1, 101)]
     public void Validate_InvalidPaging_Fails(

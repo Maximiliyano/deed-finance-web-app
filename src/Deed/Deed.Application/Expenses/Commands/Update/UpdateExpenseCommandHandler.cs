@@ -36,6 +36,11 @@ internal sealed class UpdateExpenseCommandHandler(
             return Result.Failure(DomainErrors.Capital.Managed);
         }
 
+        if (expense.BankExternalId is not null && command.CapitalId is not null && command.CapitalId != expense.CapitalId)
+        {
+            return Result.Failure(DomainErrors.Capital.BankRowLocked);
+        }
+
         if (expense.Capital.OnlyForSavings)
         {
             return Result.Failure(DomainErrors.Capital.ForSavingsOnly);

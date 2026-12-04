@@ -8,8 +8,7 @@ public sealed record UserDataCounts(
     int Goals,
     int Debts,
     int UtilityBills,
-    int BankConnections,
-    int Devices)
+    int BankConnections)
 {
-    public static readonly UserDataCounts Empty = new(0, 0, 0, 0, 0, 0, 0, 0, 0);
+    public static readonly UserDataCounts Empty = new(0, 0, 0, 0, 0, 0, 0, 0);
 }

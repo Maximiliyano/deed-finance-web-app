@@ -73,6 +73,10 @@
   color: var(--warning-text);
   box-shadow: var(--shadow-lg);
   transform: translateX(-50%);
+
+  @media (max-width: 767.98px) {
+    bottom: calc(var(--dock-h, env(safe-area-inset-bottom)) + 0.5rem);
+  }
 }
 
 .acting-text {

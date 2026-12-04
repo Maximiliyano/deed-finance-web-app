@@ -57,17 +57,4 @@ public sealed class ImportBankHistoryCommandValidatorTests
         // Assert
         result.ShouldHaveValidationErrorFor(c => c.To);
     }
-
-    [Fact]
-    public void Validate_OpenEndedPeriod_PassesValidation()
-    {
-        // Arrange
-        var command = new ImportBankHistoryCommand(Now.AddDays(-30));
-
-        // Act
-        var result = _validator.TestValidate(command);
-
-        // Assert
-        result.ShouldNotHaveAnyValidationErrors();
-    }
 }

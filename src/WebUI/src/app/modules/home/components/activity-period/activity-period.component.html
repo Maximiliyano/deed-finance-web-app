@@ -5,4 +5,12 @@
     <span class="activity-period-hint">Capitals, expenses, incomes</span>
   </div>
   <app-period-bar [state]="period" [flush]="true" />
+  @if (store.capitals().length > 1) {
+    <div class="activity-filter">
+      <app-capital-filter />
+      @if (store.hasCapitalFilter()) {
+        <button type="button" class="btn btn-ghost btn-sm" (click)="store.clearCapitals()">Show all</button>
+      }
+    </div>
+  }
 </div>

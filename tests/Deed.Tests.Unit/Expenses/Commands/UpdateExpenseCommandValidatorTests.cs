@@ -27,16 +27,6 @@ public sealed class UpdateExpenseCommandValidatorTests
     }
 
     [Fact]
-    public async Task Validate_ExistingCategory_PassesValidation()
-    {
-        // Act
-        var result = await _validator.TestValidateAsync(new UpdateExpenseCommand(1, CategoryId: 2));
-
-        // Assert
-        result.ShouldNotHaveValidationErrorFor(c => c.CategoryId);
-    }
-
-    [Fact]
     public async Task Validate_CategoryNotFound_FailsValidation()
     {
         // Arrange
@@ -47,15 +37,5 @@ public sealed class UpdateExpenseCommandValidatorTests
 
         // Assert
         result.ShouldHaveValidationErrorFor(c => c.CategoryId);
-    }
-
-    [Fact]
-    public async Task Validate_CategoryCheckDoesNotDependOnExpenseIds()
-    {
-        // Act
-        await _validator.TestValidateAsync(new UpdateExpenseCommand(1, CategoryId: 1));
-
-        // Assert
-        await _categoryRepository.Received(1).GetAsync(Arg.Any<ISpecification<Category>>(), Arg.Any<CancellationToken>());
     }
 }

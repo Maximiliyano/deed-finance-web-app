@@ -12,59 +12,33 @@ public sealed class CreateBudgetEstimationCommandValidatorTests
         "Rent", 500m, nameof(CurrencyType.UAH), null);
 
     [Fact]
-    public async Task Validate_ValidCommand_PassesValidation()
+    public async Task Validate_ZeroAmountAndDescriptionAtMaxLength_PassesValidation()
     {
-        var result = await _validator.TestValidateAsync(ValidCommand);
+        // Arrange
+        var command = ValidCommand with { BudgetAmount = 0m, Description = new string('a', 64) };
+
+        // Act
+        var result = await _validator.TestValidateAsync(command);
+
+        // Assert
         result.ShouldNotHaveAnyValidationErrors();
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData(null)]
-    public async Task Validate_EmptyDescription_FailsValidation(string? description)
-    {
-        var command = ValidCommand with { Description = description! };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.Description);
-    }
-
     [Fact]
-    public async Task Validate_DescriptionExceedsMaxLength_FailsValidation()
+    public async Task Validate_InvalidFields_FailsEachProperty()
     {
-        var command = ValidCommand with { Description = new string('a', 65) };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.Description);
-    }
+        // Arrange
+        var empty = ValidCommand with { Description = "", BudgetAmount = -1m, BudgetCurrency = nameof(CurrencyType.None) };
+        var tooLong = ValidCommand with { Description = new string('a', 65) };
 
-    [Fact]
-    public async Task Validate_DescriptionAtMaxLength_PassesValidation()
-    {
-        var command = ValidCommand with { Description = new string('a', 64) };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldNotHaveValidationErrorFor(c => c.Description);
-    }
+        // Act
+        var emptyResult = await _validator.TestValidateAsync(empty);
+        var longResult = await _validator.TestValidateAsync(tooLong);
 
-    [Fact]
-    public async Task Validate_NegativeBudgetAmount_FailsValidation()
-    {
-        var command = ValidCommand with { BudgetAmount = -1m };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.BudgetAmount);
-    }
-
-    [Fact]
-    public async Task Validate_ZeroBudgetAmount_PassesValidation()
-    {
-        var command = ValidCommand with { BudgetAmount = 0m };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldNotHaveValidationErrorFor(c => c.BudgetAmount);
-    }
-
-    [Fact]
-    public async Task Validate_CurrencyNone_FailsValidation()
-    {
-        var command = ValidCommand with { BudgetCurrency = nameof(CurrencyType.None) };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.BudgetCurrency);
+        // Assert
+        emptyResult.ShouldHaveValidationErrorFor(c => c.Description);
+        emptyResult.ShouldHaveValidationErrorFor(c => c.BudgetAmount);
+        emptyResult.ShouldHaveValidationErrorFor(c => c.BudgetCurrency);
+        longResult.ShouldHaveValidationErrorFor(c => c.Description);
     }
 }

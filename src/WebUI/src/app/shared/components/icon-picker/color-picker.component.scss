@@ -48,7 +48,13 @@
 }
 
 .color-compact {
-  width: 2rem;
-  height: 2rem;
-  border-color: var(--border-2);
+  width: var(--ctl-h);
+  height: var(--ctl-h);
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius);
+
+  &:hover:not(:disabled) {
+    transform: none;
+    border-color: var(--primary);
+  }
 }

@@ -12,4 +12,6 @@ export interface CapitalResponse {
   totalTransferOut: number;
   createdAt: Date;
   createdBy: string | null;
+  updatedAt: Date | null;
+  updatedBy: string | null;
 }

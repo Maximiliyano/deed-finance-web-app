@@ -8,5 +8,4 @@ public sealed record AdminUserCountsResponse(
     int Goals,
     int Debts,
     int UtilityBills,
-    int BankConnections,
-    int Devices);
+    int BankConnections);

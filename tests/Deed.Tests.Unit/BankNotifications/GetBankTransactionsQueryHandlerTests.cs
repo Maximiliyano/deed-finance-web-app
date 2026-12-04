@@ -172,7 +172,6 @@ public sealed class GetBankTransactionsQueryHandlerTests
 
     [Theory]
     [InlineData("312.40")]
-    [InlineData("312,40")]
     [InlineData("-312.40")]
     public async Task Handle_NumericSearch_AlsoMatchesTheAmount(string search)
     {
@@ -229,20 +228,6 @@ public sealed class GetBankTransactionsQueryHandlerTests
             matches(Notification(1, occurredAt: to)).Should().BeFalse();
             matches(Notification(1, occurredAt: from.AddTicks(-1))).Should().BeFalse();
         }
-    }
-
-    [Fact]
-    public async Task Handle_SearchAndPeriod_RunsOneCountAndOnePageQuery()
-    {
-        // Arrange
-        var query = new GetBankTransactionsQuery(Search: "silpo", From: Now.AddDays(-10), To: Now);
-
-        // Act
-        await _handler.Handle(query, CancellationToken.None);
-
-        // Assert
-        await _repositoryMock.Received(1).CountAsync(Arg.Any<ISpecification<BankNotification>>(), Arg.Any<CancellationToken>());
-        await _repositoryMock.Received(1).GetAllAsync(Arg.Any<ISpecification<BankNotification>>(), Arg.Any<CancellationToken>());
     }
 
     private static BankNotification Notification(

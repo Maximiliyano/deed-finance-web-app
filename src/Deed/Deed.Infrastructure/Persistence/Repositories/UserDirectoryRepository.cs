@@ -16,7 +16,6 @@ internal sealed class UserDirectoryRepository(IDeedDbContext context) : IUserDir
     private const int DebtsKind = 5;
     private const int UtilityBillsKind = 6;
     private const int BankConnectionsKind = 7;
-    private const int DevicesKind = 8;
 
     public async Task<UserDirectoryPage> GetPageAsync(
         string? search,
@@ -98,7 +97,6 @@ internal sealed class UserDirectoryRepository(IDeedDbContext context) : IUserDir
             .Concat(OwnedBy(context.Debts, ids, DebtsKind))
             .Concat(OwnedBy(context.UtilityBills, ids, UtilityBillsKind))
             .Concat(OwnedBy(context.BankConnections, ids, BankConnectionsKind))
-            .Concat(OwnedBy(context.UserDevices, ids, DevicesKind))
             .GroupBy(r => new { r.UserId, r.Kind })
             .Select(g => new { g.Key.UserId, g.Key.Kind, Count = g.Count() })
             .ToListAsync(cancellationToken);
@@ -119,8 +117,7 @@ internal sealed class UserDirectoryRepository(IDeedDbContext context) : IUserDir
                         Count(GoalsKind),
                         Count(DebtsKind),
                         Count(UtilityBillsKind),
-                        Count(BankConnectionsKind),
-                        Count(DevicesKind));
+                        Count(BankConnectionsKind));
                 });
     }
 

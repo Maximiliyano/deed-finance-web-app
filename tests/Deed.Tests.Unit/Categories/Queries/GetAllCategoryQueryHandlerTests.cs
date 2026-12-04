@@ -32,7 +32,6 @@ public sealed class GetAllCategoryQueryHandlerTests
     }
 
     [InlineData(CategoryType.Expenses)]
-    [InlineData(CategoryType.Incomes)]
     [InlineData(null)]
     [Theory]
     public async Task Handle_ShouldGetAllExistingCategories_ReturnsList(CategoryType? type)

@@ -14,97 +14,66 @@ public sealed class UpdateDebtCommandValidatorTests
         null, null, false, null);
 
     [Fact]
-    public async Task Validate_ValidCommand_PassesValidation()
+    public async Task Validate_ValidCommandAtMaxLengths_PassesValidation()
     {
-        var result = await _validator.TestValidateAsync(ValidCommand);
+        // Arrange
+        var command = ValidCommand with
+        {
+            Item = new string('a', 64),
+            Source = new string('a', 128),
+            Recipient = new string('a', 128),
+            Note = new string('a', 512)
+        };
+
+        // Act
+        var result = await _validator.TestValidateAsync(command);
+
+        // Assert
         result.ShouldNotHaveAnyValidationErrors();
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData(null)]
-    public async Task Validate_EmptyItem_FailsValidation(string? item)
-    {
-        var command = ValidCommand with { Item = item! };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.Item);
-    }
-
     [Fact]
-    public async Task Validate_ItemExceedsMaxLength_FailsValidation()
+    public async Task Validate_EmptyOrTooLongTexts_FailsEachProperty()
     {
-        var command = ValidCommand with { Item = new string('a', 65) };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.Item);
-    }
+        // Arrange
+        var empty = ValidCommand with { Item = "", Source = "", Recipient = "" };
+        var tooLong = ValidCommand with
+        {
+            Item = new string('a', 65),
+            Source = new string('a', 129),
+            Recipient = new string('a', 129),
+            Note = new string('a', 513)
+        };
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-1)]
-    public async Task Validate_AmountNotGreaterThanZero_FailsValidation(decimal amount)
-    {
-        var command = ValidCommand with { Amount = amount };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.Amount);
-    }
+        // Act
+        var emptyResult = await _validator.TestValidateAsync(empty);
+        var longResult = await _validator.TestValidateAsync(tooLong);
 
-    [Fact]
-    public async Task Validate_CurrencyNone_FailsValidation()
-    {
-        var command = ValidCommand with { Currency = nameof(CurrencyType.None) };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.Currency);
+        // Assert
+        emptyResult.ShouldHaveValidationErrorFor(c => c.Item);
+        emptyResult.ShouldHaveValidationErrorFor(c => c.Source);
+        emptyResult.ShouldHaveValidationErrorFor(c => c.Recipient);
+        longResult.ShouldHaveValidationErrorFor(c => c.Item);
+        longResult.ShouldHaveValidationErrorFor(c => c.Source);
+        longResult.ShouldHaveValidationErrorFor(c => c.Recipient);
+        longResult.ShouldHaveValidationErrorFor(c => c.Note);
     }
 
     [Theory]
-    [InlineData("")]
-    [InlineData(null)]
-    public async Task Validate_EmptySource_FailsValidation(string? source)
+    [InlineData(0, "USD")]
+    [InlineData(-1, "USD")]
+    [InlineData(10, "None")]
+    public async Task Validate_NonPositiveAmountOrNoCurrency_FailsValidation(
+        decimal amount,
+        string currency)
     {
-        var command = ValidCommand with { Source = source! };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.Source);
-    }
+        // Arrange
+        var command = ValidCommand with { Amount = amount, Currency = currency };
 
-    [Fact]
-    public async Task Validate_SourceExceedsMaxLength_FailsValidation()
-    {
-        var command = ValidCommand with { Source = new string('a', 129) };
+        // Act
         var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.Source);
-    }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData(null)]
-    public async Task Validate_EmptyRecipient_FailsValidation(string? recipient)
-    {
-        var command = ValidCommand with { Recipient = recipient! };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.Recipient);
-    }
-
-    [Fact]
-    public async Task Validate_RecipientExceedsMaxLength_FailsValidation()
-    {
-        var command = ValidCommand with { Recipient = new string('a', 129) };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.Recipient);
-    }
-
-    [Fact]
-    public async Task Validate_NoteExceedsMaxLength_FailsValidation()
-    {
-        var command = ValidCommand with { Note = new string('a', 513) };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.Note);
-    }
-
-    [Fact]
-    public async Task Validate_NoteWithinMaxLength_PassesValidation()
-    {
-        var command = ValidCommand with { Note = new string('a', 512) };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldNotHaveValidationErrorFor(c => c.Note);
+        // Assert
+        result.ShouldHaveValidationErrorFor(amount > 0 ? nameof(UpdateDebtCommand.Currency) : nameof(UpdateDebtCommand.Amount));
     }
 }

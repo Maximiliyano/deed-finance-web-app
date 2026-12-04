@@ -138,14 +138,13 @@ public static class DependencyInjection
                     options.ClientId = authSettings.ClientId;
                     options.ClientSecret = authSettings.ClientSecret;
                     options.ResponseType = AuthConstants.ResponseType;
-                    options.SaveTokens = true;
+                    options.SaveTokens = false;
                     options.MapInboundClaims = false;
 
                     options.Scope.Clear();
                     options.Scope.Add("openid");
                     options.Scope.Add("profile");
                     options.Scope.Add("email");
-                    options.Scope.Add("offline_access");
                 
                     options.TokenValidationParameters = new TokenValidationParameters
                     {

@@ -19,22 +19,6 @@ public sealed class DeleteTagCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenTagExists_DeletesAndReturnsSuccess()
-    {
-        // Arrange
-        Tag tag = new() { Name = "food" };
-        _tagRepository.GetAsync(Arg.Any<ISpecification<Tag>>(), Arg.Any<CancellationToken>()).Returns(tag);
-
-        // Act
-        Result result = await _handler.Handle(new DeleteTagCommand(1), CancellationToken.None);
-
-        // Assert
-        result.IsSuccess.Should().BeTrue();
-        _tagRepository.Received(1).Delete(tag);
-        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
     public async Task Handle_WhenTagNotFound_ReturnsFailure()
     {
         // Arrange

@@ -32,7 +32,6 @@ public sealed class UpdateCategoriesCommandHandler(
 
             selectedCategory.Name = updatedCategory.Name ?? selectedCategory.Name;
             selectedCategory.Type = updatedCategory.Type ?? selectedCategory.Type;
-            selectedCategory.Name = updatedCategory.Name ?? selectedCategory.Name;
             selectedCategory.MonthlyLimit = updatedCategory.MonthlyLimit ?? selectedCategory.MonthlyLimit;
             selectedCategory.Icon = CategoryExtensions.NormalizeIcon(updatedCategory.Icon);
             selectedCategory.Color = CategoryExtensions.NormalizeColor(updatedCategory.Color);

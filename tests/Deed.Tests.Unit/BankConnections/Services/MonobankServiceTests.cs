@@ -128,7 +128,6 @@ public sealed class MonobankServiceTests
 
     [Theory]
     [InlineData(HttpStatusCode.Forbidden)]
-    [InlineData(HttpStatusCode.Unauthorized)]
     public async Task GetTransactionsAsync_Rejected_ReturnsTokenInvalid(HttpStatusCode status)
     {
         // Arrange

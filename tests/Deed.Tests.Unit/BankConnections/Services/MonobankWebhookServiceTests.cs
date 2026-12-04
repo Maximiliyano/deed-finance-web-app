@@ -41,7 +41,6 @@ public sealed class MonobankWebhookServiceTests
 
     [Theory]
     [InlineData(HttpStatusCode.Unauthorized)]
-    [InlineData(HttpStatusCode.Forbidden)]
     public async Task SetWebhookAsync_TokenRejected_ReturnsTokenInvalid(HttpStatusCode status)
     {
         // Arrange

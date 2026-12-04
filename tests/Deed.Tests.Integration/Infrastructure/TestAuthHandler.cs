@@ -15,6 +15,7 @@ internal sealed class TestAuthHandler(
     internal const string UserHeader = "X-Test-User";
     internal const string EmailHeader = "X-Test-Email";
     internal const string RoleHeader = "X-Test-Role";
+    internal const string PictureHeader = "X-Test-Picture";
 
     private const string DefaultEmail = "test@deed.finance";
 
@@ -32,6 +33,13 @@ internal sealed class TestAuthHandler(
             new(ClaimTypes.Email, email),
             new("email_verified", "true")
         ];
+
+        string? picture = Request.Headers[PictureHeader].FirstOrDefault();
+
+        if (!string.IsNullOrEmpty(picture))
+        {
+            claims.Add(new Claim("picture", picture));
+        }
 
         string? role = Request.Headers[RoleHeader].FirstOrDefault();
 

@@ -5,4 +5,5 @@ public sealed record BankContactReapplyResponse(
     int Planned,
     int Applied,
     int NeedsYou,
+    BankContactReapplySkippedResponse Skipped,
     IReadOnlyList<BankContactReapplyItemResponse> Items);

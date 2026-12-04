@@ -22,7 +22,9 @@ internal static class CapitalExtensions
             summary.TotalTransferIn,
             summary.TotalTransferOut,
             summary.Capital.CreatedAt,
-            summary.Capital.CreatedBy
+            summary.Capital.CreatedBy,
+            summary.Capital.UpdatedAt,
+            summary.Capital.UpdatedBy
     );
 
     internal static IEnumerable<CapitalResponse> ToResponses(this IEnumerable<CapitalSummary> summaries)

@@ -10,12 +10,14 @@ import { PopupMessageService } from '../../../../shared/services/popup-message.s
 import { MoveButtonsComponent } from '../../../../shared/components/move-buttons/move-buttons.component';
 import { PanelStateComponent } from '../../../../shared/components/panel-state/panel-state.component';
 import { SectionLoadingService } from '../../../../shared/services/section-loading.service';
+import { SwipeRowDirective } from '../../../../shared/directives/swipe-row.directive';
 import { TransferService } from '../../../../shared/services/transfer.service';
 import { TransferResponse } from '../../../../shared/services/transfer-response';
 import { formatExchangeRate } from '../../../../shared/utils/currency-conversion.util';
 import { SortToolbarComponent } from '../../../../shared/components/sort-toolbar/sort-toolbar.component';
 import { SortOption } from '../../../../shared/components/sort-toolbar/sort-option';
 import { SharedModule } from '../../../../shared/shared.module';
+import { reorderEnabled } from '../../../../shared/utils/reorder-preference';
 import { CapitalDetailsComponent } from '../../../capital/components/capital-details/capital-details.component';
 import { AddCapitalDialogComponent } from '../../../capital/components/capital-dialog/add-capital-dialog.component';
 import { AddCapitalRequest } from '../../../capital/models/add-capital-request';
@@ -56,7 +58,14 @@ const describeReferences = (references: CapitalReferences): string =>
   templateUrl: './capitals-panel.component.html',
   styleUrl: './capitals-panel.component.scss',
   standalone: true,
-  imports: [SharedModule, DragDropModule, SortToolbarComponent, PanelStateComponent, MoveButtonsComponent],
+  imports: [
+    SharedModule,
+    DragDropModule,
+    SortToolbarComponent,
+    PanelStateComponent,
+    MoveButtonsComponent,
+    SwipeRowDirective
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class CapitalsPanelComponent implements OnInit {
@@ -136,14 +145,22 @@ export class CapitalsPanelComponent implements OnInit {
 
   readonly reorderMode = injectReorderMode();
   readonly canReorder = computed(
-    () => this.reorderMode.touch() && this.capitals().length > 1 && !this.hasFilters() && !this.isAnonymous()
+    () =>
+      reorderEnabled() &&
+      this.reorderMode.touch() &&
+      this.capitals().length > 1 &&
+      !this.hasFilters() &&
+      !this.isAnonymous()
   );
   readonly reordering = computed(() => this.canReorder() && this.reorderMode.active() && this.sortBy() === 'custom');
   readonly dragEnabled = computed(() => this.reorderAllowed() && !this.reorderMode.touch());
 
   private readonly reorderAllowed = computed(
-    () => this.sortBy() === 'custom' && !this.hasFilters() && !this.isAnonymous()
+    () => reorderEnabled() && this.sortBy() === 'custom' && !this.hasFilters() && !this.isAnonymous()
   );
+
+  readonly anyBorrowed = computed(() => this.borrowedByCapital().size > 0);
+  readonly anyStats = computed(() => this.capitals().some(capital => !capital.onlyForSavings));
 
   readonly borrowedByCapital = computed(() => {
     const borrowed = new Map<number, number>();
@@ -161,6 +178,23 @@ export class CapitalsPanelComponent implements OnInit {
     const id = this.expandedCapitalId();
 
     return id == null ? [] : this.transfers().filter(t => t.sourceCapitalId === id || t.destinationCapitalId === id);
+  });
+
+  readonly expandedTransferGroups = computed(() => {
+    const groups = new Map<string, { key: string; date: Date; items: TransferResponse[] }>();
+
+    for (const transfer of [...this.expandedTransfers()].sort(
+      (a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)
+    )) {
+      const date = new Date(transfer.createdAt);
+      const key = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+      const group = groups.get(key) ?? { key, date, items: [] };
+
+      group.items.push(transfer);
+      groups.set(key, group);
+    }
+
+    return [...groups.values()];
   });
 
   private readonly totalsKey = computed(() => {
@@ -252,6 +286,16 @@ export class CapitalsPanelComponent implements OnInit {
     const orders = moved.map((c, i) => ({ id: c.id, orderIndex: i }));
 
     this.capitalService.updateOrder({ capitals: orders }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+  }
+
+  protected onCardClick(cap: CapitalResponse, event: MouseEvent): void {
+    if (this.isAnonymous() || cap.isManaged || this.reordering()) return;
+
+    const target = event.target as HTMLElement;
+
+    if (target.closest('button, a, input, select, .icon-btn, .drag-handle, app-move-buttons, .cap-transfers')) return;
+
+    this.openCapitalDetail(cap);
   }
 
   showTransfers(cap: CapitalResponse): void {

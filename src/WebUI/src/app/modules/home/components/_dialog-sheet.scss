@@ -20,7 +20,10 @@
     z-index: 1;
 
     @include respond-below('sm') {
+      display: flex;
       flex-direction: column-reverse;
+      justify-content: flex-start;
+      bottom: calc(env(safe-area-inset-bottom) * -1);
       padding: var(--space-3) var(--space-4);
 
       .btn {

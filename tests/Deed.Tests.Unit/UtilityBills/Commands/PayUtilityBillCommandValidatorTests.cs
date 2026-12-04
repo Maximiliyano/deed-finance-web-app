@@ -18,30 +18,19 @@ public sealed class PayUtilityBillCommandValidatorTests
         _validator = new PayUtilityBillCommandValidator(_provider);
     }
 
-    [Fact]
-    public async Task Validate_PaymentDateNow_PassesValidation()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-40)]
+    public async Task Validate_PaymentDateNowOrPast_PassesValidation(int daysFromNow)
     {
         // Arrange
-        var command = new PayUtilityBillCommand(1, 100m, Now);
+        var command = new PayUtilityBillCommand(1, 100m, Now.AddDays(daysFromNow));
 
         // Act
         var result = await _validator.TestValidateAsync(command);
 
         // Assert
-        result.ShouldNotHaveValidationErrorFor(c => c.PaymentDate);
-    }
-
-    [Fact]
-    public async Task Validate_PaymentDateInPast_PassesValidation()
-    {
-        // Arrange
-        var command = new PayUtilityBillCommand(1, 100m, Now.AddDays(-40));
-
-        // Act
-        var result = await _validator.TestValidateAsync(command);
-
-        // Assert
-        result.ShouldNotHaveValidationErrorFor(c => c.PaymentDate);
+        result.ShouldNotHaveAnyValidationErrors();
     }
 
     [Fact]
@@ -58,92 +47,64 @@ public sealed class PayUtilityBillCommandValidatorTests
     }
 
     [Fact]
-    public async Task Validate_ValidCommand_PassesValidation()
+    public async Task Validate_ZeroIdOrNonPositiveAmount_FailsValidation()
     {
-        var command = new PayUtilityBillCommand(1, 100m, null);
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldNotHaveAnyValidationErrors();
+        // Arrange
+        var zeroId = new PayUtilityBillCommand(0, 100m, null);
+        var zeroAmount = new PayUtilityBillCommand(1, 0m, null);
+        var negativeAmount = new PayUtilityBillCommand(1, -5m, null);
+
+        // Act
+        var idResult = await _validator.TestValidateAsync(zeroId);
+        var zeroResult = await _validator.TestValidateAsync(zeroAmount);
+        var negativeResult = await _validator.TestValidateAsync(negativeAmount);
+
+        // Assert
+        idResult.ShouldHaveValidationErrorFor(c => c.Id);
+        zeroResult.ShouldHaveValidationErrorFor(c => c.Amount);
+        negativeResult.ShouldHaveValidationErrorFor(c => c.Amount);
     }
 
     [Fact]
-    public async Task Validate_ZeroId_FailsValidation()
+    public async Task Validate_MeteredReadingsWithoutAmount_PassesValidation()
     {
-        var command = new PayUtilityBillCommand(0, 100m, null);
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.Id);
-    }
-
-    [Fact]
-    public async Task Validate_ZeroAmount_FailsValidation()
-    {
-        var command = new PayUtilityBillCommand(1, 0m, null);
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.Amount);
-    }
-
-    [Fact]
-    public async Task Validate_NegativeAmount_FailsValidation()
-    {
-        var command = new PayUtilityBillCommand(1, -5m, null);
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.Amount);
-    }
-
-    [Fact]
-    public async Task Validate_MeterReadingWithoutAmount_PassesValidation()
-    {
-        var command = new PayUtilityBillCommand(1, 0m, null, 1350m);
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldNotHaveAnyValidationErrors();
-    }
-
-    [Fact]
-    public async Task Validate_NegativeMeterReading_FailsValidation()
-    {
-        var command = new PayUtilityBillCommand(1, 0m, null, -1m);
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.MeterReading);
-    }
-
-    [Fact]
-    public async Task Validate_MeterReadingAtUpperBound_FailsValidation()
-    {
-        var command = new PayUtilityBillCommand(1, 0m, null, 1_000_000_000_000m);
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.MeterReading);
-    }
-
-    [Fact]
-    public async Task Validate_ZeroMeterReading_FailsValidation()
-    {
-        var command = new PayUtilityBillCommand(1, 0m, null, 0m);
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.MeterReading);
-    }
-
-    [Fact]
-    public async Task Validate_PositivePreviousMeterReading_PassesValidation()
-    {
+        // Arrange
         var command = new PayUtilityBillCommand(1, 0m, null, 6693m, 6692m);
+
+        // Act
         var result = await _validator.TestValidateAsync(command);
+
+        // Assert
         result.ShouldNotHaveAnyValidationErrors();
     }
 
     [Theory]
     [InlineData(0)]
-    [InlineData(-1)]
-    public async Task Validate_NonPositivePreviousMeterReading_FailsValidation(double previous)
+    [InlineData(1_000_000_000_000)]
+    public async Task Validate_MeterReadingOutOfRange_FailsValidation(long reading)
     {
-        var command = new PayUtilityBillCommand(1, 0m, null, 6693m, (decimal)previous);
+        // Arrange
+        var command = new PayUtilityBillCommand(1, 0m, null, reading);
+
+        // Act
         var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.PreviousMeterReading);
+
+        // Assert
+        result.ShouldHaveValidationErrorFor(c => c.MeterReading);
     }
 
-    [Fact]
-    public async Task Validate_PreviousMeterReadingAtUpperBound_FailsValidation()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1_000_000_000_000)]
+    public async Task Validate_PreviousMeterReadingOutOfRange_FailsValidation(long previous)
     {
-        var command = new PayUtilityBillCommand(1, 0m, null, 6693m, 1_000_000_000_000m);
+        // Arrange
+        var command = new PayUtilityBillCommand(1, 0m, null, 6693m, previous);
+
+        // Act
         var result = await _validator.TestValidateAsync(command);
+
+        // Assert
         result.ShouldHaveValidationErrorFor(c => c.PreviousMeterReading);
     }
 }

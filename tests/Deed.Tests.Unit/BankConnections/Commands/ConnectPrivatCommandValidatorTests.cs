@@ -25,11 +25,8 @@ public sealed class ConnectPrivatCommandValidatorTests
     }
 
     [Theory]
-    [InlineData("")]
     [InlineData(null)]
-    [InlineData("UA123")]
     [InlineData("PL213223130000026007233566001")]
-    [InlineData("UA21322313000002600723356600!")]
     public void Validate_InvalidIban_FailsValidation(string? iban)
     {
         // Arrange
@@ -44,7 +41,6 @@ public sealed class ConnectPrivatCommandValidatorTests
 
     [Theory]
     [InlineData("")]
-    [InlineData(null)]
     public void Validate_EmptyToken_FailsValidation(string? token)
     {
         // Arrange

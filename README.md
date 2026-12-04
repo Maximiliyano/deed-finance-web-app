@@ -28,7 +28,6 @@ Built with Clean Architecture (ASP.NET Core 10 + CQRS/MediatR) and an Angular 20
 | **Statement import (XLSX)** | One import button in the capitals panel reads a bank statement spreadsheet (date, category, card, description, amount in card currency, card currency, amount in transaction currency, transaction currency, rest at the end of the period, rest currency). For every card in the file you choose to update one of your capitals or create a new one, pick what happens to the balance (leave it, add the rows, or set it to the statement's rest) and tick the rows. Rows that were already imported, or look like entries you added, are flagged, and the bank's category is used when you have a category with the same name. The file is read in memory and never stored. |
 | **Anonymous demo mode** | Most endpoints work without signing in. Anonymous visitors share the `System` user and are limited to **3 created items per entity**; signing in removes the limit. |
 | **Recently deleted** | Capitals, expenses, incomes, transfers, goals, debts, budget items and utility bills you delete are kept for 6 months. The "Recently deleted" page (`/deleted`, also linked from the profile) lists them with the time left and a Restore button. Restoring puts the balance change back; an item whose capital or category is deleted explains what to restore first, and restoring a capital also brings back the records deleted with it. |
-| **Session activity** | The profile lists the browsers a signed-in user has used (label such as "Chrome 131 on Windows", IP with its last part masked, last activity); the user can remove any other browser; with e-mail notifications on, a new device sends an e-mail. A browser is recognised by an HttpOnly `deed_device` cookie (only its SHA-256 is stored). Anonymous visitors are never recorded. |
 | **Theme** | Dark/light theme, remembered in `localStorage` (`deed-theme`) and defaulting to the OS preference. |
 
 ## Tech stack
@@ -202,7 +201,6 @@ All routes are prefixed with `/api`. Request/response bodies are JSON; errors ar
 | Dashboard | `GET /dashboard/summary?currency=&capitalIds=&periodStart=&periodEnd=` (totals, category breakdowns and budget, converted server-side) |
 | User | `GET /auth/login`, `GET /auth/logout`, `GET /users/me`, `GET /user-settings`, `PUT /user-settings` |
 | Deleted items (signed-in) | `GET /deleted-items` (`retentionMonths`, `items[]` with `kind`, `id`, `title`, `details`, `amount`, `currency`, `direction`, `deletedAt`, `expiresAt`, `restoreBlockedReason`), `POST /deleted-items/{kind}/{id}/restore` (`kind`: `Capital`, `Expense`, `Income`, `Transfer`, `Goal`, `Debt`, `BudgetEstimation`, `UtilityBill`; returns `{restored}`) |
-| User devices (signed-in) | `GET /user-devices` (`id`, `label`, `ipAddress`, `firstSeenAt`, `lastSeenAt`, `isCurrent`, `isNew`), `POST /user-devices/acknowledge` (confirms every new device), `DELETE /user-devices/{id}` (the current device cannot be removed). `GET /users/me` records the calling device. |
 
 Operational endpoints (no `/api` prefix): `GET /health/live` (liveness, no dependency checks) and `GET /health` (SQL Server + Redis checks).
 

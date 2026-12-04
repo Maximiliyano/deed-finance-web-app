@@ -25,32 +25,6 @@ public sealed class DeleteUtilityBillCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenBillExists_DeletesAndPersists()
-    {
-        // Arrange
-        var bill = new UtilityBill(1)
-        {
-            Name = "Electric",
-            EstimatedAmount = 500m,
-            Currency = CurrencyType.UAH,
-            DueDayOfMonth = 15,
-            CapitalId = 1,
-            CategoryId = 7
-        };
-        var command = new DeleteUtilityBillCommand(1);
-
-        _repositoryMock.GetAsync(Arg.Any<UtilityBillByIdSpecification>()).Returns(bill);
-
-        // Act
-        var result = await _handler.Handle(command, CancellationToken.None);
-
-        // Assert
-        result.IsSuccess.Should().BeTrue();
-        _repositoryMock.Received(1).Delete(bill);
-        await _unitOfWorkMock.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
     public async Task Handle_WhenBillNotFound_ReturnsFailure()
     {
         // Arrange

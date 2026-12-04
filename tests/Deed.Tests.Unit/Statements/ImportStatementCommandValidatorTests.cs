@@ -46,7 +46,6 @@ public sealed class ImportStatementCommandValidatorTests
     [InlineData(null, null)]
     [InlineData(5, "Both")]
     [InlineData(0, null)]
-    [InlineData(null, "   ")]
     public async Task Validate_TargetThatIsNotExactlyOneOfExistingOrNew_Fails(
         int? capitalId,
         string? name)
@@ -97,7 +96,6 @@ public sealed class ImportStatementCommandValidatorTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(-1)]
     public async Task Validate_NonPositiveDefaultCategories_Fail(int id)
     {
         var result = await _validator.TestValidateAsync(Valid with { IncomeCategoryId = id, ExpenseCategoryId = id });

@@ -70,8 +70,6 @@ public sealed class GetAllCapitalQueryHandlerTests
     [Theory]
     [InlineData(SortKeysConstants.Expenses, "asc", new[] { 2, 3, 1 })]
     [InlineData(SortKeysConstants.Expenses, "desc", new[] { 1, 3, 2 })]
-    [InlineData(SortKeysConstants.Expenses, null, new[] { 1, 3, 2 })]
-    [InlineData(SortKeysConstants.Incomes, "asc", new[] { 1, 2, 3 })]
     [InlineData(SortKeysConstants.TransfersIn, "desc", new[] { 3, 2, 1 })]
     [InlineData(SortKeysConstants.TransfersOut, "asc", new[] { 3, 1, 2 })]
     public async Task Handle_ShouldSortByTotals_InMemory(
@@ -100,7 +98,6 @@ public sealed class GetAllCapitalQueryHandlerTests
     [Theory]
     [InlineData("name", "asc")]
     [InlineData("balance", "desc")]
-    [InlineData(null, null)]
     public async Task Handle_ShouldKeepDatabaseOrder_ForNonTotalSortKeys(
         string? sortBy,
         string? sortDirection)

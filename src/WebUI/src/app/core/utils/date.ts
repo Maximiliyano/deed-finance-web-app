@@ -22,10 +22,3 @@ export function utcTodayDateString(): string {
 export function notFutureDate(control: AbstractControl): ValidationErrors | null {
   return control.value && control.value > utcTodayDateString() ? { futureDate: true } : null;
 }
-
-export function inputDateToISO(input: string | null | undefined): string | null {
-  if (!input) return null;
-  const [y, m, d] = input.split('-').map(Number);
-  const dt = new Date(y, m - 1, d);
-  return dt.toISOString();
-}

@@ -40,6 +40,5 @@ internal sealed class GetAdminUsersQueryHandler(IUserDirectoryRepository reposit
             counts.Goals,
             counts.Debts,
             counts.UtilityBills,
-            counts.BankConnections,
-            counts.Devices);
+            counts.BankConnections);
 }

@@ -8,7 +8,7 @@ internal interface IBankOwnTransferImporter
     Task<Result?> TryAsync(
         BankConnection connection,
         BankNotification notification,
-        BankContactIdentifier? ownIdentifier,
+        bool matchedOwnContact,
         CancellationToken cancellationToken);
 
     Task<bool> PairKnownAsync(

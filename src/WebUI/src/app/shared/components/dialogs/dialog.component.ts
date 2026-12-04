@@ -79,6 +79,20 @@ export class DialogComponent implements AfterViewInit, OnDestroy {
     ref?.close();
   }
 
+  private insideScroller(target: HTMLElement): boolean {
+    const modal = this.modal.nativeElement;
+
+    for (let element: HTMLElement | null = target; element && element !== modal; element = element.parentElement) {
+      const overflowY = getComputedStyle(element).overflowY;
+
+      if ((overflowY === 'auto' || overflowY === 'scroll') && element.scrollHeight > element.clientHeight) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
   private readonly onTouchStart = (event: TouchEvent): void => {
     const target = event.target as HTMLElement;
 
@@ -86,7 +100,8 @@ export class DialogComponent implements AfterViewInit, OnDestroy {
       !this.closing &&
       window.matchMedia(SHEET_QUERY).matches &&
       this.modal.nativeElement.scrollTop <= 0 &&
-      !target.closest(NO_DRAG_SELECTOR);
+      !target.closest(NO_DRAG_SELECTOR) &&
+      !this.insideScroller(target);
 
     this.dragging = false;
     this.offset = 0;

@@ -1,0 +1,57 @@
+<div class="tag-input" [class.is-disabled]="disabled()" (click)="focusDraft()">
+  @for (tag of tags(); track $index) {
+    <span class="tag-chip" [class.is-editing]="editing() === $index">
+      @if (editing() === $index) {
+        <input
+          #editor
+          class="tag-edit"
+          type="text"
+          autocomplete="off"
+          aria-label="Edit tag"
+          enterkeyhint="done"
+          [value]="tag"
+          [maxLength]="maxLength()"
+          [style.width.ch]="tag.length + 1"
+          (input)="onEditInput($index, $event)"
+          (keydown)="onEditKey($event, $index)"
+          (blur)="finishEdit($index)"
+        />
+      } @else {
+        <button
+          type="button"
+          class="tag-text"
+          [title]="tag"
+          [disabled]="disabled()"
+          (click)="startEdit($index, $event)"
+        >
+          {{ tag }}
+        </button>
+      }
+      <button
+        type="button"
+        class="tag-remove"
+        [attr.aria-label]="'Remove tag ' + tag"
+        [disabled]="disabled()"
+        (mousedown)="$event.preventDefault()"
+        (click)="remove($index, $event)"
+      >
+        <i class="fas fa-xmark" aria-hidden="true"></i>
+      </button>
+    </span>
+  }
+  <input
+    #draftInput
+    class="tag-draft"
+    type="text"
+    autocomplete="off"
+    enterkeyhint="done"
+    [id]="inputId()"
+    [value]="draft()"
+    [placeholder]="tags().length ? '' : placeholder()"
+    [maxLength]="maxLength()"
+    [disabled]="disabled()"
+    (input)="onDraftInput($event)"
+    (keydown)="onDraftKey($event)"
+    (blur)="onDraftBlur()"
+  />
+</div>

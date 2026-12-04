@@ -1,17 +1,41 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { SharedModule } from '../../../../../shared/shared.module';
 import { CategoryAmount } from '../../../models/category-amount';
 import { DashboardStore } from '../../../services/dashboard-store.service';
-import { BUDGET_BAR_COLORS } from '../budget-planner.constants';
+import { PeriodBarComponent } from '../../period-bar/period-bar.component';
 import { ChartItem } from './chart-item';
+import { ChartSlice } from './chart-slice';
+import { ChartStyle } from './chart-style';
 import { ChartTab } from './chart-tab';
+
+const STYLE_KEY = 'deed-chart-style';
+const PALETTE_SIZE = 8;
+const STYLES: ChartStyle[] = ['donut', 'bars', 'stacked', 'tiles'];
+
+const readStyle = (): ChartStyle => {
+  try {
+    const stored = localStorage.getItem(STYLE_KEY) as ChartStyle | null;
+
+    return stored && STYLES.includes(stored) ? stored : 'donut';
+  } catch {
+    return 'donut';
+  }
+};
+
+const writeStyle = (style: ChartStyle): void => {
+  try {
+    localStorage.setItem(STYLE_KEY, style);
+  } catch {
+    return;
+  }
+};
 
 @Component({
   selector: 'app-budget-charts',
   templateUrl: './budget-charts.component.html',
   styleUrl: './budget-charts.component.scss',
   standalone: true,
-  imports: [SharedModule],
+  imports: [SharedModule, PeriodBarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class BudgetChartsComponent {
@@ -23,7 +47,16 @@ export class BudgetChartsComponent {
     { key: 'incomes', label: 'Income' }
   ];
 
+  protected readonly styles: { key: ChartStyle; label: string; icon: string }[] = [
+    { key: 'donut', label: 'Donut', icon: 'fa-chart-pie' },
+    { key: 'bars', label: 'Bars', icon: 'fa-chart-simple' },
+    { key: 'stacked', label: 'Stacked', icon: 'fa-bars-staggered' },
+    { key: 'tiles', label: 'Tiles', icon: 'fa-table-cells-large' }
+  ];
+
   protected readonly chartTab = signal<ChartTab>('general');
+  protected readonly chartStyle = signal<ChartStyle>(readStyle());
+  protected readonly selected = signal<string | null>(null);
 
   protected readonly donutLossPct = computed(() => {
     const income = this.store.filteredIncome();
@@ -57,12 +90,42 @@ export class BudgetChartsComponent {
         }
   );
 
+  protected readonly slices = computed<ChartSlice[]>(() => {
+    let offset = 0;
+
+    return this.breakdown().items.map(item => {
+      const slice = { item, dash: item.pct, offset };
+
+      offset += item.pct;
+
+      return slice;
+    });
+  });
+
+  protected readonly caption = computed(() => {
+    const name = this.selected();
+
+    return this.breakdown().items.find(item => item.name === name) ?? null;
+  });
+
+  constructor() {
+    effect(() => writeStyle(this.chartStyle()));
+    effect(() => {
+      this.chartTab();
+      this.selected.set(null);
+    });
+  }
+
+  protected select(item: ChartItem): void {
+    this.selected.update(current => (current === item.name ? null : item.name));
+  }
+
   private toChartItems(items: CategoryAmount[] = []): ChartItem[] {
     return items.map((item, index) => ({
       name: item.name,
       amount: item.amount,
       pct: item.percentage,
-      color: BUDGET_BAR_COLORS[index % BUDGET_BAR_COLORS.length]
+      color: `var(--chart-${(index % PALETTE_SIZE) + 1})`
     }));
   }
 }

@@ -1,6 +1,7 @@
 <button
   type="button"
   class="icon-trigger"
+  [class.is-compact]="compact"
   [disabled]="disabled"
   [attr.aria-expanded]="compact ? null : open()"
   aria-label="Choose category icon"

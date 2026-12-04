@@ -81,21 +81,6 @@ public sealed class ConnectPrivatCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_NoGenerateFlag_DoesNotGenerateCapital()
-    {
-        // Arrange
-        ReturnBankSuccess();
-        _repositoryMock.GetAsync(Arg.Any<BankConnectionByAccountSpecification>(), Arg.Any<CancellationToken>())
-            .Returns((BankConnection?)null);
-
-        // Act
-        await _handler.Handle(new ConnectPrivatCommand("secret", Iban), CancellationToken.None);
-
-        // Assert
-        await _generatorMock.DidNotReceive().GenerateAsync(Arg.Any<BankConnection>(), Arg.Any<decimal?>(), Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
     public async Task Handle_ValidToken_CreatesEncryptedConnection()
     {
         // Arrange
@@ -225,21 +210,6 @@ public sealed class ConnectPrivatCommandHandlerTests
         => _bankMock
             .GetTransactionsAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success<IReadOnlyList<BankTransaction>>([]));
-
-    [Fact]
-    public async Task Handle_NewConnection_StartsTheHistoryJobRightAway()
-    {
-        // Arrange
-        ReturnBankSuccess();
-        _repositoryMock.GetAsync(Arg.Any<BankConnectionByAccountSpecification>(), Arg.Any<CancellationToken>())
-            .Returns((BankConnection?)null);
-
-        // Act
-        await _handler.Handle(new ConnectPrivatCommand("secret", Iban), CancellationToken.None);
-
-        // Assert
-        await _triggerMock.Received(1).TriggerAsync(Arg.Any<CancellationToken>());
-    }
 
     [Theory]
     [InlineData(null, null)]

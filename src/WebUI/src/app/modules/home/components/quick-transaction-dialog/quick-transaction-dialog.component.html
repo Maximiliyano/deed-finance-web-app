@@ -12,19 +12,19 @@
       </p>
     }
     <div class="form-group">
-      <div class="label-with-action">
-        <label for="amount" class="form-label">Amount</label>
+      <label for="amount" class="form-label">Amount</label>
+      <div class="input-with-action">
+        <input id="amount" appNumeric="calc" class="input" formControlName="amount" placeholder="0.00" />
         @if (!detailsOnly) {
           <app-calculator-button [control]="form.controls['amount']" [currency]="selectedCurrency()" />
         }
       </div>
-      <input id="amount" appNumeric="calc" class="input" formControlName="amount" placeholder="0.00" />
     </div>
 
     <div class="form-row">
       <div class="form-group">
         <label for="capitalId" class="form-label">Capital</label>
-        <select id="capitalId" class="input" formControlName="capitalId" [attr.disabled]="isEdit ? true : null">
+        <select id="capitalId" class="input" formControlName="capitalId">
           <option [ngValue]="null" disabled>Select capital</option>
           @for (cap of capitals; track cap.id) {
             <option [ngValue]="cap.id">{{ cap.name }} ({{ cap.currency }})</option>
@@ -74,6 +74,50 @@
       </div>
     </div>
 
+    @if (lockAvailable) {
+      <div class="lock-rule">
+        <label class="checkbox-row">
+          <input type="checkbox" class="checkbox" [(ngModel)]="lockRule" [ngModelOptions]="{ standalone: true }" />
+          <span class="checkbox-label">Always use this category for similar bank transactions</span>
+        </label>
+        @if (lockRule) {
+          <div class="form-group">
+            <label for="ruleText" class="form-label">When the text contains</label>
+            <input
+              id="ruleText"
+              class="input"
+              type="text"
+              maxlength="128"
+              autocomplete="off"
+              [(ngModel)]="ruleText"
+              [ngModelOptions]="{ standalone: true }"
+            />
+            @if (ruleChips.length > 0) {
+              <div class="rule-chips" role="group" aria-label="Suggested text">
+                @for (chip of ruleChips; track chip) {
+                  <button
+                    type="button"
+                    class="segmented-btn"
+                    [class.active]="ruleText === chip"
+                    (click)="ruleText = chip"
+                  >
+                    {{ chip }}
+                  </button>
+                }
+              </div>
+            }
+            <span class="form-hint"
+              >Part of the name is enough. At least 3 characters, capital letters do not matter.</span
+            >
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" class="checkbox" [(ngModel)]="ruleConvert" [ngModelOptions]="{ standalone: true }" />
+            <span class="checkbox-label">Also apply to past transactions</span>
+          </label>
+        }
+      </div>
+    }
+
     <div class="form-row">
       <div class="form-group">
         <label for="paymentDate" class="form-label">Date</label>
@@ -97,16 +141,9 @@
 
     @if (isExpense) {
       <div class="form-group">
-        <label for="tags" class="form-label">Tags (optional, comma separated)</label>
-        <input
-          id="tags"
-          type="text"
-          class="input"
-          formControlName="tags"
-          placeholder="groceries, weekly"
-          autocomplete="off"
-          enterkeyhint="done"
-        />
+        <label for="tags" class="form-label">Tags (optional)</label>
+        <app-tag-input inputId="tags" formControlName="tags" />
+        <span class="form-hint">Press Enter to add a tag, click a tag to rename it, use the x to remove it.</span>
       </div>
     }
   </div>
@@ -118,7 +155,7 @@
       class="btn btn-sm"
       [class.btn-danger]="isExpense"
       [class.btn-success]="!isExpense"
-      [disabled]="form.invalid || (isEdit && form.pristine)"
+      [disabled]="form.invalid || (isEdit && form.pristine) || ruleInvalid"
     >
       {{ isEdit ? 'Save' : isExpense ? 'Add expense' : 'Add income' }}
     </button>

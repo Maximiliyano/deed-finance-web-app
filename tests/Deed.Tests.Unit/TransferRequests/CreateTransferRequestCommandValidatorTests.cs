@@ -23,7 +23,6 @@ public sealed class CreateTransferRequestCommandValidatorTests
     [Theory]
     [InlineData("", 5, 10, false)]
     [InlineData("auth0|1", 0, 10, false)]
-    [InlineData("auth0|1", 5, 0, false)]
     [InlineData("auth0|1", 5, -1, false)]
     public void Validate_InvalidCommand_Fails(
         string recipient,

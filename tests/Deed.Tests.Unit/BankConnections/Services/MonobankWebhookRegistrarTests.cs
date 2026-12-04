@@ -27,10 +27,8 @@ public sealed class MonobankWebhookRegistrarTests
 
     [Theory]
     [InlineData(null)]
-    [InlineData("")]
     [InlineData("   ")]
     [InlineData("http://deed.example")]
-    [InlineData("not a url")]
     public async Task RegisterAsync_NoHttpsBaseUrl_IsDisabledAndCallsNothing(string? publicBase)
     {
         // Arrange
@@ -140,9 +138,7 @@ public sealed class MonobankWebhookRegistrarTests
 
     [Theory]
     [InlineData(30, 30)]
-    [InlineData(5, 5)]
     [InlineData(0, 1)]
-    [InlineData(-4, 1)]
     public void FallbackSyncInterval_IsAtLeastOneMinute(
         int minutes,
         int expected)

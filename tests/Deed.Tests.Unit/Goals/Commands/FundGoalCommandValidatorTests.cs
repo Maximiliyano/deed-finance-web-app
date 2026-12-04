@@ -12,39 +12,29 @@ public sealed class FundGoalCommandValidatorTests
     [Fact]
     public async Task Validate_ValidCommand_PassesValidation()
     {
-        var result = await _validator.TestValidateAsync(ValidCommand);
+        // Arrange
+        var command = ValidCommand;
+
+        // Act
+        var result = await _validator.TestValidateAsync(command);
+
+        // Assert
         result.ShouldNotHaveAnyValidationErrors();
     }
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-1)]
-    public async Task Validate_NonPositiveAmount_FailsValidation(double amount)
+    [Fact]
+    public async Task Validate_NonPositiveAmountsOrIds_FailsEachProperty()
     {
-        var command = ValidCommand with { Amount = (decimal)amount };
+        // Arrange
+        var command = ValidCommand with { GoalId = 0, CapitalId = 0, Amount = 0m, GoalAmount = -5m };
+
+        // Act
         var result = await _validator.TestValidateAsync(command);
+
+        // Assert
+        result.ShouldHaveValidationErrorFor(c => c.GoalId);
+        result.ShouldHaveValidationErrorFor(c => c.CapitalId);
         result.ShouldHaveValidationErrorFor(c => c.Amount);
-    }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-5)]
-    public async Task Validate_NonPositiveGoalAmount_FailsValidation(double amount)
-    {
-        var command = ValidCommand with { GoalAmount = (decimal)amount };
-        var result = await _validator.TestValidateAsync(command);
         result.ShouldHaveValidationErrorFor(c => c.GoalAmount);
-    }
-
-    [Theory]
-    [InlineData(0, 2)]
-    [InlineData(1, 0)]
-    public async Task Validate_InvalidIds_FailsValidation(
-        int goalId,
-        int capitalId)
-    {
-        var command = ValidCommand with { GoalId = goalId, CapitalId = capitalId };
-        var result = await _validator.TestValidateAsync(command);
-        Assert.False(result.IsValid);
     }
 }

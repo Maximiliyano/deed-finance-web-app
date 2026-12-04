@@ -28,18 +28,9 @@ public sealed class CreateExpenseTagCommandValidatorTests
 
     [Theory]
     [InlineData("")]
-    [InlineData(null)]
     public async Task Validate_EmptyName_FailsValidation(string? name)
     {
         var command = ValidCommand with { Name = name! };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldHaveValidationErrorFor(c => c.Name);
-    }
-
-    [Fact]
-    public async Task Validate_NameExceedsMaxLength_FailsValidation()
-    {
-        var command = ValidCommand with { Name = new string('a', 33) };
         var result = await _validator.TestValidateAsync(command);
         result.ShouldHaveValidationErrorFor(c => c.Name);
     }

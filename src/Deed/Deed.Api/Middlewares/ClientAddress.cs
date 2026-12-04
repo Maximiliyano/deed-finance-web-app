@@ -9,7 +9,7 @@ internal static class ClientAddress
     {
         string? key = context.RequestServices.GetRequiredService<IOptions<ProxySettings>>().Value.Key;
 
-        if (!string.IsNullOrEmpty(key))
+        if (!string.IsNullOrEmpty(key) && ProxyKeyMiddleware.CarriesKey(context, key))
         {
             string forwarded = context.Request.Headers[ProxyHeaders.ClientIp].ToString();
 

@@ -83,10 +83,16 @@
       @for (cap of capitals(); track cap.id; let i = $index) {
         <div
           class="summary-card"
+          appSwipeRow
+          swipeRightIcon="fa-trash-can"
+          [swipeEnabled]="!isAnonymous() && !cap.isManaged && !reordering()"
+          (swipedRight)="deleteCapital(cap)"
           cdkDrag
           [cdkDragDisabled]="!dragEnabled()"
           [class.summary-card--excluded]="!cap.includeInTotal && !cap.onlyForSavings"
           [class.summary-card--reorder]="reordering()"
+          [class.clickable-row]="!isAnonymous() && !cap.isManaged && !reordering()"
+          (click)="onCardClick(cap, $event)"
         >
           <div class="summary-card-header">
             @if (dragEnabled()) {
@@ -127,10 +133,14 @@
               (moved)="dropCapital($event)"
             />
           } @else {
-            @if (borrowedByCapital().get(cap.id); as borrowed) {
-              <span class="badge badge-warning cap-borrowed"
-                >{{ borrowed | currencySymbol: cap.currency }} borrowed</span
-              >
+            @if (anyBorrowed()) {
+              <div class="cap-borrowed-slot">
+                @if (borrowedByCapital().get(cap.id); as borrowed) {
+                  <span class="badge badge-warning cap-borrowed"
+                    >{{ borrowed | currencySymbol: cap.currency }} borrowed</span
+                  >
+                }
+              </div>
             }
 
             @if (!cap.onlyForSavings) {
@@ -159,6 +169,25 @@
                   <dd [title]="'All time: ' + (cap.totalTransferIn | currencySymbol: cap.currency)">
                     {{ totals ? (totals.transferIn | currencySymbol: cap.currency) : '—' }}
                   </dd>
+                </div>
+              </dl>
+            } @else if (anyStats()) {
+              <dl class="cap-stats cap-stats--placeholder" aria-hidden="true">
+                <div class="cap-stat">
+                  <dt>&nbsp;</dt>
+                  <dd>&nbsp;</dd>
+                </div>
+                <div class="cap-stat">
+                  <dt>&nbsp;</dt>
+                  <dd>&nbsp;</dd>
+                </div>
+                <div class="cap-stat cap-stat--minor">
+                  <dt>&nbsp;</dt>
+                  <dd>&nbsp;</dd>
+                </div>
+                <div class="cap-stat cap-stat--minor">
+                  <dt>&nbsp;</dt>
+                  <dd>&nbsp;</dd>
                 </div>
               </dl>
             }
@@ -247,56 +276,59 @@
 
             @if (expandedCapitalId() === cap.id) {
               <div class="cap-transfers">
-                @for (t of expandedTransfers(); track t.id) {
-                  <div class="txn-row cap-txn">
-                    @if (t.sourceCapitalId === cap.id) {
-                      <span class="txn-amount text-danger"
-                        >-{{ t.amount | currencySymbol: t.sourceCurrency ?? '' }}</span
-                      >
-                      <span class="txn-purpose"
-                        ><i class="fas fa-arrow-right"></i> {{ t.destinationCapitalName }} ({{
-                          t.destinationAmount | currencySymbol: t.destinationCurrency ?? ''
-                        }})</span
-                      >
-                    } @else {
-                      <span class="txn-amount text-success"
-                        >+{{ t.destinationAmount | currencySymbol: t.destinationCurrency ?? '' }}</span
-                      >
-                      <span class="txn-purpose"
-                        ><i class="fas fa-arrow-left"></i> {{ t.sourceCapitalName }} ({{
-                          t.amount | currencySymbol: t.sourceCurrency ?? ''
-                        }})</span
-                      >
-                    }
-                    @if (transferRate(t); as rate) {
-                      <span
-                        class="txn-rate"
-                        [title]="'1 ' + t.sourceCurrency + ' = ' + rate + ' ' + t.destinationCurrency"
-                        >≈ {{ rate }}</span
-                      >
-                    }
-                    <span class="txn-date">{{ t.createdAt | date: 'dd MMM' }}</span>
-                    @if (!isAnonymous() && !transferLocked(t)) {
-                      <button
-                        type="button"
-                        class="icon-btn"
-                        title="Edit transfer"
-                        aria-label="Edit transfer"
-                        (click)="editTransfer(t)"
-                      >
-                        <i class="fas fa-pen"></i>
-                      </button>
-                      <button
-                        type="button"
-                        class="icon-btn icon-btn-danger"
-                        title="Delete & reverse"
-                        aria-label="Delete and reverse"
-                        (click)="deleteTransfer(t.id)"
-                      >
-                        <i class="fas fa-trash-can"></i>
-                      </button>
-                    }
-                  </div>
+                @for (group of expandedTransferGroups(); track group.key) {
+                  <div class="cap-day">{{ group.date | date: 'EEE, dd MMM yyyy' }}</div>
+                  @for (t of group.items; track t.id) {
+                    <div class="txn-row cap-txn">
+                      @if (t.sourceCapitalId === cap.id) {
+                        <span class="txn-amount text-danger"
+                          >-{{ t.amount | currencySymbol: t.sourceCurrency ?? '' }}</span
+                        >
+                        <span class="txn-purpose"
+                          ><i class="fas fa-arrow-right"></i> {{ t.destinationCapitalName }} ({{
+                            t.destinationAmount | currencySymbol: t.destinationCurrency ?? ''
+                          }})</span
+                        >
+                      } @else {
+                        <span class="txn-amount text-success"
+                          >+{{ t.destinationAmount | currencySymbol: t.destinationCurrency ?? '' }}</span
+                        >
+                        <span class="txn-purpose"
+                          ><i class="fas fa-arrow-left"></i> {{ t.sourceCapitalName }} ({{
+                            t.amount | currencySymbol: t.sourceCurrency ?? ''
+                          }})</span
+                        >
+                      }
+                      @if (transferRate(t); as rate) {
+                        <span
+                          class="txn-rate"
+                          [title]="'1 ' + t.sourceCurrency + ' = ' + rate + ' ' + t.destinationCurrency"
+                          >≈ {{ rate }}</span
+                        >
+                      }
+                      <span class="txn-date">{{ t.createdAt | date: 'dd MMM' }}</span>
+                      @if (!isAnonymous() && !transferLocked(t)) {
+                        <button
+                          type="button"
+                          class="icon-btn"
+                          title="Edit transfer"
+                          aria-label="Edit transfer"
+                          (click)="editTransfer(t)"
+                        >
+                          <i class="fas fa-pen"></i>
+                        </button>
+                        <button
+                          type="button"
+                          class="icon-btn icon-btn-danger"
+                          title="Delete & reverse"
+                          aria-label="Delete and reverse"
+                          (click)="deleteTransfer(t.id)"
+                        >
+                          <i class="fas fa-trash-can"></i>
+                        </button>
+                      }
+                    </div>
+                  }
                 } @empty {
                   <span class="txn-purpose">No transfers</span>
                 }

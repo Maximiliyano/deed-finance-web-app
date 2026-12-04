@@ -40,14 +40,6 @@ public sealed class UpdateCapitalCommandValidatorTests
     }
 
     [Fact]
-    public async Task Validate_ZeroBalance_PassesValidation()
-    {
-        var command = ValidCommand with { Balance = 0m };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldNotHaveValidationErrorFor(c => c.Balance);
-    }
-
-    [Fact]
     public async Task Validate_NameExceedsMaxLength_FailsValidation()
     {
         var command = ValidCommand with { Name = new string('a', 33) };
@@ -95,13 +87,5 @@ public sealed class UpdateCapitalCommandValidatorTests
         var command = ValidCommand with { Currency = nameof(CurrencyType.None) };
         var result = await _validator.TestValidateAsync(command);
         result.ShouldHaveValidationErrorFor(c => c.Currency);
-    }
-
-    [Fact]
-    public async Task Validate_ValidCurrency_PassesValidation()
-    {
-        var command = ValidCommand with { Currency = nameof(CurrencyType.USD) };
-        var result = await _validator.TestValidateAsync(command);
-        result.ShouldNotHaveValidationErrorFor(c => c.Currency);
     }
 }

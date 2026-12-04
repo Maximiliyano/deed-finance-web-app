@@ -22,19 +22,20 @@ import { AmountSort } from '../../../../shared/components/sort-toolbar/amount-so
 import { PopupMessageService } from '../../../../shared/services/popup-message.service';
 import { SectionLoadingService } from '../../../../shared/services/section-loading.service';
 import { SharedModule } from '../../../../shared/shared.module';
+import { reorderEnabled } from '../../../../shared/utils/reorder-preference';
 import { CapitalService } from '../../../capital/services/capital.service';
 import { CategoryResponse } from '../../../category/models/category-model';
 import { CategoryService } from '../../../category/services/category.service';
 import { IncomeResponse } from '../../../incomes/models/income-response';
 import { IncomeService } from '../../../incomes/services/income.service';
 import { DashboardStore } from '../../services/dashboard-store.service';
-import { CapitalFilterComponent } from '../capital-filter/capital-filter.component';
 import { CategoryBreakdownComponent } from '../category-breakdown/category-breakdown.component';
 import { BreakdownGroup } from '../category-breakdown/breakdown-group';
 import { BreakdownItem } from '../category-breakdown/breakdown-item';
 import { ReorderEvent } from '../category-breakdown/reorder-event';
 import { BreakdownSearch, searchGroups, sortGroups } from '../category-breakdown/breakdown-search';
 import { injectReorderMode } from '../category-breakdown/reorder-mode';
+import { CategoryRulePromptService } from '../../services/category-rule-prompt.service';
 import { QuickAddService } from '../../services/quick-add.service';
 import { QuickTransactionDialogComponent } from '../quick-transaction-dialog/quick-transaction-dialog.component';
 
@@ -43,13 +44,7 @@ import { QuickTransactionDialogComponent } from '../quick-transaction-dialog/qui
   templateUrl: './incomes-panel.component.html',
   styleUrl: './incomes-panel.component.scss',
   standalone: true,
-  imports: [
-    SharedModule,
-    CategoryBreakdownComponent,
-    SortToolbarComponent,
-    PanelStateComponent,
-    CapitalFilterComponent
-  ],
+  imports: [SharedModule, CategoryBreakdownComponent, SortToolbarComponent, PanelStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class IncomesPanelComponent implements OnInit {
@@ -57,6 +52,7 @@ export class IncomesPanelComponent implements OnInit {
   private readonly categoryService = inject(CategoryService);
   private readonly capitalService = inject(CapitalService);
   private readonly dialogService = inject(DialogService);
+  private readonly rulePrompt = inject(CategoryRulePromptService);
   private readonly popup = inject(PopupMessageService);
   private readonly sectionLoading = inject(SectionLoadingService);
   protected readonly store = inject(DashboardStore);
@@ -98,11 +94,16 @@ export class IncomesPanelComponent implements OnInit {
   protected readonly allCount = computed(() => this.allGroups().reduce((sum, group) => sum + group.count, 0));
   protected readonly matchCount = computed(() => this.groups().reduce((sum, group) => sum + group.count, 0));
   protected readonly reorderable = computed(
-    () => this.sortBy() === 'custom' && !this.isAnonymous() && !this.search.active()
+    () => reorderEnabled() && this.sortBy() === 'custom' && !this.isAnonymous() && !this.search.active()
   );
   protected readonly reorderMode = injectReorderMode();
   protected readonly canReorder = computed(
-    () => this.reorderMode.touch() && !this.isAnonymous() && !this.search.active() && this.groups().length > 1
+    () =>
+      reorderEnabled() &&
+      this.reorderMode.touch() &&
+      !this.isAnonymous() &&
+      !this.search.active() &&
+      this.groups().length > 1
   );
   protected readonly reordering = computed(
     () => this.canReorder() && this.reorderMode.active() && this.sortBy() === 'custom'
@@ -227,6 +228,16 @@ export class IncomesPanelComponent implements OnInit {
           next: () => {
             this.popup.success('Income updated');
             this.capitalService.refresh();
+            this.rulePrompt.handle({
+              kind: 'income',
+              id: result.id,
+              categoryId: result.categoryId,
+              categoryName: this.categories().find(category => category.id === result.categoryId)?.name ?? '',
+              purpose: item.purpose,
+              categoryChanged: result.categoryId !== item.categoryId,
+              bankRow: this.store.managedCapitalIds().has(item.capitalId),
+              lock: result.lockRule ?? null
+            });
           },
           error: () => this.popup.error('Failed to update income')
         });

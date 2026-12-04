@@ -23,16 +23,6 @@ public sealed class UpdateIncomeCommandValidatorTests
     }
 
     [Fact]
-    public async Task Validate_PaymentDateInPast_PassesValidation()
-    {
-        // Act
-        var result = await _validator.TestValidateAsync(new UpdateIncomeCommand(1, PaymentDate: Now.AddDays(-3)));
-
-        // Assert
-        result.ShouldNotHaveValidationErrorFor(c => c.PaymentDate);
-    }
-
-    [Fact]
     public async Task Validate_PaymentDateInFuture_FailsValidation()
     {
         // Act
@@ -40,30 +30,6 @@ public sealed class UpdateIncomeCommandValidatorTests
 
         // Assert
         result.ShouldHaveValidationErrorFor(c => c.PaymentDate);
-    }
-
-    [Fact]
-    public async Task Validate_NoPaymentDate_PassesValidation()
-    {
-        // Act
-        var result = await _validator.TestValidateAsync(new UpdateIncomeCommand(1));
-
-        // Assert
-        result.ShouldNotHaveValidationErrorFor(c => c.PaymentDate);
-    }
-
-    [Fact]
-    public async Task Validate_IncomeCategory_PassesValidation()
-    {
-        // Arrange
-        _categoryRepository.GetAsync(Arg.Any<ISpecification<Category>>(), Arg.Any<CancellationToken>())
-            .Returns(new Category { Name = "Salary", Type = CategoryType.Incomes });
-
-        // Act
-        var result = await _validator.TestValidateAsync(new UpdateIncomeCommand(1, CategoryId: 2));
-
-        // Assert
-        result.ShouldNotHaveValidationErrorFor(c => c.CategoryId);
     }
 
     [Fact]

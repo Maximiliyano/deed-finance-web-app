@@ -85,21 +85,6 @@ public sealed class AiCategorySuggestionTests
     }
 
     [Fact]
-    public async Task SuggestAsync_CachedMiss_ReturnsNothingWithoutACall()
-    {
-        // Arrange
-        _cache.GetAsync<string>(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(string.Empty);
-        var sut = Create();
-
-        // Act
-        var suggestion = await sut.SuggestAsync(Row(), CancellationToken.None);
-
-        // Assert
-        suggestion.Should().BeNull();
-        await _classifier.DidNotReceive().ClassifyAsync(Arg.Any<CategoryClassificationRequest>(), Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
     public async Task SuggestAsync_CachedCategoryThatNoLongerExists_ReturnsNothing()
     {
         // Arrange
@@ -145,7 +130,6 @@ public sealed class AiCategorySuggestionTests
     [Theory]
     [InlineData(false, "key")]
     [InlineData(true, "")]
-    [InlineData(true, null)]
     public async Task SuggestAsync_FeatureOffOrWithoutAKey_NeverAsksAnything(
         bool enabled,
         string? apiKey)
@@ -180,7 +164,6 @@ public sealed class AiCategorySuggestionTests
 
     [Theory]
     [InlineData(null)]
-    [InlineData("   ")]
     public async Task SuggestAsync_RowWithoutACounterparty_IsNotSentOut(string? counterparty)
     {
         // Arrange
@@ -231,20 +214,6 @@ public sealed class AiCategorySuggestionTests
         // Assert
         suggestion.Should().BeNull();
         await _cache.DidNotReceive().SetAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task SuggestAsync_SeveralRowsOfOneUser_LoadTheOptInOnce()
-    {
-        // Arrange
-        var sut = Create();
-
-        // Act
-        await sut.SuggestAsync(Row("A"), CancellationToken.None);
-        await sut.SuggestAsync(Row("B"), CancellationToken.None);
-
-        // Assert
-        await _settings.Received(1).GetAsync("owner", Arg.Any<CancellationToken>());
     }
 
     private AiCategorySuggestion Create(

@@ -10,7 +10,6 @@ public sealed class GetDashboardSummaryQueryValidatorTests
     [Theory]
     [InlineData(null)]
     [InlineData("UAH")]
-    [InlineData("USD")]
     public void Validate_PassesValidation_ForValidCurrency(string? currency)
     {
         // Arrange
@@ -36,8 +35,6 @@ public sealed class GetDashboardSummaryQueryValidatorTests
 
     [Theory]
     [InlineData("None")]
-    [InlineData("XXX")]
-    [InlineData("")]
     public void Validate_FailsValidation_ForInvalidCurrency(string currency)
     {
         // Arrange

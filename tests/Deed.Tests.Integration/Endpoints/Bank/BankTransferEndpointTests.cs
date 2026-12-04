@@ -414,6 +414,133 @@ public sealed class BankTransferEndpointTests(DeedApiFactory factory)
     }
 
     [Fact]
+    public async Task LockCategory_ByAPartOfTheText_SavesTheRuleChangesPastRowsAndCatchesTheNextOne()
+    {
+        // Arrange
+        string userId = NewUserId("owner");
+        HttpClient user = ClientFor(userId);
+        string key = $"{Guid.NewGuid():N}{Guid.NewGuid():N}";
+        string account = $"acc{Guid.NewGuid():N}"[..20];
+        (int connectionId, int bankCapital) = await SeedManagedConnectionAsync(userId, 1000m, webhookKey: key, account: account);
+        (int wrong, int right) = await GetCategoryIdsAsync(CategoryType.Expenses);
+        string first = NewExternalId();
+        string second = NewExternalId();
+        string other = NewExternalId();
+        await SeedNotificationAsync(userId, connectionId, first, BankTransactionDirection.Outgoing, 100m, BankImportStatus.Imported, "Silpo market 12");
+        await SeedNotificationAsync(userId, connectionId, second, BankTransactionDirection.Outgoing, 60m, BankImportStatus.Imported, "SILPO Kyiv 3");
+        await SeedNotificationAsync(userId, connectionId, other, BankTransactionDirection.Outgoing, 40m, BankImportStatus.Imported, "Atb");
+        await SeedExpenseAsync(userId, bankCapital, first, 100m, wrong);
+        await SeedExpenseAsync(userId, bankCapital, second, 60m, wrong);
+        await SeedExpenseAsync(userId, bankCapital, other, 40m, wrong);
+        int expenseId = await ExpenseIdAsync(first);
+
+        // Act
+        HttpResponseMessage response = await user.PostAsJsonAsync("/api/bank-rules/category", new { expenseId, categoryId = right, text = "silpo", convertPast = true });
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await response.Content.ReadFromJsonAsync<int>()).Should().Be(2);
+        BankRuleResponse rule = (await user.GetFromJsonAsync<List<BankRuleResponse>>("/api/bank-rules"))!.Should().ContainSingle().Subject;
+        rule.Counterparty.Should().Be("silpo");
+        rule.CategoryId.Should().Be(right);
+        (await CategoryOfAsync(first)).Should().Be(right);
+        (await CategoryOfAsync(second)).Should().Be(right);
+        (await CategoryOfAsync(other)).Should().Be(wrong);
+        (await ApiHelpers.GetCapitalAsync(user, bankCapital)).Balance.Should().Be(1000m);
+
+        // Act
+        HttpResponseMessage webhook = await PostWebhookAsync(key, account, Guid.NewGuid().ToString("N")[..12], -2500, "Silpo Lviv");
+
+        // Assert
+        webhook.StatusCode.Should().Be(HttpStatusCode.OK);
+        using IServiceScope scope = CreateDbScope();
+        Expense caught = await scope.ServiceProvider.GetRequiredService<DeedDbContext>().Expenses
+            .Where(e => e.CreatedBy == userId && e.Amount == 25m)
+            .SingleAsync();
+        caught.CategoryId.Should().Be(right);
+    }
+
+    [Fact]
+    public async Task LockCategory_TextThatIsNotInTheTransaction_IsRejectedAndNothingChanges()
+    {
+        // Arrange
+        string userId = NewUserId("owner");
+        HttpClient user = ClientFor(userId);
+        (int connectionId, int bankCapital) = await SeedManagedConnectionAsync(userId, 900m);
+        (int wrong, int right) = await GetCategoryIdsAsync(CategoryType.Expenses);
+        string externalId = NewExternalId();
+        await SeedNotificationAsync(userId, connectionId, externalId, BankTransactionDirection.Outgoing, 100m, BankImportStatus.Imported, "Silpo");
+        await SeedExpenseAsync(userId, bankCapital, externalId, 100m, wrong);
+        int expenseId = await ExpenseIdAsync(externalId);
+
+        foreach (string text in new[] { "atb", "si", "123" })
+        {
+            // Act
+            HttpResponseMessage response = await user.PostAsJsonAsync("/api/bank-rules/category", new { expenseId, categoryId = right, text });
+
+            // Assert
+            response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            (await response.Content.ReadAsStringAsync()).Should().Contain("Bank.RuleTextNotInTransaction");
+        }
+
+        (await user.GetFromJsonAsync<List<BankRuleResponse>>("/api/bank-rules")).Should().BeEmpty();
+        (await CategoryOfAsync(externalId)).Should().Be(wrong);
+        (await ApiHelpers.GetCapitalAsync(user, bankCapital)).Balance.Should().Be(900m);
+    }
+
+    [Fact]
+    public async Task LockCategory_MoreSpecificRuleWinsOverAShorterOne()
+    {
+        // Arrange
+        string userId = NewUserId("owner");
+        HttpClient user = ClientFor(userId);
+        string key = $"{Guid.NewGuid():N}{Guid.NewGuid():N}";
+        string account = $"acc{Guid.NewGuid():N}"[..20];
+        (int connectionId, int bankCapital) = await SeedManagedConnectionAsync(userId, 1000m, webhookKey: key, account: account);
+        (int broad, int narrow) = await GetCategoryIdsAsync(CategoryType.Expenses);
+        string externalId = NewExternalId();
+        await SeedNotificationAsync(userId, connectionId, externalId, BankTransactionDirection.Outgoing, 100m, BankImportStatus.Imported, "Silpo market 12");
+        await SeedExpenseAsync(userId, bankCapital, externalId, 100m, broad);
+        int expenseId = await ExpenseIdAsync(externalId);
+        await user.PostAsJsonAsync("/api/bank-rules/category", new { expenseId, categoryId = broad, text = "silpo" });
+        await user.PostAsJsonAsync("/api/bank-rules/category", new { expenseId, categoryId = narrow, text = "silpo market" });
+
+        // Act
+        await PostWebhookAsync(key, account, Guid.NewGuid().ToString("N")[..12], -3000, "Silpo Market 5");
+        await PostWebhookAsync(key, account, Guid.NewGuid().ToString("N")[..12], -7000, "Silpo Kyiv");
+
+        // Assert
+        (await user.GetFromJsonAsync<List<BankRuleResponse>>("/api/bank-rules"))!.Should().HaveCount(2);
+        using IServiceScope scope = CreateDbScope();
+        DeedDbContext db = scope.ServiceProvider.GetRequiredService<DeedDbContext>();
+        (await db.Expenses.SingleAsync(e => e.CreatedBy == userId && e.Amount == 30m)).CategoryId.Should().Be(narrow);
+        (await db.Expenses.SingleAsync(e => e.CreatedBy == userId && e.Amount == 70m)).CategoryId.Should().Be(broad);
+    }
+
+    [Fact]
+    public async Task LockCategory_ExpenseOfAnotherUser_IsNotFoundAndNothingChanges()
+    {
+        // Arrange
+        string ownerId = NewUserId("owner");
+        HttpClient owner = ClientFor(ownerId);
+        HttpClient stranger = ClientFor(NewUserId("stranger"));
+        (int connectionId, int bankCapital) = await SeedManagedConnectionAsync(ownerId, 900m);
+        (int wrong, int right) = await GetCategoryIdsAsync(CategoryType.Expenses);
+        string externalId = NewExternalId();
+        await SeedNotificationAsync(ownerId, connectionId, externalId, BankTransactionDirection.Outgoing, 100m, BankImportStatus.Imported, "Silpo");
+        await SeedExpenseAsync(ownerId, bankCapital, externalId, 100m, wrong);
+        int expenseId = await ExpenseIdAsync(externalId);
+
+        // Act
+        HttpResponseMessage response = await stranger.PostAsJsonAsync("/api/bank-rules/category", new { expenseId, categoryId = right, text = "silpo", convertPast = true });
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await owner.GetFromJsonAsync<List<BankRuleResponse>>("/api/bank-rules")).Should().BeEmpty();
+        (await CategoryOfAsync(externalId)).Should().Be(wrong);
+    }
+
+    [Fact]
     public async Task AsCategory_RowThatIsAlreadyATransfer_IsRejectedAndNothingChanges()
     {
         // Arrange
@@ -779,6 +906,26 @@ public sealed class BankTransferEndpointTests(DeedApiFactory factory)
 
         db.Expenses.Add(new Expense { Amount = amount, PaymentDate = DateTimeOffset.UtcNow.AddHours(-1), CategoryId = categoryId, CapitalId = capitalId, BankExternalId = externalId, CreatedBy = userId });
         await db.SaveChangesAsync();
+    }
+
+    private async Task<int> ExpenseIdAsync(string externalId)
+    {
+        using IServiceScope scope = CreateDbScope();
+
+        return await scope.ServiceProvider.GetRequiredService<DeedDbContext>().Expenses
+            .Where(e => e.BankExternalId == externalId)
+            .Select(e => e.Id)
+            .SingleAsync();
+    }
+
+    private async Task<int> CategoryOfAsync(string externalId)
+    {
+        using IServiceScope scope = CreateDbScope();
+
+        return await scope.ServiceProvider.GetRequiredService<DeedDbContext>().Expenses
+            .Where(e => e.BankExternalId == externalId)
+            .Select(e => e.CategoryId)
+            .SingleAsync();
     }
 
     private static string NewExternalId() => $"mono:{Guid.NewGuid():N}"[..20];

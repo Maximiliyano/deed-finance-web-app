@@ -10,9 +10,8 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="FluentValidation.AspNetCore" Version="11.3.1" />
+		<PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="11.11.0" />
 		<PackageReference Include="MediatR" Version="12.5.0" />
-		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
 		<PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.15" />
 		<PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
         <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="10.11.1"/>
@@ -21,10 +20,6 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\Deed.Domain\Deed.Domain.csproj" />
-	</ItemGroup>
-
-	<ItemGroup>
-	  <Folder Include="Bank\Queries\" />
 	</ItemGroup>
 
 </Project>

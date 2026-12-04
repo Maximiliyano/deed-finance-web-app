@@ -39,7 +39,6 @@ export class DashboardStore {
   readonly plan = new PeriodState();
   readonly activity = new PeriodState();
   readonly planFilter = this.plan.filter;
-  readonly selectedDate = this.plan.date;
   readonly period = this.plan.range;
   readonly selectedCapitalIds = signal<ReadonlySet<number>>(new Set<number>());
   readonly summary = signal<DashboardSummary | null>(null);
@@ -101,7 +100,8 @@ export class DashboardStore {
   readonly profitInDefaultCurrency = computed(() => this.totalIncomeInDefaultCurrency() - this.lossInDefaultCurrency());
 
   readonly filteredIncome = computed(() => this.chartSummary()?.totalIncome ?? 0);
-  readonly filteredLoss = computed(() => this.chartSummary()?.totalBudget ?? 0);
+  readonly filteredLoss = computed(() => this.chartSummary()?.totalExpense ?? 0);
+  readonly filteredPlanned = computed(() => this.chartSummary()?.totalBudget ?? 0);
   readonly filteredNetProfit = computed(() => this.filteredIncome() - this.filteredLoss());
 
   constructor() {

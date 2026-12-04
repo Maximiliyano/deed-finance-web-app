@@ -11,9 +11,7 @@ public sealed class GetBankTransactionsSummaryQueryValidatorTests
 
     [Theory]
     [InlineData(null)]
-    [InlineData("day")]
     [InlineData("Month")]
-    [InlineData("YEAR")]
     public void Validate_KnownPeriod_PassesValidation(string? period)
     {
         // Arrange

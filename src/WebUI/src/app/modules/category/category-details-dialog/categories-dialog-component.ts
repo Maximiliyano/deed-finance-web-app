@@ -90,7 +90,7 @@ export class CategoriesDialogComponent {
   }
 
   save(): void {
-    this.dialogRef.close(this.editableCategories);
+    this.dialogRef.close(this.editableCategories.filter(category => this.changed.has(category.id)));
   }
 
   remove(id: number): void {

@@ -1,4 +1,5 @@
 import { ChangeDetectorRef, ChangeDetectionStrategy, Component, OnInit, inject, DestroyRef } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PopupMessageService } from '../../../../shared/services/popup-message.service';
 import { UpdateCapitalRequest } from '../../models/update-capital-request';
@@ -16,7 +17,7 @@ import { FormComponent } from '../../../../shared/components/forms/form.componen
   selector: 'app-capital-details',
   templateUrl: './capital-details.component.html',
   styleUrl: './capital-details.component.scss',
-  imports: [FormComponent],
+  imports: [FormComponent, DatePipe],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush
 })
@@ -31,6 +32,15 @@ export class CapitalDetailsComponent implements OnInit {
   fields: FormField[] = [];
   buttons: FormButton[] = [];
   isFormModified: boolean = false;
+
+  get updatedBy(): string {
+    const { updatedAt, updatedBy, createdBy } = this.data.capital;
+
+    if (!updatedAt || !updatedBy) return '-';
+    if (updatedBy === createdBy) return 'You';
+
+    return updatedBy === 'System' ? 'System (bank sync or a scheduled job)' : 'Administrator';
+  }
 
   ngOnInit(): void {
     this.initForm();

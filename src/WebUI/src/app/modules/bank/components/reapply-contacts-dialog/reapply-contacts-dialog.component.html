@@ -22,6 +22,16 @@
       </p>
     }
 
+    @if (skippedNotes().length > 0) {
+      <ul class="reapply-skipped">
+        @for (note of skippedNotes(); track note.text) {
+          <li class="form-hint">
+            {{ note.count }} {{ note.count === 1 ? 'transaction' : 'transactions' }} {{ note.text }}
+          </li>
+        }
+      </ul>
+    }
+
     @if (actionable().length > 0) {
       <ul class="reapply-list">
         @for (item of actionable(); track item.notificationId + item.kind) {

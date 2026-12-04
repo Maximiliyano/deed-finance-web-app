@@ -55,7 +55,6 @@ public sealed class DeedDbContext(DbContextOptions<DeedDbContext> options)
 
     public DbSet<BankNotification> BankNotifications { get; set; }
 
-    public DbSet<UserDevice> UserDevices { get; set; }
 
     public DbSet<TransferRequest> TransferRequests { get; set; }
 
