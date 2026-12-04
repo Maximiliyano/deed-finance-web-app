@@ -203,33 +203,44 @@ internal sealed class ImportCapitalStatementCommandHandler(
         {
             var row = statement.Rows[index];
             var id = ids[index];
-            StatementRowStatus status;
-
-            if (known.Contains(id))
-            {
-                status = StatementRowStatus.Duplicate;
-            }
-            else if (row.Currency is not null && !string.Equals(row.Currency, capital.Currency.ToString(), StringComparison.OrdinalIgnoreCase))
-            {
-                status = StatementRowStatus.CurrencyMismatch;
-            }
-            else if (row.Date.UtcDateTime.Date > now.UtcDateTime.Date)
-            {
-                status = StatementRowStatus.FutureDate;
-            }
-            else if (row.Amount < 0 && capital.OnlyForSavings)
-            {
-                status = StatementRowStatus.SavingsOnly;
-            }
-            else
-            {
-                status = TakeManualMatch(row, manualExpenses, manualIncomes) ? StatementRowStatus.PossibleDuplicate : StatementRowStatus.New;
-            }
+            var status = StatusOf(row, id, known, capital, now, manualExpenses, manualIncomes);
 
             result.Add(new ClassifiedRow(row, id, status));
         }
 
         return result;
+    }
+
+    private static StatementRowStatus StatusOf(
+        StatementRow row,
+        string id,
+        HashSet<string> known,
+        Capital capital,
+        DateTimeOffset now,
+        List<Expense> manualExpenses,
+        List<Income> manualIncomes)
+    {
+        if (known.Contains(id))
+        {
+            return StatementRowStatus.Duplicate;
+        }
+
+        if (row.Currency is not null && !string.Equals(row.Currency, capital.Currency.ToString(), StringComparison.OrdinalIgnoreCase))
+        {
+            return StatementRowStatus.CurrencyMismatch;
+        }
+
+        if (row.Date.UtcDateTime.Date > now.UtcDateTime.Date)
+        {
+            return StatementRowStatus.FutureDate;
+        }
+
+        if (row.Amount < 0 && capital.OnlyForSavings)
+        {
+            return StatementRowStatus.SavingsOnly;
+        }
+
+        return TakeManualMatch(row, manualExpenses, manualIncomes) ? StatementRowStatus.PossibleDuplicate : StatementRowStatus.New;
     }
 
     private static bool TakeManualMatch(StatementRow row, List<Expense> expenses, List<Income> incomes)
