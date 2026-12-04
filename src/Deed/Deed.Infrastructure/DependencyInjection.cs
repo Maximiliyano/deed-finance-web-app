@@ -162,6 +162,7 @@ public static class DependencyInjection
         services.AddScoped<IBankAccountRepository, BankAccountRepository>();
 
         services.AddScoped<IBankRuleRepository, BankRuleRepository>();
+        services.AddScoped<IBankContactRepository, BankContactRepository>();
 
         services.AddScoped<IBankNotificationRepository, BankNotificationRepository>();
 

@@ -9,6 +9,24 @@ internal sealed class BankCountedRecordRemover(
     IExpenseRepository expenseRepository,
     IIncomeRepository incomeRepository)
 {
+    internal async Task<bool> CanRemoveAsync(
+        BankNotification notification,
+        int capitalId,
+        bool incoming,
+        CancellationToken cancellationToken)
+    {
+        if (incoming)
+        {
+            return (await incomeRepository
+                .GetAllAsync(new IncomeByBankExternalIdSpecification(notification.CreatedBy, capitalId, notification.ExternalId), cancellationToken)
+                .ConfigureAwait(false)).Any();
+        }
+
+        return (await expenseRepository
+            .GetAllAsync(new ExpenseByBankExternalIdSpecification(notification.CreatedBy, capitalId, notification.ExternalId), cancellationToken)
+            .ConfigureAwait(false)).Any();
+    }
+
     internal async Task<bool> RemoveAsync(
         BankNotification notification,
         Capital bankCapital,

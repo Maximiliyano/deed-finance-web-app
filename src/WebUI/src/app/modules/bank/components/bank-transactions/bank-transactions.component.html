@@ -252,6 +252,13 @@
                     @case ('Dismissed') {
                       <span class="tx-muted">Skipped</span>
                     }
+                    @case ('Pending') {
+                      @if (item.heldUntil) {
+                        <span class="badge" title="Looks like a move between your own accounts">
+                          Waiting for the other side until {{ item.heldUntil | date: 'dd MMM HH:mm' }}
+                        </span>
+                      }
+                    }
                   }
                   @if (canRecordAs(item)) {
                     <button

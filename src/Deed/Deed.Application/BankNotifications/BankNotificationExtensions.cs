@@ -30,7 +30,8 @@ internal static class BankNotificationExtensions
             notification.BalanceAfter,
             suggestion?.Id,
             suggestion?.Name,
-            suggestedByAi);
+            suggestedByAi,
+            notification.ImportStatus == BankImportStatus.Pending ? notification.HeldUntil : null);
 
     internal static IReadOnlyList<BankNotificationResponse> ToResponses(this IEnumerable<BankNotification> notifications)
         => [.. notifications.Select(n => n.ToResponse())];

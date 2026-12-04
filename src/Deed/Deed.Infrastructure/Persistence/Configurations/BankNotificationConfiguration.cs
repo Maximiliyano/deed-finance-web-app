@@ -56,6 +56,9 @@ internal sealed class BankNotificationConfiguration : IEntityTypeConfiguration<B
             .HasConversion<int>()
             .HasDefaultValue(BankImportStatus.None);
 
+        builder.Property(n => n.SkipAutomation)
+            .HasDefaultValue(false);
+
         builder.Property(n => n.CreatedBy)
             .IsRequired()
             .HasMaxLength(256);

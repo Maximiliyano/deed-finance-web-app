@@ -60,6 +60,18 @@ public static partial class DomainErrors
         public static Error MailSyncFailed
             => Error.Failure("Bank.MailSyncFailed", "The statement mailbox could not be checked. Try again later.");
 
+        public static Error WaitingForPair
+            => Error.Conflict("Bank.WaitingForPair", "This transaction looks like a move between your own accounts and waits for the other side.");
+
+        public static Error PairAmbiguous
+            => Error.Conflict("Bank.PairAmbiguous", "Several transactions on your other accounts could be the other side of this transfer, choose how to record it.");
+
+        public static Error ContactNeedsChoice
+            => Error.Conflict("Bank.ContactNeedsChoice", "This person has no default action, choose how to record the transaction.");
+
+        public static Error RepaymentUnclear
+            => Error.Conflict("Bank.RepaymentUnclear", "An open debt with this person exists but the payment does not match it exactly.");
+
         public static Error CapitalAlreadyGenerated
             => Error.Conflict("Bank.CapitalAlreadyGenerated", "A capital is already managed for this bank account.");
 

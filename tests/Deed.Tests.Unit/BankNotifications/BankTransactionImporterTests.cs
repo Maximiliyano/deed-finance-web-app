@@ -19,6 +19,7 @@ public sealed class BankTransactionImporterTests
     private readonly IBankDebtImporter _debts = Substitute.For<IBankDebtImporter>();
     private readonly IBankRuleRepository _rules = Substitute.For<IBankRuleRepository>();
     private readonly ICategoryRepository _categories = Substitute.For<ICategoryRepository>();
+    private readonly IBankAutomation _automation = Substitute.For<IBankAutomation>();
     private readonly BankTransactionImporter _sut;
     private readonly Capital _capital = new(1) { Name = "Card", Balance = 1000m, Currency = CurrencyType.UAH };
     private readonly BankConnection _connection = new(7)
@@ -42,7 +43,11 @@ public sealed class BankTransactionImporterTests
             .ImportAsync(Arg.Any<BankConnection>(), Arg.Any<BankNotification>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success());
 
-        _sut = new BankTransactionImporter(_capitals, _expenses, _incomes, _suggester, _transfers, _debts, _rules, _categories);
+        _automation
+            .DecideAsync(Arg.Any<BankConnection>(), Arg.Any<BankNotification>(), Arg.Any<CancellationToken>())
+            .Returns(BankAutomationDecision.Continue);
+
+        _sut = new BankTransactionImporter(_capitals, _expenses, _incomes, _suggester, _transfers, _debts, _rules, _categories, _automation);
     }
 
     [Fact]

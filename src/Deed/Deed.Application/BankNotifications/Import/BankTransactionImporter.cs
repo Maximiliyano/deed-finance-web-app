@@ -17,7 +17,8 @@ internal sealed class BankTransactionImporter(
     IBankTransferImporter transferImporter,
     IBankDebtImporter debtImporter,
     IBankRuleRepository ruleRepository,
-    ICategoryRepository categoryRepository)
+    ICategoryRepository categoryRepository,
+    IBankAutomation automation)
     : IBankTransactionImporter
 {
     private const int MaxPurposeLength = 255;
@@ -62,6 +63,18 @@ internal sealed class BankTransactionImporter(
         if (outgoing && capital.OnlyForSavings)
         {
             return Result.Failure(DomainErrors.Capital.ForSavingsOnly);
+        }
+
+        if (categoryId is null && !notification.SkipAutomation)
+        {
+            var decision = await automation.DecideAsync(connection, notification, cancellationToken).ConfigureAwait(false);
+
+            if (decision.Terminal is { } terminal)
+            {
+                return terminal;
+            }
+
+            categoryId = decision.CategoryId;
         }
 
         var rule = categoryId is null ? await FindRuleAsync(notification, cancellationToken).ConfigureAwait(false) : null;
@@ -161,6 +174,7 @@ internal sealed class BankTransactionImporter(
         }
 
         notification.ImportStatus = BankImportStatus.Imported;
+        notification.HeldUntil = null;
 
         return Result.Success();
     }

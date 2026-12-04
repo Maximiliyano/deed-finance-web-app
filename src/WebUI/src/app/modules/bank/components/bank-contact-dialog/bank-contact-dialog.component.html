@@ -1,0 +1,86 @@
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <div class="dialog-header">
+    <h2 class="dialog-title">
+      {{ own ? 'My cards and phone' : editing ? 'Edit person' : 'Add a person' }}
+    </h2>
+  </div>
+
+  <div class="dialog-body">
+    @if (own) {
+      <p class="form-hint">
+        Cards, phone numbers and IBANs you own. A transfer between two of your own accounts is recorded once as a
+        transfer instead of as an income on one account and an expense on the other.
+      </p>
+    } @else {
+      <div class="form-group">
+        <label for="contact-name" class="form-label">Name</label>
+        <input id="contact-name" class="input" formControlName="name" maxlength="128" autocomplete="off" />
+      </div>
+
+      <div class="form-group">
+        <label for="contact-kind" class="form-label">When money moves between you</label>
+        <select id="contact-kind" class="input" formControlName="kind">
+          @for (kind of kinds; track kind.value) {
+            <option [value]="kind.value">{{ kind.label }}</option>
+          }
+        </select>
+        <p class="form-hint">{{ kindHint }}</p>
+      </div>
+    }
+
+    <div class="form-group">
+      <label for="identifier-value" class="form-label">Card, phone or IBAN</label>
+      <div class="identifier-row">
+        <select class="input identifier-type" formControlName="type" aria-label="Kind of identifier">
+          @for (option of options; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+        <input
+          id="identifier-value"
+          class="input"
+          formControlName="value"
+          [placeholder]="placeholder"
+          autocomplete="off"
+          (keydown.enter)="$event.preventDefault(); add()"
+        />
+        <button type="button" class="btn btn-secondary btn-sm" [disabled]="!canAdd" (click)="add()">Add</button>
+      </div>
+    </div>
+
+    @if (identifiers().length > 0) {
+      <ul class="identifier-list">
+        @for (identifier of identifiers(); track identifier.type + identifier.value; let i = $index) {
+          <li class="badge identifier-chip">
+            {{ label(identifier) }}
+            <button
+              type="button"
+              class="icon-btn"
+              [attr.aria-label]="'Remove ' + label(identifier)"
+              (click)="remove(i)"
+            >
+              <i class="fas fa-xmark"></i>
+            </button>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="form-hint">Add at least one card, phone number or IBAN so Deed can recognise the person.</p>
+    }
+
+    @if (error(); as message) {
+      <p class="field-error" role="alert">{{ message }}</p>
+    }
+  </div>
+
+  <div class="dialog-footer">
+    <button type="button" class="btn btn-secondary btn-sm" (click)="cancel()">Cancel</button>
+    <button
+      type="submit"
+      class="btn btn-primary btn-sm"
+      [disabled]="form.invalid || identifiers().length === 0 || submitting()"
+    >
+      {{ submitting() ? 'Saving...' : 'Save' }}
+    </button>
+  </div>
+</form>

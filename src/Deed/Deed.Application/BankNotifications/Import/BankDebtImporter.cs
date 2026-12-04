@@ -19,9 +19,23 @@ internal sealed class BankDebtImporter(
     private const int MaxItemLength = 64;
     private const int MaxNoteLength = 512;
 
-    public async Task<Result> ImportAsync(
+    public Task<Result> ImportAsync(
         BankConnection connection,
         BankNotification notification,
+        CancellationToken cancellationToken)
+        => RecordAsync(connection, notification, null, cancellationToken);
+
+    public Task<Result> ImportForContactAsync(
+        BankConnection connection,
+        BankNotification notification,
+        BankContact contact,
+        CancellationToken cancellationToken)
+        => RecordAsync(connection, notification, contact, cancellationToken);
+
+    private async Task<Result> RecordAsync(
+        BankConnection connection,
+        BankNotification notification,
+        BankContact? contact,
         CancellationToken cancellationToken)
     {
         if (notification.Kind != BankNotificationKind.Transaction
@@ -65,7 +79,7 @@ internal sealed class BankDebtImporter(
 
         bankCapital.Balance += incoming ? notification.Amount : -notification.Amount;
 
-        var person = BankRuleManager.NameOf(notification) ?? UnknownParty;
+        var person = contact?.Name ?? BankRuleManager.NameOf(notification) ?? UnknownParty;
         var note = Truncate(notification.Purpose, MaxNoteLength);
 
         debtRepository.Create(new Debt
@@ -80,10 +94,12 @@ internal sealed class BankDebtImporter(
             Direction = incoming ? DebtDirection.Borrowed : DebtDirection.Lent,
             CapitalId = bankCapital.Id,
             BankExternalId = notification.ExternalId,
+            ContactId = contact?.Id,
             CreatedBy = notification.CreatedBy
         });
 
         notification.ImportStatus = BankImportStatus.Imported;
+        notification.HeldUntil = null;
 
         return Result.Success();
     }

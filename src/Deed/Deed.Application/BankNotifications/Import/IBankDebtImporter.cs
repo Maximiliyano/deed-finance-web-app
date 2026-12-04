@@ -9,4 +9,10 @@ public interface IBankDebtImporter
         BankConnection connection,
         BankNotification notification,
         CancellationToken cancellationToken);
+
+    Task<Result> ImportForContactAsync(
+        BankConnection connection,
+        BankNotification notification,
+        BankContact contact,
+        CancellationToken cancellationToken);
 }

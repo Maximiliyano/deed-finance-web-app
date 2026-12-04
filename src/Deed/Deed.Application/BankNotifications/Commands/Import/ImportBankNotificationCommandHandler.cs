@@ -71,6 +71,8 @@ internal sealed class ImportBankNotificationCommandHandler(
             }
         }
 
+        notification.SkipAutomation = true;
+
         var imported = await importer.ImportAsync(connection, notification, command.CategoryId, cancellationToken).ConfigureAwait(false);
 
         if (!imported.IsSuccess)

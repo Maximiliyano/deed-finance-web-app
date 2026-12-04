@@ -9,6 +9,8 @@ public sealed class Transfer
 
     public string? BankExternalId { get; set; }
 
+    public string? PairedExternalId { get; set; }
+
     public required int SourceCapitalId { get; set; }
 
     public Capital? SourceCapital { get; init; }

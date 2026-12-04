@@ -24,6 +24,10 @@ public interface IDeedDbContext
 
     DbSet<BankRule> BankRules { get; }
 
+    DbSet<BankContact> BankContacts { get; }
+
+    DbSet<BankContactIdentifier> BankContactIdentifiers { get; }
+
     DbSet<UserDevice> UserDevices { get; }
 
     DbSet<Domain.Entities.UserSettings> UserSettings { get; }

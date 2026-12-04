@@ -20,4 +20,5 @@ export interface BankNotification {
   suggestedCategoryId?: number | null;
   suggestedCategoryName?: string | null;
   suggestedByAi?: boolean;
+  heldUntil?: string | null;
 }

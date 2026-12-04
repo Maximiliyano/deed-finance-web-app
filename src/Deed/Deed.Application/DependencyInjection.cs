@@ -77,6 +77,9 @@ public static class DependencyInjection
             services.AddScoped<BankCountedRecordRemover>();
             services.AddScoped<IBankTransferImporter, BankTransferImporter>();
             services.AddScoped<IBankDebtImporter, BankDebtImporter>();
+            services.AddScoped<IBankOwnTransferImporter, BankOwnTransferImporter>();
+            services.AddScoped<IBankPersonImporter, BankPersonImporter>();
+            services.AddScoped<IBankAutomation, BankAutomation>();
             services.AddScoped<IBankTransactionImporter, BankTransactionImporter>();
 
             services.AddScoped<IBankHistoryCapitalImporter, BankHistoryCapitalImporter>();
@@ -212,6 +215,8 @@ public static class DependencyInjection
             services.Configure<MonobankWebhookSettings>(configuration.GetRequiredSection(nameof(MonobankWebhookSettings)));
 
             services.Configure<SoftDeleteSettings>(configuration.GetRequiredSection(nameof(SoftDeleteSettings)));
+
+            services.Configure<BankPairingSettings>(configuration.GetRequiredSection(nameof(BankPairingSettings)));
 
             services.Configure<ProxySettings>(configuration.GetRequiredSection(nameof(ProxySettings)));
 

@@ -49,6 +49,10 @@ public sealed class DeedDbContext(DbContextOptions<DeedDbContext> options)
 
     public DbSet<BankRule> BankRules { get; set; }
 
+    public DbSet<BankContact> BankContacts { get; set; }
+
+    public DbSet<BankContactIdentifier> BankContactIdentifiers { get; set; }
+
     public DbSet<BankNotification> BankNotifications { get; set; }
 
     public DbSet<UserDevice> UserDevices { get; set; }

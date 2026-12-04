@@ -68,7 +68,16 @@ internal sealed class DeleteTransferCommandHandler(
                 .GetAsync(new BankNotificationByExternalIdSpecification(user.Id, transfer.BankExternalId!), cancellationToken)
                 .ConfigureAwait(false);
 
-            Reopen(notification);
+            notification?.Reopen();
+
+            if (transfer.PairedExternalId is { } pairedId)
+            {
+                var paired = await notificationRepository
+                    .GetAsync(new BankNotificationByExternalIdSpecification(user.Id, pairedId), cancellationToken)
+                    .ConfigureAwait(false);
+
+                paired?.Reopen();
+            }
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -76,15 +85,5 @@ internal sealed class DeleteTransferCommandHandler(
         Log.Information("Transfer {Id} deleted and balances reversed", command.Id);
 
         return Result.Success();
-    }
-
-    private static void Reopen(BankNotification? notification)
-    {
-        if (notification is null)
-        {
-            return;
-        }
-
-        notification.ImportStatus = BankImportStatus.Pending;
     }
 }

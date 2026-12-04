@@ -38,6 +38,10 @@ public sealed class BankNotification : Entity, IAuditableEntity
 
     public BankImportStatus ImportStatus { get; set; }
 
+    public bool SkipAutomation { get; set; }
+
+    public DateTimeOffset? HeldUntil { get; set; }
+
     public DateTimeOffset CreatedAt { get; init; }
 
     public string CreatedBy { get; init; } = string.Empty;
@@ -46,5 +50,10 @@ public sealed class BankNotification : Entity, IAuditableEntity
 
     public string? UpdatedBy { get; init; }
 
-    public void Reopen() => ImportStatus = BankImportStatus.Pending;
+    public void Reopen()
+    {
+        ImportStatus = BankImportStatus.Pending;
+        SkipAutomation = true;
+        HeldUntil = null;
+    }
 }

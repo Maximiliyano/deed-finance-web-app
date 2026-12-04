@@ -34,6 +34,9 @@ import { formatMoney } from '../../../bank/utils/bank-format';
 import { applyMotionMode, readMotionMode } from '../../../../shared/utils/motion';
 import { BankConnectionService } from '../../../bank/services/bank-connection.service';
 import { BankRuleService } from '../../../bank/services/bank-rule.service';
+import { BankContactService } from '../../../bank/services/bank-contact.service';
+import { BankContact } from '../../../bank/models/bank-contact';
+import { BankContactDialogComponent } from '../../../bank/components/bank-contact-dialog/bank-contact-dialog.component';
 import { BankRule } from '../../../bank/models/bank-rule';
 import { CategoryService } from '../../../category/services/category.service';
 import { BankConnectionSettingsDialogComponent } from '../../../bank/components/bank-connection-settings-dialog/bank-connection-settings-dialog.component';
@@ -86,6 +89,7 @@ export class ProfileComponent implements OnInit {
   private readonly capitalService = inject(CapitalService);
   private readonly categoryService = inject(CategoryService);
   private readonly bankRuleService = inject(BankRuleService);
+  private readonly bankContactService = inject(BankContactService);
   private readonly fb = inject(FormBuilder);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly dialogRef = inject<DialogRef<void> | null>(DialogRef, { optional: true });
@@ -94,6 +98,9 @@ export class ProfileComponent implements OnInit {
   readonly bankConnections = toSignal(this.bankConnectionService.connections$, { initialValue: [] });
   readonly bankAccounts = toSignal(this.bankAccountService.accounts$, { initialValue: [] });
   readonly bankRules = toSignal(this.bankRuleService.rules$, { initialValue: [] });
+  readonly bankContacts = toSignal(this.bankContactService.contacts$, { initialValue: [] });
+  readonly ownContact = computed(() => this.bankContacts().find(contact => contact.isOwn) ?? null);
+  readonly people = computed(() => this.bankContacts().filter(contact => !contact.isOwn));
   readonly categoryNames = toSignal(
     this.categoryService.categories$.pipe(
       map(categories => new Map(categories.map(category => [category.id, category.name])))
@@ -146,6 +153,7 @@ export class ProfileComponent implements OnInit {
     this.bankConnectionService.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
     this.bankAccountService.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
     this.bankRuleService.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+    this.bankContactService.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
     this.capitalService.refresh();
     this.categoryService.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
 
@@ -359,6 +367,37 @@ export class ProfileComponent implements OnInit {
     const account = this.capitalNames().get(rule.capitalId ?? 0) ?? 'a deleted account';
 
     return `Money ${rule.direction === 'Incoming' ? 'from' : 'to'} ${account} is recorded as a transfer`;
+  }
+
+  contactText(contact: BankContact): string {
+    const identifiers = contact.identifiers.map(identifier =>
+      identifier.type === 'Iban' ? 'IBAN' : `${identifier.type.toLowerCase()} *${identifier.value}`
+    );
+    const action = contact.isOwn
+      ? 'Moves between these are one transfer'
+      : contact.kind === 'Debt'
+        ? 'Recorded as a debt'
+        : contact.kind === 'Gift'
+          ? 'Recorded as a gift'
+          : 'Asks you each time';
+
+    return `${action} - ${identifiers.join(', ')}`;
+  }
+
+  editContact(contact: BankContact | null, own = false): void {
+    const dialogRef = this.dialogService.open(BankContactDialogComponent, { data: { contact, own } });
+
+    dialogRef.afterClosed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.cdr.markForCheck());
+  }
+
+  deleteContact(contact: BankContact): void {
+    this.bankContactService
+      .delete(contact.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.popupMessageService.success('Person removed'),
+        error: () => this.popupMessageService.error('The person could not be removed')
+      });
   }
 
   deleteBankRule(rule: BankRule): void {

@@ -14,7 +14,9 @@ internal sealed class TransferRepository(IDeedDbContext context)
         (await DbContext.Transfers
             .IgnoreQueryFilters()
             .Where(t => (t.SourceCapitalId == capitalId || t.DestinationCapitalId == capitalId) && t.BankExternalId != null)
-            .Select(t => t.BankExternalId!)
+            .Select(t => new { t.BankExternalId, t.PairedExternalId })
             .ToListAsync(cancellationToken))
+        .SelectMany(t => new[] { t.BankExternalId, t.PairedExternalId })
+        .OfType<string>()
         .ToHashSet(StringComparer.Ordinal);
 }

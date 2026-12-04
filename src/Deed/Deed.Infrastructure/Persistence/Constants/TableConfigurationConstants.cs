@@ -35,6 +35,8 @@ internal static class TableConfigurationConstants
     public const string BankAccounts = nameof(BankAccounts);
 
     public const string BankRules = nameof(BankRules);
+    public const string BankContacts = nameof(BankContacts);
+    public const string BankContactIdentifiers = nameof(BankContactIdentifiers);
 
     public const string BankNotifications = nameof(BankNotifications);
 

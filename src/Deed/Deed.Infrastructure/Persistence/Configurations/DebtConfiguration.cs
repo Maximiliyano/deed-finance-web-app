@@ -60,6 +60,12 @@ internal sealed class DebtConfiguration : IEntityTypeConfiguration<Debt>
         builder.HasIndex(d => new { d.CreatedBy, d.BankExternalId })
             .HasFilter("[BankExternalId] IS NOT NULL");
 
+        builder.Property(d => d.RepaidByExternalId)
+            .HasMaxLength(128);
+
+        builder.HasIndex(d => new { d.CreatedBy, d.ContactId })
+            .HasFilter("[ContactId] IS NOT NULL");
+
         builder.HasOne(d => d.Capital)
             .WithMany()
             .HasForeignKey(d => d.CapitalId)

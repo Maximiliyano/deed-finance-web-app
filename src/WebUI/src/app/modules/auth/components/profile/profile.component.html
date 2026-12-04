@@ -211,6 +211,67 @@
         }
 
         @if (connectedProviders().length > 0) {
+          <div class="bank-rules">
+            <span class="bank-add-title">People and own accounts</span>
+            <p class="toggle-hint">
+              Save your own cards and phone so a move between your accounts is recorded once as a transfer, and the
+              people you lend to, borrow from or give gifts to so those payments are recognised.
+            </p>
+
+            <div class="bank-row">
+              <span class="bank-icon"><i class="fas fa-wallet"></i></span>
+              <div class="bank-summary">
+                <span class="bank-title">
+                  <span class="toggle-label">My cards and phone</span>
+                </span>
+                <span class="toggle-hint bank-hint-quiet">
+                  {{ ownContact() ? contactText(ownContact()!) : 'Not set yet' }}
+                </span>
+              </div>
+              <div class="bank-actions">
+                <button type="button" class="btn btn-secondary btn-sm" (click)="editContact(ownContact(), true)">
+                  {{ ownContact() ? 'Edit' : 'Add' }}
+                </button>
+              </div>
+            </div>
+
+            @for (contact of people(); track contact.id) {
+              <div class="bank-row">
+                <span class="bank-icon"><i class="fas fa-user"></i></span>
+                <div class="bank-summary">
+                  <span class="bank-title">
+                    <span class="toggle-label">{{ contact.name }}</span>
+                  </span>
+                  <span class="toggle-hint bank-hint-quiet">{{ contactText(contact) }}</span>
+                </div>
+                <div class="bank-actions">
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    [attr.aria-label]="'Edit ' + contact.name"
+                    (click)="editContact(contact)"
+                  >
+                    <i class="fas fa-pen"></i>
+                  </button>
+                  <button
+                    type="button"
+                    class="icon-btn icon-btn-danger"
+                    [attr.aria-label]="'Remove ' + contact.name"
+                    (click)="deleteContact(contact)"
+                  >
+                    <i class="fas fa-trash-can"></i>
+                  </button>
+                </div>
+              </div>
+            }
+
+            <div class="bank-add-options">
+              <button type="button" class="btn btn-secondary btn-sm" (click)="editContact(null)">
+                <i class="fas fa-user-plus"></i> Add a person
+              </button>
+            </div>
+          </div>
+
           @if (bankRules().length > 0) {
             <div class="bank-rules">
               <span class="bank-add-title">Rules</span>

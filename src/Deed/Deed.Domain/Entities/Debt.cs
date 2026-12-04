@@ -30,6 +30,10 @@ public sealed class Debt : Entity, IAuditableEntity, ISoftDeletableEntity
 
     public string? BankExternalId { get; set; }
 
+    public string? RepaidByExternalId { get; set; }
+
+    public int? ContactId { get; set; }
+
     public int? CapitalId { get; set; }
 
     public Capital? Capital { get; set; }
