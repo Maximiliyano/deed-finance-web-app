@@ -28,6 +28,7 @@
 
 	<ItemGroup>
       <ProjectReference Include="..\Deed.Infrastructure\Deed.Infrastructure.csproj" />
+      <ProjectReference Include="..\Deed.Infrastructure.Postgres\Deed.Infrastructure.Postgres.csproj" />
     </ItemGroup>
 
 	<ItemGroup>

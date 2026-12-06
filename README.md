@@ -151,7 +151,8 @@ Backend settings come from `appsettings*.json`, user secrets and environment var
 
 | Key | Purpose |
 | --- | --- |
-| `DatabaseConnection` | SQL Server connection string. |
+| `DatabaseProvider` | `SqlServer` (default in `appsettings.json`) or `PostgreSql`. |
+| `DatabaseConnection` | Connection string of the selected provider (SQL Server or Npgsql format). |
 | `ConnectionStrings:Redis` | Redis (`host:port` or `redis[s]://:password@host:port`). Default `localhost:6379`; Compose sets `deed.redis:6379`. |
 | `AuthSettings:{Domain,ClientId,ClientSecret,Audience,RolesClaim}` | Auth0 OpenID Connect settings. `RolesClaim` (`https://deed-app/roles`) is the custom claim that carries the roles. |
 | `WebUrlSettings:{UIUrl,AllowedHeaders,AllowedMethods}` | Frontend origin used for CORS (credentials allowed) and post-login/logout redirects. |
@@ -231,7 +232,7 @@ Reminders require `EmailNotificationsEnabled`, an e-mail address and a working `
 | --- | --- | --- |
 | Backend API | [Fly.io](https://fly.io) app `deed-api` (region `cdg`, rolling deploys, 1 shared CPU / 1 GB, health check `/health/live` on port 8080) | `.github/workflows/backend-deploy.yml`: build + unit tests on PRs and `master`; on `master` runs `flyctl deploy --remote-only` (secret `FLY_API_TOKEN`). |
 | Frontend | [Netlify](https://www.netlify.com) | `.github/workflows/frontend-deploy.yml`: `ng build --configuration=production` on PRs and `master`; on `master` publishes `dist/deed/browser` (secrets `NETLIFY_AUTH_TOKEN`, `NETLIFY_SITE_ID`). |
-| Database | FreeAspNetHosting (SQL Server) | Connection string supplied through `DatabaseConnection`. |
+| Database | FreeAspNetHosting (SQL Server); PostgreSQL planned (see the PostgreSQL section) | Provider and connection string supplied through `DatabaseProvider` and `DatabaseConnection`. |
 | AI assistant | GitHub Action `claude.yml` | Responds to `@claude` mentions in issues/PRs (secret `ANTHROPIC_API_KEY`). |
 
 On Netlify the SPA talks to the API through the serverless function `src/WebUI/netlify/functions/api.mts`, which proxies `/api/*`, `/signin-oidc` and `/signout-callback-oidc` to `BACKEND_URL` and adds an `X-Internal-Proxy-Key` header (`PROXY_SECRET`). This keeps the auth cookie first-party to the Netlify domain. `src/WebUI/src/_redirects` provides the SPA fallback. In the nginx image, `/api/` is proxied to `deed.api:8000` instead.
@@ -263,6 +264,70 @@ dotnet ef database update --project src\Deed\Deed.Infrastructure\Deed.Infrastruc
 Seed data (4 capitals from `capitals.json`, 16 categories from `categories.json`) is declared with `HasData` in the entity configurations and is therefore part of the generated migration.
 
 Production does **not** migrate on startup (only Development does), so run `dotnet ef database update` against the production database as part of a release.
+
+<h2>PostgreSQL (second database provider)</h2>
+
+The app runs on SQL Server or PostgreSQL; the provider is chosen with `DatabaseProvider` (`SqlServer` | `PostgreSql`) next to `DatabaseConnection`. SQL Server migrations stay in `Deed.Infrastructure` (git-ignored, see above); PostgreSQL migrations live in the **tracked** project `src/Deed/Deed.Infrastructure.Postgres` (baseline `InitialPostgres` plus `AddPostgresDatabaseObjects`, which installs the database objects below from `Sql/*.sql`).
+
+Differences handled for PostgreSQL (all in `Deed.Infrastructure/Persistence/Postgres`, applied only when the provider is Npgsql):
+
+- Filtered indexes written as `[IsDeleted] = 0` are rewritten to `"IsDeleted" = false`.
+- Columns that SQL Server compared case-insensitively (tag names, bank external ids, IBANs, rule counterparties, capital/category/bill names ...) are `citext` (see `CaseInsensitiveColumns`); free-text searches use `ToUpper().Contains(...)`, which works on both providers (the database locale must know the alphabet, e.g. `en_US.UTF-8`, to fold Cyrillic).
+- `RowVersion` (Capital, TransferRequest) is filled by the trigger `deed_set_row_version`, so optimistic concurrency behaves like SQL Server `rowversion`.
+- Every `DateTimeOffset` is converted to UTC before it is written (Npgsql rejects other offsets). PostgreSQL keeps microseconds, SQL Server 100 ns, so the last digit of a timestamp is truncated when data is copied.
+- The procedure `deed_reset_sequences()` moves every identity sequence to `MAX(id)` (called by the migration and by the data copy).
+
+<h3>Local PostgreSQL</h3>
+
+```bash
+# Docker (matches docker-compose, host port 8003)
+docker compose up -d deed.postgres
+# Connection string:
+#   Host=localhost; Port=8003; Database=DeedDB; Username=postgres; Password=Passw0rd.
+```
+
+Without Docker on Windows: `winget install PostgreSQL.PostgreSQL.17` (installs the server, `psql` and pgAdmin; `citext` ships with it), create the database (`psql -U postgres -c "CREATE DATABASE \"DeedDB\";"`) and use `Host=localhost; Port=5432; Database=DeedDB; Username=postgres; Password=<yours>`.
+
+Run the API on it (Development applies the migrations on startup):
+
+```powershell
+$env:DatabaseProvider = 'PostgreSql'
+$env:DatabaseConnection = 'Host=localhost; Port=8003; Database=DeedDB; Username=postgres; Password=Passw0rd.'
+dotnet run --project src/Deed/Deed.Api
+```
+
+Create or apply PostgreSQL migrations (the design-time factory reads `DEED_DESIGN_CONNECTION`, default is the local Docker database):
+
+```bash
+dotnet ef migrations add <Name> --project src/Deed/Deed.Infrastructure.Postgres --startup-project src/Deed/Deed.Infrastructure.Postgres --output-dir Migrations
+dotnet ef database update --project src/Deed/Deed.Infrastructure.Postgres --startup-project src/Deed/Deed.Infrastructure.Postgres
+```
+
+<h3>Copying the data from SQL Server</h3>
+
+`tools/Deed.DataMigrator` reads every table (soft-deleted rows, audit columns and the DataProtection key ring included) with the SQL Server context and writes it with the Npgsql context, keeping the ids. Stop the API first, then:
+
+```powershell
+./scripts/migrate-mssql-to-postgres.ps1 `
+    -Source "Server=localhost,8002; Database=DeedDB; User Id=sa; Password=Passw0rd.; TrustServerCertificate=True" `
+    -Target "Host=localhost; Port=8003; Database=DeedDB; Username=postgres; Password=Passw0rd."
+```
+
+The script builds the tool, prints a dry run (source row counts, pending target migrations), asks for confirmation and copies. The tool applies the PostgreSQL migrations to the target first (`-SkipMigrate` to skip), refuses to write into a target that already has data (exit code 2; use `-TruncateTarget` to replace it), resets the identity sequences and verifies per table the row count and the highest id, plus the totals of balances and amounts (exit code 1 on any `MISMATCH`). Cut-over: copy, switch `DatabaseProvider` and `DatabaseConnection` (for Fly.io `fly secrets set`), start the API, smoke test; the SQL Server database is left untouched, so rolling back is flipping the two settings back.
+
+<h3>Free hosting for the PostgreSQL database</h3>
+
+Checked against the providers' pricing pages in December 2026, re-check before signing up. The API runs scheduled jobs every 5 and 15 minutes, so the database never idles.
+
+| Provider | Free plan | Fit |
+| --- | --- | --- |
+| Aiven for PostgreSQL | 1 CPU, 1 GB RAM, 1 GB storage, no credit card, daily backups, single node, powers off when idle | Recommended: plain PostgreSQL, stays active because of the jobs |
+| Supabase | 500 MB, 2 active projects, paused after 1 week of inactivity | Fallback; use the session pooler (IPv4) from Fly.io |
+| Neon | 1 GB per project, 100 compute-hours per month, auto-suspend after 5 min | Not recommended: the 5-minute bank sync keeps the compute awake and uses the monthly quota up |
+
+Use `SSL Mode=Require` in the hosted connection string and create the database in the same region as the Fly.io machine (`cdg`).
+
+Integration tests run on either provider: `DEED_TEST_PROVIDER=PostgreSql dotnet test tests/Deed.Tests.Integration` (`PostgresTestConnection` in `appsettings.Testing.json`, or `DEED_TEST_CONNECTION` to override the server for any provider). `DataMigratorEndToEndTests` also needs `DEED_MIGRATOR_TARGET_CONNECTION` (a PostgreSQL server) with the SQL Server provider, otherwise it is skipped.
 
 <h2>Project overview</h2>
 

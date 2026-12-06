@@ -6,7 +6,7 @@ namespace Deed.Application.BankNotifications.Specifications;
 
 internal sealed class BankTransactionsByUserSpecification : BaseSpecification<BankNotification>
 {
-#pragma warning disable CA1862
+#pragma warning disable CA1304, CA1311, CA1862
     public BankTransactionsByUserSpecification(
         string createdBy,
         BankTransactionType? type = null,
@@ -32,11 +32,11 @@ internal sealed class BankTransactionsByUserSpecification : BaseSpecification<Ba
             (from == null || n.OccurredAt >= from) &&
             (to == null || n.OccurredAt < to) &&
             (search == null ||
-                n.Counterparty != null && n.Counterparty.ToUpperInvariant().Contains(search) ||
-                n.Purpose != null && n.Purpose.ToUpperInvariant().Contains(search) ||
-                n.AccountLabel != null && n.AccountLabel.ToUpperInvariant().Contains(search) ||
+                n.Counterparty != null && n.Counterparty.ToUpper().Contains(search) ||
+                n.Purpose != null && n.Purpose.ToUpper().Contains(search) ||
+                n.AccountLabel != null && n.AccountLabel.ToUpper().Contains(search) ||
                 amount != null && n.Amount == amount))
-#pragma warning restore CA1862
+#pragma warning restore CA1304, CA1311, CA1862
     {
         if (take is null)
         {

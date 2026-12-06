@@ -46,6 +46,25 @@ services:
     ports:
       - "8002:1433"
 
+  deed.postgres:
+    image: postgres:17-alpine
+    container_name: deed-postgres
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "Passw0rd."
+      POSTGRES_DB: DeedDB
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d DeedDB"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      - "8003:5432"
+
   deed.webui:
     image: ${DOCKER_REGISTRY-}deedwebui
     profiles: ["prod"]
@@ -73,4 +92,5 @@ services:
 
 volumes:
   mssql-data:
+  postgres-data:
   redis-data:

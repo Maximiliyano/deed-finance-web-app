@@ -1,8 +1,10 @@
 using Deed.Application.Abstractions.Data;
 using Deed.Application.Auth.Picture;
 using Deed.Application.BankConnections.Service;
+using System.Data.Common;
 using Deed.Domain.Repositories;
 using Deed.Infrastructure.Persistence;
+using Deed.Infrastructure.Persistence.Constants;
 using Deed.Infrastructure.Persistence.Interceptors;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
@@ -21,7 +23,16 @@ public sealed class DeedApiFactory : WebApplicationFactory<Api.Program>, IAsyncL
     public const string TestUser = "integration-test-user";
     private const string TestDbName = "DeedDB_IntegrationTests";
 
+    private readonly DatabaseProvider _provider = Enum.TryParse<DatabaseProvider>(
+        Environment.GetEnvironmentVariable("DEED_TEST_PROVIDER"),
+        ignoreCase: true,
+        out DatabaseProvider provider)
+        ? provider
+        : DatabaseProvider.SqlServer;
+
     private string _connectionString = string.Empty;
+
+    internal string ConnectionString => _connectionString;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -31,14 +42,17 @@ public sealed class DeedApiFactory : WebApplicationFactory<Api.Program>, IAsyncL
         {
             string testDir = Path.GetDirectoryName(typeof(DeedApiFactory).Assembly.Location)!;
             config.SetBasePath(testDir)
-                .AddJsonFile("appsettings.Testing.json", false);
+                .AddJsonFile("appsettings.Testing.json", false)
+                .AddInMemoryCollection(new Dictionary<string, string?> { ["DatabaseProvider"] = _provider.ToString() });
         });
 
         builder.ConfigureTestServices(services =>
         {
             ServiceProvider sp = services.BuildServiceProvider();
             IConfiguration config = sp.GetRequiredService<IConfiguration>();
-            string baseConn = config.GetValue<string>("DatabaseConnection") ?? "";
+            string baseConn = Environment.GetEnvironmentVariable("DEED_TEST_CONNECTION")
+                ?? config.GetValue<string>(_provider == DatabaseProvider.PostgreSql ? "PostgresTestConnection" : "DatabaseConnection")
+                ?? "";
 
             _connectionString = ReplaceDatabase(baseConn, TestDbName);
 
@@ -66,7 +80,7 @@ public sealed class DeedApiFactory : WebApplicationFactory<Api.Program>, IAsyncL
             {
                 UpdateAuditableEntitiesInterceptor interceptor =
                     svc.GetRequiredService<UpdateAuditableEntitiesInterceptor>();
-                options.UseSqlServer(_connectionString)
+                options.UseDeedDatabase(_provider, _connectionString)
                     .ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning))
                     .AddInterceptors(interceptor);
             });
@@ -106,12 +120,8 @@ public sealed class DeedApiFactory : WebApplicationFactory<Api.Program>, IAsyncL
         string connectionString,
         string newDb)
     {
-        IEnumerable<string> parts = connectionString.Split(';')
-            .Select(p => p.Trim())
-            .Where(p => !string.IsNullOrEmpty(p))
-            .Select(p => p.StartsWith("Database", StringComparison.OrdinalIgnoreCase)
-                ? $"Database={newDb}"
-                : p);
-        return string.Join("; ", parts);
+        DbConnectionStringBuilder builder = new() { ConnectionString = connectionString };
+        builder["Database"] = newDb;
+        return builder.ConnectionString;
     }
 }
