@@ -1,61 +1,66 @@
-<div class="dialog-header">
-  <h2 class="dialog-title">Exchange rates</h2>
-</div>
+<app-form
+  [form]="form"
+  [fields]="fields"
+  [buttons]="formButtons"
+  headerText="Exchange rates"
+  (submitForm)="handleSubmit()"
+>
+  <div class="exchange-calculator">
+    <div class="calc-inputs">
+      <input appNumeric class="input calc-amount" [(ngModel)]="amount" aria-label="Amount" maxlength="10" />
 
-<div class="exchange-calculator">
-  <div class="calc-inputs">
-    <input appNumeric class="input calc-amount" [(ngModel)]="amount" aria-label="Amount" />
-    <select class="input calc-currency" [(ngModel)]="fromCurrency" aria-label="From currency">
-      @for (c of currencies; track c) {
-        <option [value]="c">{{ c }}</option>
-      }
-    </select>
-    <button type="button" class="icon-btn" aria-label="Swap currencies" (click)="swap()">
-      <i class="fas fa-right-left"></i>
-    </button>
-    <select class="input calc-currency" [(ngModel)]="toCurrency" aria-label="To currency">
-      @for (c of currencies; track c) {
-        <option [value]="c">{{ c }}</option>
-      }
-    </select>
-  </div>
-  <button
-    type="button"
-    class="calc-result"
-    title="Copy result"
-    [cdkCopyToClipboard]="result.toString()"
-    (cdkCopyToClipboardCopied)="onCopied($event)"
-  >
-    <span aria-live="polite">≈ {{ result | number: '1.2-2' }} {{ toCurrency }}</span>
-    <i class="fas" [class.fa-copy]="!isMessageCopied()" [class.fa-check]="isMessageCopied()"></i>
-  </button>
-</div>
-
-<div class="exchange-rates">
-  @if (loading('exchanges')) {
-    <div class="empty-state compact"><span class="circle-spinner"></span></div>
-  } @else {
-    <table class="table">
-      <thead>
-        <tr>
-          <th>Pair</th>
-          <th>Buy / Sale</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (exchange of exchanges; track exchange.targetCurrency) {
-          <tr>
-            <td class="rate-pair">
-              {{ exchange.targetCurrency }}<span class="text-muted"> / {{ exchange.nationalCurrency }}</span>
-            </td>
-            <td class="rate-values">{{ exchange.buy | number: '1.2-2' }} / {{ exchange.sale | number: '1.2-2' }}</td>
-          </tr>
+      <select class="input calc-currency" [(ngModel)]="fromCurrency" aria-label="From currency">
+        @for (c of currencies; track c) {
+          <option [value]="c">{{ c }}</option>
         }
-      </tbody>
-    </table>
-  }
-</div>
+      </select>
+      <button type="button" class="icon-btn" aria-label="Swap currencies" (click)="swap()">
+        <i class="fas fa-right-left"></i>
+      </button>
+      <select class="input calc-currency" [(ngModel)]="toCurrency" aria-label="To currency">
+        @for (c of currencies; track c) {
+          <option [value]="c">{{ c }}</option>
+        }
+      </select>
+    </div>
+    <button
+      type="button"
+      class="calc-result"
+      title="Copy result"
+      [cdkCopyToClipboard]="result.toString()"
+      (cdkCopyToClipboardCopied)="onCopied($event)"
+    >
+      <span aria-live="polite">≈ {{ result | number: '1.2-2' }} {{ toCurrency }}</span>
+      <i class="fas" [class.fa-copy]="!isMessageCopied()" [class.fa-check]="isMessageCopied()"></i>
+    </button>
+  </div>
 
-@if (exchanges[0]; as latest) {
-  <p class="exchange-updated">Updated {{ latest.updatedAt | date }}</p>
-}
+  <div class="exchange-rates">
+    @if (loading('exchanges')) {
+      <div class="empty-state compact"><span class="circle-spinner"></span></div>
+    } @else {
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Pair</th>
+            <th>Buy / Sale</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (exchange of exchanges; track exchange.targetCurrency) {
+            <tr>
+              <td class="rate-pair">
+                {{ exchange.targetCurrency }}<span class="text-muted"> / {{ exchange.nationalCurrency }}</span>
+              </td>
+              <td class="rate-values">{{ exchange.buy | number: '1.2-2' }} / {{ exchange.sale | number: '1.2-2' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+
+  @if (exchanges[0]; as latest) {
+    <p class="exchange-updated">Updated {{ latest.updatedAt | date }}</p>
+  }
+</app-form>

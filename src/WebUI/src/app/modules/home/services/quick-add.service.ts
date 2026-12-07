@@ -126,8 +126,7 @@ export class QuickAddService {
       if (!result) return;
 
       this.capitalService.create(result).subscribe({
-        next: () => this.popup.success('Capital added'),
-        error: () => this.popup.error('Failed to add capital')
+        next: () => this.popup.success('Capital added')
       });
     });
   }

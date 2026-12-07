@@ -90,7 +90,7 @@ export class QuickTransactionDialogComponent implements OnInit, AfterViewInit {
     this.form = this.fb.group({
       capitalId: [e?.capitalId ?? copyCapital ?? defaultCapital, Validators.required],
       categoryId: [e?.categoryId ?? copyCategory ?? defaultCategory, Validators.required],
-      amount: [e?.amount ?? copy?.amount ?? null, [Validators.required, Validators.min(0.01)]],
+      amount: [e?.amount ?? copy?.amount ?? null, [Validators.required, Validators.min(0.01), Validators.max(Number.MAX_VALUE)]],
       paymentDate: [
         e?.paymentDate ? new Date(e.paymentDate).toISOString().slice(0, 10) : this.today,
         [Validators.required, notFutureDate]

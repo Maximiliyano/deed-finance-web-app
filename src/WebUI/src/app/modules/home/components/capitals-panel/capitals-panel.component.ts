@@ -357,8 +357,7 @@ export class CapitalsPanelComponent implements OnInit {
         .create(result)
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
-          next: () => this.popup.success('Capital added'),
-          error: () => this.popup.error('Failed to add capital')
+          next: () => this.popup.success('Capital added')
         });
     });
   }

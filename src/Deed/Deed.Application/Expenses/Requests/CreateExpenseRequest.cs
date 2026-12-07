@@ -6,4 +6,5 @@ public sealed record CreateExpenseRequest(
     decimal Amount,
     DateTimeOffset PaymentDate,
     string? Purpose,
-    List<string>? TagNames);
+    List<string>? TagNames
+);
