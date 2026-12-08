@@ -169,7 +169,7 @@ cd src/WebUI && npx ng build
 dotnet test tests/Deed.Tests.Unit
 dotnet test tests/Deed.Tests.Integration   # needs SQL Server on localhost,8002 + local migrations
 
-# Docker (SQL Server + API + Redis only)
+# Docker (SQL Server + PostgreSQL + API + Redis; PostgreSQL on port 8003, API on PostgreSQL: --profile postgres up deed.api.postgres)
 docker compose up -d
 
 # Docker (full stack — nginx-served Angular + API + DB + Redis)
@@ -221,6 +221,6 @@ Ports: API 8000 (http) / 8001 (https) locally, 8080 on Fly.io; SQL Server 8002 -
 - `fly.toml` keeps one machine running (`min_machines_running = 1`) so requests do not hit a cold start and the Quartz jobs keep ticking
 - `src/Deed/Deed.Infrastructure/Persistence/Migrations` is in `.gitignore`: a fresh clone has no migrations. Create one (see command above) before running the API in Development or the integration tests
 - `docker-compose.yml` `dev` profile builds `src/WebUI/Dockerfile.dev`, which does not exist in the repo
-- `src/Deed/docker-compose*.yml` and `src/Deed/launchSettings.json` are Visual Studio copies with context `src/Deed`; use the root compose file from the CLI
+- There is one compose setup, at the repo root (`docker-compose.yml`, `docker-compose.override.yml`, `docker-compose.dcproj`, build context `.`); `Deed.slnx` and `Deed.Api.csproj` point Visual Studio at that `.dcproj`. Do not add compose files under `src/Deed`
 - `ForwardedHeadersOptions` trusts any proxy (`KnownProxies` cleared), so the proxy key is what keeps forwarded headers honest: leave `ProxySettings:Key` set in production
 - `MemoryCacheSettings` is named "Memory" but backs the Redis cache

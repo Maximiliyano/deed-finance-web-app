@@ -354,6 +354,6 @@ Integration tests run on either provider: `DEED_TEST_PROVIDER=PostgreSql dotnet 
 ## Known limitations
 
 - `docker compose --profile dev` references `src/WebUI/Dockerfile.dev`, which is not in the repository; use `ng serve` on the host instead until it is added.
-- `src/Deed/docker-compose*.yml` and `src/Deed/launchSettings.json` are Visual Studio Docker-tooling copies (build context `src/Deed`); the root `docker-compose.yml` is the one to use from the command line.
+- There is a single compose setup at the repo root (`docker-compose.yml`, `docker-compose.override.yml`, `docker-compose.dcproj`); Visual Studio uses the same files through `Deed.slnx`.
 - The Docker SQL Server password (`Passw0rd.`) is for local development only.
 - `SECURITY.md` describes how to report vulnerabilities.

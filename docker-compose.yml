@@ -67,7 +67,6 @@ services:
   deed.postgres:
     image: postgres:17
     container_name: deed-postgres
-    profiles: ["postgres"]
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: "Passw0rd."
