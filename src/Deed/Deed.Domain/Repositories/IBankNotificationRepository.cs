@@ -1,5 +1,4 @@
 using Deed.Domain.Entities;
-using Deed.Domain.Enums;
 
 namespace Deed.Domain.Repositories;
 
@@ -17,9 +16,8 @@ public interface IBankNotificationRepository
         ISpecification<BankNotification> specification,
         CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<BankTransactionTotal>> GetTotalsAsync(
+    Task<IReadOnlyList<BankTransactionPoint>> GetPointsAsync(
         ISpecification<BankNotification> specification,
-        BankSummaryPeriod period,
         CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<BankCounterpartyTotal>> GetCounterpartyTotalsAsync(

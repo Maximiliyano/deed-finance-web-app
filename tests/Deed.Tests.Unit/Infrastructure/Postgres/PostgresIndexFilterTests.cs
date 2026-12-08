@@ -5,6 +5,8 @@ namespace Deed.Tests.Unit.Infrastructure.Postgres;
 
 public sealed class PostgresIndexFilterTests
 {
+    private static readonly IReadOnlySet<string> BooleanColumns = new HashSet<string> { "IsDeleted", "RepeatMonthly" };
+
     [Theory]
     [InlineData("[IsDeleted] = 0", "\"IsDeleted\" = false")]
     [InlineData("[RepeatMonthly] = 1 AND [IsDeleted] = 0", "\"RepeatMonthly\" = true AND \"IsDeleted\" = false")]
@@ -18,7 +20,7 @@ public sealed class PostgresIndexFilterTests
         // Arrange
 
         // Act
-        var result = PostgresIndexFilter.Rewrite(filter);
+        var result = PostgresIndexFilter.Rewrite(filter, BooleanColumns);
 
         // Assert
         result.Should().Be(expected);
@@ -31,9 +33,22 @@ public sealed class PostgresIndexFilterTests
         const string filter = "\"IsDeleted\" = false";
 
         // Act
-        var result = PostgresIndexFilter.Rewrite(filter);
+        var result = PostgresIndexFilter.Rewrite(filter, BooleanColumns);
 
         // Assert
         result.Should().Be(filter);
+    }
+
+    [Fact]
+    public void Rewrite_LeavesNumericComparisonOfNonBooleanColumnUnchanged()
+    {
+        // Arrange
+        const string filter = "[Kind] = 1 AND [IsDeleted] = 0";
+
+        // Act
+        var result = PostgresIndexFilter.Rewrite(filter, BooleanColumns);
+
+        // Assert
+        result.Should().Be("\"Kind\" = 1 AND \"IsDeleted\" = false");
     }
 }

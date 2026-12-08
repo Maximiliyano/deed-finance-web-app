@@ -1,3 +1,4 @@
+using Deed.Application.Abstractions;
 using Deed.Application.Abstractions.Messaging;
 using Deed.Application.Auth;
 using Deed.Application.Incomes.Responses;
@@ -22,5 +23,5 @@ internal sealed class GetIncomesQueryHandler(
     }
 
     private static DateTimeOffset? ToOffset(DateTime? value) =>
-        value.HasValue ? new DateTimeOffset(value.Value) : null;
+        value?.ToUtcOffset();
 }

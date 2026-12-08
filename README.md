@@ -261,7 +261,7 @@ dotnet ef migrations add Template --startup-project src/Deed/Deed.Api --project 
 dotnet ef database update --project src\Deed\Deed.Infrastructure\Deed.Infrastructure.csproj --startup-project src\Deed\Deed.Api\Deed.Api.csproj --context DeedDbContext
 </code>'
 
-Seed data (4 capitals from `capitals.json`, 16 categories from `categories.json`) is declared with `HasData` in the entity configurations and is therefore part of the generated migration.
+Seed data (15 categories from `categories.json`; no capitals are seeded) is declared with `HasData` in the entity configurations and is therefore part of the generated migration.
 
 Production does **not** migrate on startup (only Development does), so run `dotnet ef database update` against the production database as part of a release.
 
@@ -273,6 +273,7 @@ Differences handled for PostgreSQL (all in `Deed.Infrastructure/Persistence/Post
 
 - Filtered indexes written as `[IsDeleted] = 0` are rewritten to `"IsDeleted" = false`.
 - Columns that SQL Server compared case-insensitively (tag names, bank external ids, IBANs, rule counterparties, capital/category/bill names ...) are `citext` (see `CaseInsensitiveColumns`); free-text searches use `ToUpper().Contains(...)`, which works on both providers (the database locale must know the alphabet, e.g. `en_US.UTF-8`, to fold Cyrillic).
+- Specifications always end their `ORDER BY` with the entity `Id`, because PostgreSQL does not return ties in primary-key order; the bank summary loads one slim point per transaction and buckets it by day, month or year in the user's time zone (`UserSettings.TimeZoneId`, UTC when empty) in the handler, so both providers give the same buckets (SQL date parts differ: stored offset on SQL Server, UTC on Npgsql).
 - `RowVersion` (Capital, TransferRequest) is filled by the trigger `deed_set_row_version`, so optimistic concurrency behaves like SQL Server `rowversion`.
 - Every `DateTimeOffset` is converted to UTC before it is written (Npgsql rejects other offsets). PostgreSQL keeps microseconds, SQL Server 100 ns, so the last digit of a timestamp is truncated when data is copied.
 - The procedure `deed_reset_sequences()` moves every identity sequence to `MAX(id)` (called by the migration and by the data copy).
@@ -313,7 +314,7 @@ dotnet ef database update --project src/Deed/Deed.Infrastructure.Postgres --star
     -Target "Host=localhost; Port=8003; Database=DeedDB; Username=postgres; Password=Passw0rd."
 ```
 
-The script builds the tool, prints a dry run (source row counts, pending target migrations), asks for confirmation and copies. The tool applies the PostgreSQL migrations to the target first (`-SkipMigrate` to skip), refuses to write into a target that already has data (exit code 2; use `-TruncateTarget` to replace it), resets the identity sequences and verifies per table the row count and the highest id, plus the totals of balances and amounts (exit code 1 on any `MISMATCH`). Cut-over: copy, switch `DatabaseProvider` and `DatabaseConnection` (for Fly.io `fly secrets set`), start the API, smoke test; the SQL Server database is left untouched, so rolling back is flipping the two settings back.
+Exit codes: 0 ok, 1 verification mismatch, 2 target not empty, 3 error, 64 invalid arguments (unknown options are rejected), 130 cancelled. The script builds the tool, prints a dry run (source row counts, pending target migrations), asks for confirmation and copies. The tool applies the PostgreSQL migrations to the target first (`-SkipMigrate` to skip), refuses to write into a target that already has data (exit code 2; use `-TruncateTarget` to replace it), resets the identity sequences and verifies per table the row count and the highest id, plus the totals of balances and amounts (exit code 1 on any `MISMATCH`). Cut-over: copy, switch `DatabaseProvider` and `DatabaseConnection` (for Fly.io `fly secrets set`), start the API, smoke test; the SQL Server database is left untouched, so rolling back is flipping the two settings back.
 
 <h3>Free hosting for the PostgreSQL database</h3>
 
@@ -327,7 +328,7 @@ Checked against the providers' pricing pages in December 2026, re-check before s
 
 Use `SSL Mode=Require` in the hosted connection string and create the database in the same region as the Fly.io machine (`cdg`).
 
-Integration tests run on either provider: `DEED_TEST_PROVIDER=PostgreSql dotnet test tests/Deed.Tests.Integration` (`PostgresTestConnection` in `appsettings.Testing.json`, or `DEED_TEST_CONNECTION` to override the server for any provider). `DataMigratorEndToEndTests` also needs `DEED_MIGRATOR_TARGET_CONNECTION` (a PostgreSQL server) with the SQL Server provider, otherwise it is skipped.
+Integration tests run on either provider: `DEED_TEST_PROVIDER=PostgreSql dotnet test tests/Deed.Tests.Integration` (`PostgresTestConnection` in `appsettings.Testing.json`, or `DEED_TEST_CONNECTION` to override the server for any provider). `DataMigratorEndToEndTests` also needs `DEED_MIGRATOR_TARGET_CONNECTION` (a PostgreSQL server) with the SQL Server provider, otherwise it is skipped; it deletes its target database afterwards. The CI job `postgres-tests` runs `DatabaseProviderBehaviourTests` and `ProviderParityEndpointTests` on a PostgreSQL 17 service. To run the API itself on PostgreSQL in Docker use `docker compose --profile postgres up --build deed.api.postgres` (port 8010). The PostgreSQL image must be Debian-based with a UTF-8 locale (`postgres:17`), because `citext` and `ToUpper()` need Unicode case mapping for Cyrillic names.
 
 <h2>Project overview</h2>
 

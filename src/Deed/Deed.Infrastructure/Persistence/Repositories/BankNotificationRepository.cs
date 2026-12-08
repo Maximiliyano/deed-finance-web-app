@@ -12,32 +12,18 @@ internal sealed class BankNotificationRepository(IDeedDbContext context)
 {
     private const int MaxCounterparties = 500;
 
-    public async Task<IReadOnlyList<BankTransactionTotal>> GetTotalsAsync(
+    public async Task<IReadOnlyList<BankTransactionPoint>> GetPointsAsync(
         ISpecification<BankNotification> specification,
-        BankSummaryPeriod period,
-        CancellationToken cancellationToken = default)
-    {
-        var query = ApplySpecification(specification);
-
-        return period switch
-        {
-            BankSummaryPeriod.Day => await query
-                .GroupBy(n => new { n.BankConnectionId, n.Currency, n.Direction, n.Type, n.OccurredAt.Year, n.OccurredAt.Month, n.OccurredAt.Day })
-                .Select(g => new BankTransactionTotal(
-                    g.Key.BankConnectionId, g.Key.Currency, g.Key.Direction, g.Key.Type, g.Key.Year, g.Key.Month, g.Key.Day, g.Sum(n => n.Amount), g.Count()))
-                .ToListAsync(cancellationToken),
-            BankSummaryPeriod.Month => await query
-                .GroupBy(n => new { n.BankConnectionId, n.Currency, n.Direction, n.Type, n.OccurredAt.Year, n.OccurredAt.Month })
-                .Select(g => new BankTransactionTotal(
-                    g.Key.BankConnectionId, g.Key.Currency, g.Key.Direction, g.Key.Type, g.Key.Year, g.Key.Month, 1, g.Sum(n => n.Amount), g.Count()))
-                .ToListAsync(cancellationToken),
-            _ => await query
-                .GroupBy(n => new { n.BankConnectionId, n.Currency, n.Direction, n.Type, n.OccurredAt.Year })
-                .Select(g => new BankTransactionTotal(
-                    g.Key.BankConnectionId, g.Key.Currency, g.Key.Direction, g.Key.Type, g.Key.Year, 1, 1, g.Sum(n => n.Amount), g.Count()))
-                .ToListAsync(cancellationToken)
-        };
-    }
+        CancellationToken cancellationToken = default) =>
+        await ApplySpecification(specification)
+            .Select(n => new BankTransactionPoint(
+                n.BankConnectionId,
+                n.Currency,
+                n.Direction,
+                n.Type,
+                n.OccurredAt,
+                n.Amount))
+            .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<string>> GetExternalIdsAsync(
         ISpecification<BankNotification> specification,

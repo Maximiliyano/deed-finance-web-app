@@ -15,7 +15,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Deed.Tests.Integration.Endpoints.Persistence;
 
 public sealed class DataMigratorEndToEndTests(DeedApiFactory factory)
-    : IntegrationTest(factory, "api/capitals")
+    : IntegrationTest(factory, "api/capitals"), IAsyncLifetime
 {
     private const string TargetDatabase = "DeedDB_MigratorTarget";
 
@@ -27,6 +27,8 @@ public sealed class DataMigratorEndToEndTests(DeedApiFactory factory)
         {
             ConnectionString = Environment.GetEnvironmentVariable(RequiresSqlServerSourceAndPostgresTargetFactAttribute.TargetVariable)!
         };
+        builder.Remove("Initial Catalog");
+        builder.Remove("DB");
         builder["Database"] = TargetDatabase;
 
         return builder.ConnectionString;
@@ -63,6 +65,19 @@ public sealed class DataMigratorEndToEndTests(DeedApiFactory factory)
             tagNames = new[] { tag }
         });
         response.EnsureSuccessStatusCode();
+    }
+
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public async Task DisposeAsync()
+    {
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(RequiresSqlServerSourceAndPostgresTargetFactAttribute.TargetVariable)))
+        {
+            return;
+        }
+
+        await using DeedDbContext target = DeedDbContextFactory.Create(DatabaseProvider.PostgreSql, TargetConnection());
+        await target.Database.EnsureDeletedAsync();
     }
 
     private static string Stamp(DateTimeOffset? value)
@@ -173,6 +188,105 @@ public sealed class DataMigratorEndToEndTests(DeedApiFactory factory)
         // Assert
         added.Id.Should().BeGreaterThan(highestSourceId);
         added.RowVersion.Should().NotBeNullOrEmpty();
+    }
+
+
+    [RequiresSqlServerSourceAndPostgresTargetFact]
+    public async Task Migrate_CopiesEveryOtherTable_AndTheVerificationPasses()
+    {
+        // Arrange
+        string userId = NewUserId("migrateall");
+        HttpClient client = ClientFor(userId);
+        int capitalId = await ApiHelpers.CreateCapitalAsync(client, "UAH", 300m, "Everything");
+        int categoryId = await CreateCategoryAsync(client, 1);
+        string noteName = $"Counterparty {Guid.NewGuid():N}";
+
+        using (IServiceScope scope = CreateDbScope())
+        {
+            DeedDbContext db = scope.ServiceProvider.GetRequiredService<DeedDbContext>();
+
+            db.BankNotifications.Add(new BankNotification
+            {
+                Kind = BankNotificationKind.Transaction,
+                Direction = BankTransactionDirection.Outgoing,
+                Type = BankTransactionType.Payment,
+                ExternalId = $"migrate-{Guid.NewGuid():N}",
+                Amount = 12.34m,
+                BalanceAfter = 87.66m,
+                Currency = "UAH",
+                Counterparty = noteName,
+                OccurredAt = new DateTimeOffset(2026, 3, 4, 22, 30, 0, TimeSpan.FromHours(2)),
+                CreatedBy = userId
+            });
+            db.Debts.Add(new Debt
+            {
+                Item = "Loan",
+                Amount = 150.5m,
+                Currency = CurrencyType.UAH,
+                Source = "Me",
+                Recipient = "Friend",
+                BorrowedAt = new DateTimeOffset(2026, 2, 1, 9, 0, 0, TimeSpan.Zero),
+                CreatedBy = userId
+            });
+            db.Goals.Add(new Goal
+            {
+                Title = "Holiday",
+                TargetAmount = 2000m,
+                Currency = CurrencyType.UAH,
+                CreatedBy = userId
+            });
+            db.UtilityBills.Add(new UtilityBill
+            {
+                Name = "Electricity",
+                EstimatedAmount = 75.25m,
+                Currency = CurrencyType.UAH,
+                DueDayOfMonth = 15,
+                CapitalId = capitalId,
+                CategoryId = categoryId,
+                CreatedBy = userId
+            });
+            db.BankContacts.Add(new BankContact
+            {
+                Name = "Olena Kovalenko",
+                Kind = BankContactKind.Gift,
+                CreatedBy = userId,
+                Identifiers = [new BankContactIdentifier { Type = BankContactIdentifierType.Phone, Value = "501234567", CreatedBy = userId }]
+            });
+            db.BankRules.Add(new BankRule
+            {
+                Counterparty = noteName,
+                Direction = BankTransactionDirection.Outgoing,
+                Action = BankRuleAction.Category,
+                CategoryId = categoryId,
+                CreatedBy = userId
+            });
+            await db.SaveChangesAsync();
+        }
+
+        MigratorOptions replace = new(_factory.ConnectionString, TargetConnection(), false, true, false, 50);
+
+        // Act
+        int exitCode = await MigrationRunner.RunAsync(replace, CancellationToken.None);
+
+        // Assert
+        exitCode.Should().Be(0);
+
+        await using DeedDbContext target = DeedDbContextFactory.Create(DatabaseProvider.PostgreSql, TargetConnection());
+
+        BankNotification notification = await target.BankNotifications.SingleAsync(n => n.CreatedBy == userId);
+        notification.Amount.Should().Be(12.34m);
+        notification.BalanceAfter.Should().Be(87.66m);
+        notification.Counterparty.Should().Be(noteName);
+        notification.OccurredAt.UtcDateTime.Should().Be(new DateTime(2026, 3, 4, 20, 30, 0, DateTimeKind.Utc));
+
+        (await target.Debts.SingleAsync(d => d.CreatedBy == userId)).Amount.Should().Be(150.5m);
+        (await target.Goals.SingleAsync(g => g.CreatedBy == userId)).TargetAmount.Should().Be(2000m);
+        (await target.UtilityBills.SingleAsync(b => b.CreatedBy == userId)).EstimatedAmount.Should().Be(75.25m);
+        (await target.BankRules.SingleAsync(r => r.CreatedBy == userId)).CategoryId.Should().Be(categoryId);
+
+        BankContact contact = await target.BankContacts.Include(c => c.Identifiers).SingleAsync(c => c.CreatedBy == userId);
+        contact.Name.Should().Be("Olena Kovalenko");
+        contact.Identifiers.Should().ContainSingle().Which.Value.Should().Be("501234567");
     }
 
     private sealed record UserData(

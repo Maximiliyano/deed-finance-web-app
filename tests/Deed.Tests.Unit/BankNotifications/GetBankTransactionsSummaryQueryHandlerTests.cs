@@ -18,6 +18,7 @@ public sealed class GetBankTransactionsSummaryQueryHandlerTests
     private readonly IUser _userMock = Substitute.For<IUser>();
     private readonly IBankNotificationRepository _repositoryMock = Substitute.For<IBankNotificationRepository>();
     private readonly IBankConnectionRepository _connectionsMock = Substitute.For<IBankConnectionRepository>();
+    private readonly IUserSettingsRepository _settingsMock = Substitute.For<IUserSettingsRepository>();
     private readonly IDateTimeProvider _clockMock = Substitute.For<IDateTimeProvider>();
 
     private readonly GetBankTransactionsSummaryQueryHandler _handler;
@@ -33,18 +34,21 @@ public sealed class GetBankTransactionsSummaryQueryHandlerTests
             .GetCounterpartyTotalsAsync(Arg.Any<BankTransactionsSummarySpecification>(), Arg.Any<CancellationToken>())
             .Returns([]);
 
-        _handler = new GetBankTransactionsSummaryQueryHandler(_userMock, _repositoryMock, _connectionsMock, _clockMock);
+        _handler = new GetBankTransactionsSummaryQueryHandler(_userMock, _repositoryMock, _connectionsMock, _settingsMock, _clockMock);
     }
 
     [Fact]
     public async Task Handle_MonthPeriod_GroupsPerCurrencyAndMonth()
     {
         // Arrange
-        ReturnTotals(
-            Total(1, "UAH", BankTransactionDirection.Incoming, BankTransactionType.TopUp, 2026, 11, 3, 1000m, 1),
-            Total(1, "UAH", BankTransactionDirection.Outgoing, BankTransactionType.Payment, 2026, 11, 20, 250m, 4),
-            Total(1, "UAH", BankTransactionDirection.Outgoing, BankTransactionType.Exchange, 2026, 10, 5, 100m, 1),
-            Total(1, "USD", BankTransactionDirection.Incoming, BankTransactionType.Exchange, 2026, 10, 5, 2m, 1));
+        ReturnPoints(
+            Point(1, "UAH", BankTransactionDirection.Incoming, BankTransactionType.TopUp, 2026, 11, 3, 1000m),
+            Point(1, "UAH", BankTransactionDirection.Outgoing, BankTransactionType.Payment, 2026, 11, 20, 100m),
+            Point(1, "UAH", BankTransactionDirection.Outgoing, BankTransactionType.Payment, 2026, 11, 21, 50m),
+            Point(1, "UAH", BankTransactionDirection.Outgoing, BankTransactionType.Payment, 2026, 11, 22, 50m),
+            Point(1, "UAH", BankTransactionDirection.Outgoing, BankTransactionType.Payment, 2026, 11, 23, 50m),
+            Point(1, "UAH", BankTransactionDirection.Outgoing, BankTransactionType.Exchange, 2026, 10, 5, 100m),
+            Point(1, "USD", BankTransactionDirection.Incoming, BankTransactionType.Exchange, 2026, 10, 5, 2m));
 
         // Act
         var result = await _handler.Handle(new GetBankTransactionsSummaryQuery("month"), CancellationToken.None);
@@ -79,7 +83,7 @@ public sealed class GetBankTransactionsSummaryQueryHandlerTests
         int day)
     {
         // Arrange
-        ReturnTotals(Total(1, "UAH", BankTransactionDirection.Outgoing, BankTransactionType.Payment, 2026, 11, 20, 50m, 1));
+        ReturnPoints(Point(1, "UAH", BankTransactionDirection.Outgoing, BankTransactionType.Payment, 2026, 11, 20, 50m));
 
         // Act
         var result = await _handler.Handle(new GetBankTransactionsSummaryQuery(period), CancellationToken.None);
@@ -92,9 +96,10 @@ public sealed class GetBankTransactionsSummaryQueryHandlerTests
     public async Task Handle_TransactionsOfSeveralAccounts_SplitsPerAccount()
     {
         // Arrange
-        ReturnTotals(
-            Total(1, "UAH", BankTransactionDirection.Incoming, BankTransactionType.TopUp, 2026, 11, 3, 100m, 1),
-            Total(null, "UAH", BankTransactionDirection.Outgoing, BankTransactionType.Payment, 2026, 11, 4, 30m, 2));
+        ReturnPoints(
+            Point(1, "UAH", BankTransactionDirection.Incoming, BankTransactionType.TopUp, 2026, 11, 3, 100m),
+            Point(null, "UAH", BankTransactionDirection.Outgoing, BankTransactionType.Payment, 2026, 11, 4, 10m),
+            Point(null, "UAH", BankTransactionDirection.Outgoing, BankTransactionType.Payment, 2026, 11, 4, 20m));
 
         // Act
         var result = await _handler.Handle(new GetBankTransactionsSummaryQuery(), CancellationToken.None);
@@ -112,7 +117,7 @@ public sealed class GetBankTransactionsSummaryQueryHandlerTests
     public async Task Handle_Counterparties_ReturnsTopFiveMergedByNameAndDirection()
     {
         // Arrange
-        ReturnTotals(Total(1, "UAH", BankTransactionDirection.Outgoing, BankTransactionType.Payment, 2026, 11, 4, 600m, 6));
+        ReturnPoints(Point(1, "UAH", BankTransactionDirection.Outgoing, BankTransactionType.Payment, 2026, 11, 4, 600m));
         var rows = Enumerable.Range(1, 6)
             .Select(i => new BankCounterpartyTotal("UAH", BankTransactionDirection.Outgoing, $"Shop {i}", i * 10m, 1))
             .Append(new BankCounterpartyTotal("UAH", BankTransactionDirection.Outgoing, "shop 6", 5m, 1))
@@ -137,16 +142,49 @@ public sealed class GetBankTransactionsSummaryQueryHandlerTests
     }
 
     [Fact]
+    public async Task Handle_UserTimeZone_BucketsLateEveningInLocalDay()
+    {
+        // Arrange
+        _settingsMock.GetAsync("owner", Arg.Any<CancellationToken>()).Returns(new Domain.Entities.UserSettings { TimeZoneId = "Europe/Kyiv" });
+        ReturnPoints(Point(1, "UAH", BankTransactionDirection.Outgoing, BankTransactionType.Payment, 2026, 11, 19, 50m, hour: 22));
+
+        // Act
+        var result = await _handler.Handle(new GetBankTransactionsSummaryQuery("day"), CancellationToken.None);
+
+        // Assert
+        result.Value.Currencies.Single().Periods.Single().Start.Should().Be(new DateOnly(2026, 11, 20));
+    }
+
+    [Fact]
+    public async Task Handle_MonthPeriod_MovesLateEveningOfTheLastDayToTheNextLocalMonth()
+    {
+        // Arrange
+        _settingsMock.GetAsync("owner", Arg.Any<CancellationToken>()).Returns(new Domain.Entities.UserSettings { TimeZoneId = "Europe/Kyiv" });
+        ReturnPoints(
+            Point(1, "UAH", BankTransactionDirection.Outgoing, BankTransactionType.Payment, 2026, 11, 30, 10m, hour: 21),
+            Point(1, "UAH", BankTransactionDirection.Outgoing, BankTransactionType.Payment, 2026, 11, 30, 25m, hour: 22));
+
+        // Act
+        var result = await _handler.Handle(new GetBankTransactionsSummaryQuery("month"), CancellationToken.None);
+
+        // Assert
+        var periods = result.Value.Currencies.Single().Periods;
+        periods.Select(p => p.Start).Should().Equal(new DateOnly(2026, 12, 1), new DateOnly(2026, 11, 1));
+        periods[0].Expense.Should().Be(25m);
+        periods[1].Expense.Should().Be(10m);
+    }
+
+    [Fact]
     public async Task Handle_ConnectionFilter_PassesItToRepository()
     {
         // Arrange
-        ReturnTotals();
+        ReturnPoints();
 
         // Act
         await _handler.Handle(new GetBankTransactionsSummaryQuery(ConnectionId: 1), CancellationToken.None);
 
         // Assert
-        await _repositoryMock.Received(1).GetTotalsAsync(Arg.Any<BankTransactionsSummarySpecification>(), Arg.Any<BankSummaryPeriod>(), Arg.Any<CancellationToken>());
+        await _repositoryMock.Received(1).GetPointsAsync(Arg.Any<BankTransactionsSummarySpecification>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -162,7 +200,7 @@ public sealed class GetBankTransactionsSummaryQueryHandlerTests
             ]);
         ISpecification<BankNotification>? captured = null;
         _repositoryMock
-            .GetTotalsAsync(Arg.Do<ISpecification<BankNotification>>(s => captured = s), Arg.Any<BankSummaryPeriod>(), Arg.Any<CancellationToken>())
+            .GetPointsAsync(Arg.Do<ISpecification<BankNotification>>(s => captured = s), Arg.Any<CancellationToken>())
             .Returns([]);
 
         // Act
@@ -178,7 +216,7 @@ public sealed class GetBankTransactionsSummaryQueryHandlerTests
     public async Task Handle_NoTransactions_ReturnsEmptyCurrencies()
     {
         // Arrange
-        ReturnTotals();
+        ReturnPoints();
 
         // Act
         var result = await _handler.Handle(new GetBankTransactionsSummaryQuery(), CancellationToken.None);
@@ -199,12 +237,12 @@ public sealed class GetBankTransactionsSummaryQueryHandlerTests
             CreatedBy = "owner"
         };
 
-    private void ReturnTotals(params BankTransactionTotal[] totals)
+    private void ReturnPoints(params BankTransactionPoint[] points)
         => _repositoryMock
-            .GetTotalsAsync(Arg.Any<BankTransactionsSummarySpecification>(), Arg.Any<BankSummaryPeriod>(), Arg.Any<CancellationToken>())
-            .Returns(totals);
+            .GetPointsAsync(Arg.Any<BankTransactionsSummarySpecification>(), Arg.Any<CancellationToken>())
+            .Returns(points);
 
-    private static BankTransactionTotal Total(
+    private static BankTransactionPoint Point(
         int? connectionId,
         string currency,
         BankTransactionDirection direction,
@@ -213,6 +251,6 @@ public sealed class GetBankTransactionsSummaryQueryHandlerTests
         int month,
         int day,
         decimal amount,
-        int count)
-        => new(connectionId, currency, direction, type, year, month, day, amount, count);
+        int hour = 12)
+        => new(connectionId, currency, direction, type, new DateTimeOffset(year, month, day, hour, 0, 0, TimeSpan.Zero), amount);
 }

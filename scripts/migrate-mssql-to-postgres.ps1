@@ -45,7 +45,7 @@ try {
         $answer = Read-Host 'Copy the data now? Stop the API first so nothing changes in the source (y/N)'
         if ($answer -notmatch '^(y|yes)$') {
             Write-Host 'Cancelled.'
-            return
+            exit 130
         }
     }
 
@@ -62,6 +62,9 @@ try {
         0 { Write-Host 'Done. Every table, id and total matches.' -ForegroundColor Green }
         1 { Write-Host 'The copy finished but the verification found differences (see MISMATCH rows).' -ForegroundColor Red }
         2 { Write-Host 'The target already has data. Re-run with -TruncateTarget to replace it.' -ForegroundColor Yellow }
+        3 { Write-Host 'The data migrator stopped with an error (see the message above).' -ForegroundColor Red }
+        64 { Write-Host 'The data migrator did not accept its arguments (see the usage above).' -ForegroundColor Red }
+        130 { Write-Host 'The copy was cancelled; the target may hold partial data, re-run with -TruncateTarget.' -ForegroundColor Yellow }
         default { Write-Host "The data migrator failed with exit code $exitCode." -ForegroundColor Red }
     }
 

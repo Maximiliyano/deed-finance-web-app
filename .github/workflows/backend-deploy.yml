@@ -6,6 +6,8 @@ on:
     paths:
       - 'src/Deed/**'
       - 'tests/**'
+      - 'tools/**'
+      - 'scripts/**'
       - 'fly.toml'
       - '.github/workflows/backend-deploy.yml'
   pull_request:
@@ -13,6 +15,8 @@ on:
     paths:
       - 'src/Deed/**'
       - 'tests/**'
+      - 'tools/**'
+      - 'scripts/**'
   workflow_dispatch:
 
 concurrency:
@@ -32,15 +36,56 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Restore & Build
-        run: dotnet build tests/Deed.Tests.Unit/ -c Release
+        run: dotnet build src/Deed/Deed.slnx -c Release
 
       - name: Unit Tests
         run: dotnet test tests/Deed.Tests.Unit/ -c Release --no-build --verbosity normal
 
+  postgres-tests:
+    name: PostgreSQL provider tests
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: Passw0rd.
+          POSTGRES_DB: DeedDB
+        ports:
+          - 8003:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d DeedDB"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DEED_TEST_PROVIDER: PostgreSql
+      AuthSettings__ClientId: test-client-id
+      AuthSettings__Domain: https://test.auth0.com
+      AuthSettings__ClientSecret: test-client-secret
+      AuthSettings__Audience: https://test-api
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore & Build
+        run: dotnet build tests/Deed.Tests.Integration/ -c Release
+
+      - name: Provider tests
+        run: >-
+          dotnet test tests/Deed.Tests.Integration/ -c Release --no-build --verbosity normal
+          --filter "FullyQualifiedName~DatabaseProviderBehaviourTests|FullyQualifiedName~ProviderParityEndpointTests"
+
   deploy:
     name: Deploy to Fly.io
     runs-on: ubuntu-latest
-    needs: test
+    needs: [test, postgres-tests]
     if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
 
     steps:

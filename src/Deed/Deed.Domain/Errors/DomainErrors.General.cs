@@ -15,6 +15,9 @@ public static partial class DomainErrors
         public static Error ConcurrencyConflict
             => Error.Conflict(nameof(ConcurrencyConflict), "The data was changed by another request. Reload and try again.");
 
+        public static Error DuplicateEntry
+            => Error.Conflict(nameof(DuplicateEntry), "An entry with the same unique value already exists.");
+
         public static Error UpdateFailed
             => Error.Failure(nameof(UpdateFailed), "Update entity failed.");
 

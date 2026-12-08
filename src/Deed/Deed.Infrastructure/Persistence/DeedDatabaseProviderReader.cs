@@ -9,7 +9,7 @@ public static class DeedDatabaseProviderReader
     {
         var value = configuration.GetValue<string>(ConfigurationKeys.DatabaseProvider);
 
-        return Enum.TryParse<DatabaseProvider>(value, ignoreCase: true, out var provider)
+        return Enum.TryParse<DatabaseProvider>(value, ignoreCase: true, out var provider) && Enum.IsDefined(provider)
             ? provider
             : throw new InvalidOperationException(
                 $"{ConfigurationKeys.DatabaseProvider} must be one of: {string.Join(", ", Enum.GetNames<DatabaseProvider>())}.");

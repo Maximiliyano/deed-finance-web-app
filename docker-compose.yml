@@ -2,8 +2,8 @@ services:
   deed.api:
     image: ${DOCKER_REGISTRY-}deedapi
     build:
-      context: ./src/Deed
-      dockerfile: Deed.Api/Dockerfile
+      context: .
+      dockerfile: src/Deed/Deed.Api/Dockerfile
     depends_on:
       deed.db:
         condition: service_healthy
@@ -14,6 +14,24 @@ services:
     ports:
       - "8000:8000"
       - "8001:8001"
+
+  deed.api.postgres:
+    image: ${DOCKER_REGISTRY-}deedapi
+    profiles: ["postgres"]
+    build:
+      context: .
+      dockerfile: src/Deed/Deed.Api/Dockerfile
+    depends_on:
+      deed.postgres:
+        condition: service_healthy
+      deed.redis:
+        condition: service_healthy
+    environment:
+      - ConnectionStrings__Redis=deed.redis:6379
+      - DatabaseProvider=PostgreSql
+      - DatabaseConnection=Host=deed.postgres;Port=5432;Database=DeedDB;Username=postgres;Password=Passw0rd.
+    ports:
+      - "8010:8080"
 
   deed.redis:
     image: redis:7-alpine
@@ -47,7 +65,7 @@ services:
       - "8002:1433"
 
   deed.postgres:
-    image: postgres:17-alpine
+    image: postgres:17
     container_name: deed-postgres
     profiles: ["postgres"]
     environment:

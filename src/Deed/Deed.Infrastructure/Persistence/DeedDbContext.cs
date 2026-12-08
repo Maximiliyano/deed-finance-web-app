@@ -4,7 +4,6 @@ using Deed.Domain.Repositories;
 using Deed.Infrastructure.Persistence.Postgres;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Deed.Infrastructure.Persistence;
 
@@ -62,9 +61,6 @@ public sealed class DeedDbContext(DbContextOptions<DeedDbContext> options)
     public new DbSet<TEntity> Set<TEntity>()
         where TEntity : Entity
             => base.Set<TEntity>();
-
-    public async Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default)
-        => await Database.BeginTransactionAsync(cancellationToken);
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

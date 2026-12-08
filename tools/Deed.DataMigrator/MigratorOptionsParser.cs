@@ -17,6 +17,13 @@ internal static class MigratorOptionsParser
         "batch-size"
     };
 
+    private static readonly HashSet<string> FlagOptions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "dry-run",
+        "truncate-target",
+        "skip-migrate"
+    };
+
     public static string Usage =>
         $"""
         Usage: Deed.DataMigrator --source <SQL Server connection> --target <PostgreSQL connection> [options]
@@ -50,15 +57,31 @@ internal static class MigratorOptionsParser
 
             if (separator >= 0)
             {
-                values[name[..separator]] = name[(separator + 1)..];
+                var key = name[..separator];
+
+                if (!ValueOptions.Contains(key))
+                {
+                    return null;
+                }
+
+                values[key] = name[(separator + 1)..];
             }
-            else if (ValueOptions.Contains(name) && pending.Count > 0)
+            else if (ValueOptions.Contains(name))
             {
+                if (pending.Count == 0)
+                {
+                    return null;
+                }
+
                 values[name] = pending.Dequeue();
+            }
+            else if (FlagOptions.Contains(name))
+            {
+                flags.Add(name);
             }
             else
             {
-                flags.Add(name);
+                return null;
             }
         }
 
@@ -70,11 +93,13 @@ internal static class MigratorOptionsParser
             return null;
         }
 
-        var batchSize = values.TryGetValue("batch-size", out var raw)
-            && int.TryParse(raw, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed)
-            && parsed > 0
-                ? parsed
-                : DefaultBatchSize;
+        var batchSize = DefaultBatchSize;
+
+        if (values.TryGetValue("batch-size", out var raw)
+            && (!int.TryParse(raw, NumberStyles.None, CultureInfo.InvariantCulture, out batchSize) || batchSize <= 0))
+        {
+            return null;
+        }
 
         return new MigratorOptions(
             source,

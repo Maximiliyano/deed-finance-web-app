@@ -39,7 +39,13 @@ internal static class CopyPlan
         new SumCheck<Transfer>("Transfer.Amount", t => t.Amount),
         new SumCheck<Transfer>("Transfer.DestinationAmount", t => t.DestinationAmount),
         new SumCheck<Debt>("Debt.Amount", d => d.Amount),
-        new SumCheck<Goal>("Goal.CurrentAmount", g => g.CurrentAmount)
+        new SumCheck<Goal>("Goal.CurrentAmount", g => g.CurrentAmount),
+        new SumCheck<BankNotification>("BankNotification.Amount", n => n.Amount),
+        new SumCheck<BankNotification>("BankNotification.BalanceAfter", n => n.BalanceAfter ?? 0m),
+        new SumCheck<UtilityBill>("UtilityBill.EstimatedAmount", b => b.EstimatedAmount),
+        new SumCheck<BudgetEstimation>("BudgetEstimation.BudgetAmount", e => e.BudgetAmount),
+        new SumCheck<Category>("Category.MonthlyLimit", c => c.MonthlyLimit),
+        new SumCheck<Expense>("Expense.MeterReading", e => e.MeterReading ?? 0m)
     ];
 
     private static TableCopier<T> ForEntity<T>()

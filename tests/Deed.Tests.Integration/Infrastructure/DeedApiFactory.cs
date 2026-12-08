@@ -121,6 +121,8 @@ public sealed class DeedApiFactory : WebApplicationFactory<Api.Program>, IAsyncL
         string newDb)
     {
         DbConnectionStringBuilder builder = new() { ConnectionString = connectionString };
+        builder.Remove("Initial Catalog");
+        builder.Remove("DB");
         builder["Database"] = newDb;
         return builder.ConnectionString;
     }

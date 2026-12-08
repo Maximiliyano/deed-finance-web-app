@@ -171,7 +171,7 @@ namespace Deed.Infrastructure.Postgres.Migrations
 
                     b.Property<string>("ProviderAccountId")
                         .HasMaxLength(64)
-                        .HasColumnType("character varying(64)");
+                        .HasColumnType("citext");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer");
@@ -231,7 +231,7 @@ namespace Deed.Infrastructure.Postgres.Migrations
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(128)
-                        .HasColumnType("character varying(128)");
+                        .HasColumnType("citext");
 
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -379,8 +379,7 @@ namespace Deed.Infrastructure.Postgres.Migrations
                     b.HasIndex("CreatedBy", "IsRead", "OccurredAt");
 
                     b.HasIndex("CreatedBy", "Kind", "OccurredAt", "Id")
-                        .IsDescending(false, false, true, true)
-                        .HasAnnotation("SqlServer:Include", new[] { "BankConnectionId", "ImportStatus", "Type", "Direction", "Currency", "Amount" });
+                        .IsDescending(false, false, true, true);
 
                     NpgsqlIndexBuilderExtensions.IncludeProperties(b.HasIndex("CreatedBy", "Kind", "OccurredAt", "Id"), new[] { "BankConnectionId", "ImportStatus", "Type", "Direction", "Currency", "Amount" });
 
@@ -1478,7 +1477,7 @@ namespace Deed.Infrastructure.Postgres.Migrations
 
                     b.Property<string>("Email")
                         .HasMaxLength(256)
-                        .HasColumnType("character varying(256)");
+                        .HasColumnType("citext");
 
                     b.Property<bool>("EmailNotificationsEnabled")
                         .ValueGeneratedOnAdd()

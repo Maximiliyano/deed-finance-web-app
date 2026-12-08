@@ -42,6 +42,7 @@ internal sealed class GlobalExceptionHandler(
         => exception switch
         {
             DbUpdateConcurrencyException => DomainErrors.General.ConcurrencyConflict,
+            DbUpdateException dbUpdate when dbUpdate.IsUniqueViolation() => DomainErrors.General.DuplicateEntry,
             _ => DomainErrors.General.Exception
         };
 }
