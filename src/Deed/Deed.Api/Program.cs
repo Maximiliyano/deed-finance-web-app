@@ -24,9 +24,13 @@ var app = builder.Build();
 
 app.UseForwardedHeaders();
 
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("MigrateOnStartup"))
 {
     await app.ApplyMigrationsAsync();
+}
+
+if (app.Environment.IsDevelopment())
+{
     app.UseSwaggerDependencies();
 }
 else

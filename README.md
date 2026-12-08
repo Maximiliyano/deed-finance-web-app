@@ -263,7 +263,7 @@ dotnet ef database update --project src\Deed\Deed.Infrastructure\Deed.Infrastruc
 
 Seed data (15 categories from `categories.json`; no capitals are seeded) is declared with `HasData` in the entity configurations and is therefore part of the generated migration.
 
-Production does **not** migrate on startup (only Development does), so run `dotnet ef database update` against the production database as part of a release.
+Production does **not** migrate on startup (only Development does, or any environment with `MigrateOnStartup=true`), so run `dotnet ef database update` against the production database as part of a release. For PostgreSQL use `--project src/Deed/Deed.Infrastructure.Postgres --startup-project src/Deed/Deed.Infrastructure.Postgres` with `DEED_DESIGN_CONNECTION` set. An error like `relation "__EFMigrationsHistory" does not exist` means the migrations were never applied to that database.
 
 <h2>PostgreSQL (second database provider)</h2>
 
@@ -315,6 +315,19 @@ dotnet ef database update --project src/Deed/Deed.Infrastructure.Postgres --star
 ```
 
 Exit codes: 0 ok, 1 verification mismatch, 2 target not empty, 3 error, 64 invalid arguments (unknown options are rejected), 130 cancelled. The script builds the tool, prints a dry run (source row counts, pending target migrations), asks for confirmation and copies. The tool applies the PostgreSQL migrations to the target first (`-SkipMigrate` to skip), refuses to write into a target that already has data (exit code 2; use `-TruncateTarget` to replace it), resets the identity sequences and verifies per table the row count and the highest id, plus the totals of balances and amounts (exit code 1 on any `MISMATCH`). Cut-over: copy, switch `DatabaseProvider` and `DatabaseConnection` (for Fly.io `fly secrets set`), start the API, smoke test; the SQL Server database is left untouched, so rolling back is flipping the two settings back.
+
+<h3>Self-hosting on a Raspberry Pi 5</h3>
+
+The whole backend (API, PostgreSQL, Redis, daily backups and a Cloudflare tunnel) runs from `docker-compose.pi.yml`. The Dockerfile picks `linux-arm64` or `linux-x64` from the build platform (`TARGETARCH`), so the same file builds for Fly.io and for the Pi.
+
+1. Install Raspberry Pi OS 64-bit and Docker (with the compose plugin) and mount an SSD for the data (`DATA_DIR`, `BACKUP_DIR`); PostgreSQL wears an SD card out.
+2. In Cloudflare Zero Trust create a tunnel, add the public hostname (for example `api.example.com`) with the service `http://deed.api:8080` and copy its token.
+3. Copy `.env.pi.example` to `.env` and fill it in (database password, `PROXY_SECRET`, Auth0 values, UI address, tunnel token).
+4. `docker compose -f docker-compose.pi.yml --env-file .env up -d --build` builds the arm64 image on the Pi (a few minutes) and starts everything. `MigrateOnStartup=true` creates or updates the PostgreSQL schema when the API starts.
+5. Netlify: set `BACKEND_URL` to the tunnel address and keep `PROXY_SECRET` equal to the API's `ProxySettings__Key`. Auth0: update the callback and logout URLs. Set `PUBLIC_API_URL` (becomes `MonobankWebhookSettings__PublicBaseUrl`) so the Monobank webhook keeps working.
+6. To bring the old data along, open an SSH tunnel to the Pi (`ssh -L 8003:127.0.0.1:5432 pi@<host>`, PostgreSQL only listens on the Pi's loopback) and run `./scripts/migrate-mssql-to-postgres.ps1 -Source <mssql> -Target "Host=localhost; Port=8003; Database=DeedDB; Username=deed; Password=<POSTGRES_PASSWORD>"`.
+
+Backups: `deed.backup` writes a `pg_dump` per day (7 daily, 4 weekly, 3 monthly) to `BACKUP_DIR`; copy that folder off the Pi. Updating: `git pull` and re-run the `up -d --build` command. Unlike Fly.io nothing restarts the machine for you, so add a UPS and an external uptime check. The compose files were written without access to a Raspberry Pi or Docker, so run the first start while watching `docker compose -f docker-compose.pi.yml logs -f`.
 
 <h3>Free hosting for the PostgreSQL database</h3>
 
