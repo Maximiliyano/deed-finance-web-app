@@ -169,20 +169,17 @@ cd src/WebUI && npx ng build
 dotnet test tests/Deed.Tests.Unit
 dotnet test tests/Deed.Tests.Integration   # needs SQL Server on localhost,8002 + local migrations
 
-# Docker (SQL Server + PostgreSQL + API + Redis; PostgreSQL on port 8003, API on PostgreSQL: --profile postgres up deed.api.postgres)
-docker compose up -d
-
-# Docker (full stack — nginx-served Angular + API + DB + Redis)
-docker compose --profile prod up --build
-
-# Docker (full stack — ng serve HMR + API + DB + Redis)
-docker compose --profile dev up --build
+# Docker (one compose file, one deed.api; config and secrets from the git-ignored .env, see .env.example)
+docker compose up -d --build                        # API 8000 + PostgreSQL 8003 (loopback) + Redis
+docker compose --profile ui up -d --build           # + nginx-served Angular on 4200
+docker compose --profile backup --profile tunnel up -d   # + daily pg_dump, Cloudflare tunnel (Raspberry Pi)
+docker compose --profile mssql up -d deed.db        # + SQL Server 8002 (migration source)
 
 # EF Migrations
 dotnet ef migrations add <Name> --project src/Deed/Deed.Infrastructure --startup-project src/Deed/Deed.Api --output-dir Persistence/Migrations
 ```
 
-Ports: API 8000 (http) / 8001 (https) locally, 8080 on Fly.io; SQL Server 8002 -> 1433; Redis 6379; UI 4200. Running the API on the host needs `DatabaseConnection` overridden (Development config uses the Docker host `deed.db`), e.g. `Server=localhost,8002; Database=DeedDB; User Id=sa; Password=Passw0rd.; TrustServerCertificate=True`.
+Ports: API container 8080, published on `API_PORT` (default 8000; 8080 on Fly.io); PostgreSQL 8003 -> 5432 and SQL Server 8002 -> 1433 (both bound to 127.0.0.1); Redis 6379; UI 4200 (`ng serve` proxies `/api` to `http://localhost:8000`, nginx to `deed.api:8080`). The `Dockerfile` sets `ASPNETCORE_URLS`, which wins over `ASPNETCORE_HTTP_PORTS`, so never publish a container port other than 8080. When running the API on the host give it `DatabaseProvider`/`DatabaseConnection` through `dotnet user-secrets` or environment variables (appsettings files hold no connection string or password).
 
 ## CI/CD
 - `.github/workflows/backend-deploy.yml`: build + unit tests (PRs and `master`), then `flyctl deploy --remote-only` on `master` (`FLY_API_TOKEN`)
@@ -217,10 +214,10 @@ Ports: API 8000 (http) / 8001 (https) locally, 8080 on Fly.io; SQL Server 8002 -
 - Initial bundle: ~630kB (warning threshold 600kB — not a real issue, ~163kB transferred)
 
 ## Gotchas
-- The API `Dockerfile` publishes ReadyToRun for `linux-x64` or, when `TARGETARCH` is `arm64` (Raspberry Pi 5, `docker-compose.pi.yml`), `linux-arm64`: `dotnet restore` must get the same `-r <rid> /p:PublishReadyToRun=true`, otherwise the later `publish --no-restore` fails with NETSDK1094. The Raspberry Pi stack (API, PostgreSQL, Redis, daily `pg_dump` backups, Cloudflare tunnel) is `docker-compose.pi.yml` with `.env.pi.example`; it sets `MigrateOnStartup=true`, the top-level opt-in key (default `false` in `appsettings.json`) that runs `MigrateAsync()` at startup outside Development
+- The API `Dockerfile` publishes ReadyToRun for `linux-x64` or, when `TARGETARCH` is `arm64` (Raspberry Pi 5, profiles `backup` and `tunnel` of `docker-compose.yml`), `linux-arm64`: `dotnet restore` must get the same `-r <rid> /p:PublishReadyToRun=true`, otherwise the later `publish --no-restore` fails with NETSDK1094. Compose sets `MigrateOnStartup=true` (`MIGRATE_ON_STARTUP`), the top-level opt-in key (default `false` in `appsettings.json`) that runs `MigrateAsync()` at startup outside Development
 - `fly.toml` keeps one machine running (`min_machines_running = 1`) so requests do not hit a cold start and the Quartz jobs keep ticking
 - `src/Deed/Deed.Infrastructure/Persistence/Migrations` is in `.gitignore`: a fresh clone has no migrations. Create one (see command above) before running the API in Development or the integration tests
-- `docker-compose.yml` `dev` profile builds `src/WebUI/Dockerfile.dev`, which does not exist in the repo
-- There is one compose setup, at the repo root (`docker-compose.yml`, `docker-compose.override.yml`, `docker-compose.dcproj`, build context `.`); `Deed.slnx` and `Deed.Api.csproj` point Visual Studio at that `.dcproj`. Do not add compose files under `src/Deed`
+- There is no `Dockerfile.dev`; run `ng serve` on the host (it proxies to the API on `localhost:8000`)
+- There is one compose setup, at the repo root (`docker-compose.yml`, `docker-compose.dcproj`, build context `.`); `Deed.slnx` and `Deed.Api.csproj` point Visual Studio at that `.dcproj`. Do not add compose files under `src/Deed` or per-environment copies: environment differences (passwords, `ASPNETCORE_ENVIRONMENT`, provider, profiles) come from `.env`, which is git-ignored; never put a password in a compose file, appsettings file, script or doc
 - `ForwardedHeadersOptions` trusts any proxy (`KnownProxies` cleared), so the proxy key is what keeps forwarded headers honest: leave `ProxySettings:Key` set in production
 - `MemoryCacheSettings` is named "Memory" but backs the Redis cache

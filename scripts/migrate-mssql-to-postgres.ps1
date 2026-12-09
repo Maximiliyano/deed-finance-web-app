@@ -4,8 +4,8 @@ Copies every row from the SQL Server database to PostgreSQL with tools/Deed.Data
 
 .EXAMPLE
 ./scripts/migrate-mssql-to-postgres.ps1 `
-    -Source "Server=localhost,8002; Database=DeedDB; User Id=sa; Password=Passw0rd.; TrustServerCertificate=True" `
-    -Target "Host=localhost; Port=8003; Database=DeedDB; Username=postgres; Password=Passw0rd."
+    -Source "Server=localhost,8002; Database=DeedDB; User Id=sa; Password=<sa password>; TrustServerCertificate=True" `
+    -Target "Host=localhost;Port=8003;Database=DeedDB;Username=<user>;Password=<password>"
 #>
 [CmdletBinding()]
 param(

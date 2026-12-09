@@ -1,60 +1,96 @@
+name: deed
+
+# One stack for every environment. Everything that differs (passwords, provider, environment name,
+# tunnel, ports) comes from the git-ignored .env file, see .env.example.
+#
+#   docker compose up -d --build                           API + PostgreSQL + Redis
+#   docker compose --profile ui up -d --build              + nginx-served web UI
+#   docker compose --profile backup --profile tunnel ...   + daily pg_dump and Cloudflare tunnel
+#   docker compose --profile mssql up -d deed.db           + SQL Server (migration source)
+
 services:
   deed.api:
-    image: ${DOCKER_REGISTRY-}deedapi
+    image: deed-api
     build:
       context: .
       dockerfile: src/Deed/Deed.Api/Dockerfile
-    depends_on:
-      deed.db:
-        condition: service_healthy
-      deed.redis:
-        condition: service_healthy
-    environment:
-      - ConnectionStrings__Redis=deed.redis:6379
-    ports:
-      - "8000:8000"
-      - "8001:8001"
-
-  deed.api.postgres:
-    image: ${DOCKER_REGISTRY-}deedapi
-    profiles: ["postgres"]
-    build:
-      context: .
-      dockerfile: src/Deed/Deed.Api/Dockerfile
+    restart: unless-stopped
     depends_on:
       deed.postgres:
         condition: service_healthy
       deed.redis:
         condition: service_healthy
     environment:
-      - ConnectionStrings__Redis=deed.redis:6379
-      - DatabaseProvider=PostgreSql
-      - DatabaseConnection=Host=deed.postgres;Port=5432;Database=DeedDB;Username=postgres;Password=Passw0rd.
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      DatabaseProvider: ${DATABASE_PROVIDER:-PostgreSql}
+      DatabaseConnection: ${DATABASE_CONNECTION:-Host=deed.postgres;Port=5432;Database=${POSTGRES_DB:-DeedDB};Username=${POSTGRES_USER:-deed};Password=${POSTGRES_PASSWORD}}
+      MigrateOnStartup: ${MIGRATE_ON_STARTUP:-true}
+      ConnectionStrings__Redis: deed.redis:6379
+      WebUrlSettings__UIUrl: ${UI_URL:-http://localhost:4200}
+      ProxySettings__Key: ${PROXY_SECRET:-}
+      MonobankWebhookSettings__PublicBaseUrl: ${PUBLIC_API_URL:-}
+      AuthSettings__Domain:
+      AuthSettings__ClientId:
+      AuthSettings__ClientSecret:
+      AuthSettings__Audience:
+      SmtpSettings__Host:
+      SmtpSettings__Port:
+      SmtpSettings__Username:
+      SmtpSettings__Password:
+      SmtpSettings__FromAddress:
     ports:
-      - "8010:8080"
+      - "${API_PORT:-8000}:8080"
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health/live HTTP/1.0\\r\\nHost: localhost\\r\\nX-Forwarded-Proto: https\\r\\n\\r\\n' >&3 && head -n1 <&3 | grep -q ' 200 '"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  deed.postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-deed}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-DeedDB}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    volumes:
+      - ${POSTGRES_DATA:-postgres-data}:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-8003}:5432"
 
   deed.redis:
     image: redis:7-alpine
-    container_name: redis
-    ports:
-      - "6379:6379"
+    restart: unless-stopped
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
+      interval: 10s
       timeout: 3s
       retries: 5
     volumes:
-      - redis-data:/data
+      - ${REDIS_DATA:-redis-data}:/data
+    ports:
+      - "127.0.0.1:6379:6379"
 
   deed.db:
     image: mcr.microsoft.com/mssql/server:2022-latest
-    container_name: mssql
+    profiles: ["mssql"]
     user: "0:0"
     environment:
       ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: "Passw0rd."
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-}
     healthcheck:
-      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'Passw0rd.' -C -Q 'SELECT 1' -b 2>/dev/null || exit 1"]
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -C -Q 'SELECT 1' -b 2>/dev/null || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -62,50 +98,48 @@ services:
     volumes:
       - mssql-data:/var/opt/mssql/data
     ports:
-      - "8002:1433"
+      - "127.0.0.1:8002:1433"
 
-  deed.postgres:
-    image: postgres:17
-    container_name: deed-postgres
+  deed.backup:
+    image: prodrigestivill/postgres-backup-local:17
+    profiles: ["backup"]
+    restart: unless-stopped
+    depends_on:
+      deed.postgres:
+        condition: service_healthy
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: "Passw0rd."
-      POSTGRES_DB: DeedDB
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d DeedDB"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-      start_period: 10s
+      POSTGRES_HOST: deed.postgres
+      POSTGRES_DB: ${POSTGRES_DB:-DeedDB}
+      POSTGRES_USER: ${POSTGRES_USER:-deed}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      SCHEDULE: "@daily"
+      BACKUP_KEEP_DAYS: 7
+      BACKUP_KEEP_WEEKS: 4
+      BACKUP_KEEP_MONTHS: 3
     volumes:
-      - postgres-data:/var/lib/postgresql/data
-    ports:
-      - "8003:5432"
+      - ${BACKUP_DIR:-./backups}:/backups
+
+  deed.tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    depends_on:
+      - deed.api
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
 
   deed.webui:
-    image: ${DOCKER_REGISTRY-}deedwebui
-    profiles: ["prod"]
+    image: deed-webui
+    profiles: ["ui"]
     build:
       context: ./src/WebUI
       dockerfile: Dockerfile
+    restart: unless-stopped
     depends_on:
       - deed.api
     ports:
-      - "4200:80"
-
-  deed.webui.dev:
-    image: ${DOCKER_REGISTRY-}deedwebui-dev
-    profiles: ["dev"]
-    build:
-      context: ./src/WebUI
-      dockerfile: Dockerfile.dev
-    depends_on:
-      - deed.api
-    ports:
-      - "4200:4200"
-    volumes:
-      - ./src/WebUI:/app
-      - /app/node_modules
+      - "${UI_PORT:-4200}:80"
 
 volumes:
   mssql-data:

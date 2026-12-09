@@ -54,7 +54,7 @@ Built with Clean Architecture (ASP.NET Core 10 + CQRS/MediatR) and an Angular 20
 │   ├── Deed.Tests.Integration     # Endpoint tests against a real SQL Server (WebApplicationFactory)
 │   └── Deed.Tests.Common          # Shared test helpers (MockHttpMessageHandler)
 ├── .github/workflows              # backend-deploy, frontend-deploy, claude
-├── docker-compose.yml             # SQL Server + Redis + API (+ UI via profiles)
+├── docker-compose.yml             # one stack: API + PostgreSQL + Redis (+ UI, backup, tunnel, SQL Server via profiles)
 ├── fly.toml                       # Fly.io app config for the API
 ├── Directory.Build.props          # net10.0, nullable, warnings-as-errors, SonarAnalyzer
 └── CLAUDE.md                      # Conventions for AI coding assistants
@@ -100,26 +100,32 @@ HTTP request
 
 ### 1. Start dependencies / full backend with Docker
 
+There is one compose file and one `deed.api` service for every environment. Everything that differs comes from a git-ignored `.env` file (copy `.env.example`, at least `POSTGRES_PASSWORD` is required); no password lives in the repository.
+
 ```bash
-# SQL Server (host port 8002) + Redis (6379) + API (8000 http / 8001 https)
-docker compose up -d
+cp .env.example .env            # then set POSTGRES_PASSWORD (and the Auth0 values to sign in)
 
-# Full stack with the UI served by nginx on http://localhost:4200
-docker compose --profile prod up --build
+# API (http://localhost:8000) + PostgreSQL (127.0.0.1:8003) + Redis; the schema is created on start
+docker compose up -d --build
 
-# Full stack with ng serve (HMR) - see "Known limitations" below
-docker compose --profile dev up --build
+# plus the nginx-served UI on http://localhost:4200
+docker compose --profile ui up -d --build
+
+# plus the SQL Server container (only needed as the source of a data copy, set MSSQL_SA_PASSWORD)
+docker compose --profile mssql up -d deed.db
 ```
 
-The compose `Development` override mounts your user secrets and dev HTTPS certificates into the API container (`%APPDATA%/Microsoft/UserSecrets`, `%APPDATA%/ASP.NET/Https`).
+The API container listens on 8080 and is published on `API_PORT` (default 8000), which is also where `ng serve` proxies `/api` (`src/WebUI/proxy.conf.json`). `ASPNETCORE_ENVIRONMENT` defaults to `Development` (no HTTPS redirect, Swagger); set it to `Production` behind a TLS proxy or tunnel. If `ng serve` answers 500 and the API log stays empty, nothing is listening on `localhost:8000`: run `docker compose ps` and check that the API is healthy.
 
 ### 2. Run the API without Docker
 
-Start only the infrastructure (`docker compose up -d deed.db deed.redis`) and point the API at it. `appsettings.Development.json` uses the Docker host name `deed.db`, so override the connection string when running on the host:
+Start only the infrastructure (`docker compose up -d deed.postgres deed.redis`) and give the API the connection string through user secrets or the environment, never through a committed file:
 
 ```bash
-export DatabaseConnection="Server=localhost,8002; Database=DeedDB; User Id=sa; Password=Passw0rd.; TrustServerCertificate=True"
-dotnet run --project src/Deed/Deed.Api --launch-profile http
+cd src/Deed/Deed.Api
+dotnet user-secrets set DatabaseProvider PostgreSql
+dotnet user-secrets set DatabaseConnection "Host=localhost;Port=8003;Database=DeedDB;Username=<POSTGRES_USER>;Password=<POSTGRES_PASSWORD>"
+dotnet run --launch-profile http
 ```
 
 - API: `http://localhost:8000`, Swagger UI: `http://localhost:8000/swagger` (Development only).
@@ -281,11 +287,13 @@ Differences handled for PostgreSQL (all in `Deed.Infrastructure/Persistence/Post
 <h3>Local PostgreSQL</h3>
 
 ```bash
-# Docker (matches docker-compose, host port 8003)
+# Docker (matches docker-compose, host port POSTGRES_PORT=8003, user POSTGRES_USER=deed, password from .env)
 docker compose up -d deed.postgres
 # Connection string:
-#   Host=localhost; Port=8003; Database=DeedDB; Username=postgres; Password=Passw0rd.
+#   Host=localhost;Port=8003;Database=DeedDB;Username=deed;Password=<POSTGRES_PASSWORD>
 ```
+
+Rider / DataGrip: add a PostgreSQL data source with host `localhost`, port `8003`, the user and password from `.env` and database `DeedDB`, and tick "Show all databases" if the list only shows `postgres`. If port 8003 is not open, the container is not running (`docker compose ps`). A PostgreSQL installed on the host listens on 5432 and does not contain `DeedDB` unless you create it. The Docker volume keeps the user and password of its first start: after changing them in `.env`, run `docker compose down -v` (this deletes the local data).
 
 Without Docker on Windows: `winget install PostgreSQL.PostgreSQL.17` (installs the server, `psql` and pgAdmin; `citext` ships with it), create the database (`psql -U postgres -c "CREATE DATABASE \"DeedDB\";"`) and use `Host=localhost; Port=5432; Database=DeedDB; Username=postgres; Password=<yours>`.
 
@@ -293,11 +301,11 @@ Run the API on it (Development applies the migrations on startup):
 
 ```powershell
 $env:DatabaseProvider = 'PostgreSql'
-$env:DatabaseConnection = 'Host=localhost; Port=8003; Database=DeedDB; Username=postgres; Password=Passw0rd.'
+$env:DatabaseConnection = 'Host=localhost;Port=8003;Database=DeedDB;Username=<user>;Password=<password>'
 dotnet run --project src/Deed/Deed.Api
 ```
 
-Create or apply PostgreSQL migrations (the design-time factory reads `DEED_DESIGN_CONNECTION`, default is the local Docker database):
+Create or apply PostgreSQL migrations (the design-time factory requires `DEED_DESIGN_CONNECTION`, there is no default):
 
 ```bash
 dotnet ef migrations add <Name> --project src/Deed/Deed.Infrastructure.Postgres --startup-project src/Deed/Deed.Infrastructure.Postgres --output-dir Migrations
@@ -310,24 +318,24 @@ dotnet ef database update --project src/Deed/Deed.Infrastructure.Postgres --star
 
 ```powershell
 ./scripts/migrate-mssql-to-postgres.ps1 `
-    -Source "Server=localhost,8002; Database=DeedDB; User Id=sa; Password=Passw0rd.; TrustServerCertificate=True" `
-    -Target "Host=localhost; Port=8003; Database=DeedDB; Username=postgres; Password=Passw0rd."
+    -Source "Server=localhost,8002; Database=DeedDB; User Id=sa; Password=<sa password>; TrustServerCertificate=True" `
+    -Target "Host=localhost;Port=8003;Database=DeedDB;Username=<user>;Password=<password>"
 ```
 
 Exit codes: 0 ok, 1 verification mismatch, 2 target not empty, 3 error, 64 invalid arguments (unknown options are rejected), 130 cancelled. The script builds the tool, prints a dry run (source row counts, pending target migrations), asks for confirmation and copies. The tool applies the PostgreSQL migrations to the target first (`-SkipMigrate` to skip), refuses to write into a target that already has data (exit code 2; use `-TruncateTarget` to replace it), resets the identity sequences and verifies per table the row count and the highest id, plus the totals of balances and amounts (exit code 1 on any `MISMATCH`). Cut-over: copy, switch `DatabaseProvider` and `DatabaseConnection` (for Fly.io `fly secrets set`), start the API, smoke test; the SQL Server database is left untouched, so rolling back is flipping the two settings back.
 
 <h3>Self-hosting on a Raspberry Pi 5</h3>
 
-The whole backend (API, PostgreSQL, Redis, daily backups and a Cloudflare tunnel) runs from `docker-compose.pi.yml`. The Dockerfile picks `linux-arm64` or `linux-x64` from the build platform (`TARGETARCH`), so the same file builds for Fly.io and for the Pi.
+The whole backend (API, PostgreSQL, Redis, daily backups and a Cloudflare tunnel) runs from the same `docker-compose.yml` with the `backup` and `tunnel` profiles. The Dockerfile picks `linux-arm64` or `linux-x64` from the build platform (`TARGETARCH`), so the same file builds for Fly.io and for the Pi.
 
 1. Install Raspberry Pi OS 64-bit and Docker (with the compose plugin) and mount an SSD for the data (`DATA_DIR`, `BACKUP_DIR`); PostgreSQL wears an SD card out.
 2. In Cloudflare Zero Trust create a tunnel, add the public hostname (for example `api.example.com`) with the service `http://deed.api:8080` and copy its token.
-3. Copy `.env.pi.example` to `.env` and fill it in (database password, `PROXY_SECRET`, Auth0 values, UI address, tunnel token).
-4. `docker compose -f docker-compose.pi.yml --env-file .env up -d --build` builds the arm64 image on the Pi (a few minutes) and starts everything. `MigrateOnStartup=true` creates or updates the PostgreSQL schema when the API starts.
+3. Copy `.env.example` to `.env` and fill it in (database password, `PROXY_SECRET`, `ASPNETCORE_ENVIRONMENT=Production`, Auth0 values, UI address, tunnel token, `POSTGRES_DATA`/`BACKUP_DIR` on the SSD).
+4. `docker compose --profile backup --profile tunnel up -d --build` builds the arm64 image on the Pi (a few minutes) and starts everything. `MIGRATE_ON_STARTUP=true` (the default) creates or updates the PostgreSQL schema when the API starts.
 5. Netlify: set `BACKEND_URL` to the tunnel address and keep `PROXY_SECRET` equal to the API's `ProxySettings__Key`. Auth0: update the callback and logout URLs. Set `PUBLIC_API_URL` (becomes `MonobankWebhookSettings__PublicBaseUrl`) so the Monobank webhook keeps working.
-6. To bring the old data along, open an SSH tunnel to the Pi (`ssh -L 8003:127.0.0.1:5432 pi@<host>`, PostgreSQL only listens on the Pi's loopback) and run `./scripts/migrate-mssql-to-postgres.ps1 -Source <mssql> -Target "Host=localhost; Port=8003; Database=DeedDB; Username=deed; Password=<POSTGRES_PASSWORD>"`.
+6. To bring the old data along, open an SSH tunnel to the Pi (`ssh -L 8003:127.0.0.1:8003 pi@<host>`, PostgreSQL only listens on the Pi's loopback) and run `./scripts/migrate-mssql-to-postgres.ps1 -Source <mssql> -Target "Host=localhost; Port=8003; Database=DeedDB; Username=deed; Password=<POSTGRES_PASSWORD>"`.
 
-Backups: `deed.backup` writes a `pg_dump` per day (7 daily, 4 weekly, 3 monthly) to `BACKUP_DIR`; copy that folder off the Pi. Updating: `git pull` and re-run the `up -d --build` command. Unlike Fly.io nothing restarts the machine for you, so add a UPS and an external uptime check. The compose files were written without access to a Raspberry Pi or Docker, so run the first start while watching `docker compose -f docker-compose.pi.yml logs -f`.
+Backups: `deed.backup` writes a `pg_dump` per day (7 daily, 4 weekly, 3 monthly) to `BACKUP_DIR`; copy that folder off the Pi. Updating: `git pull` and re-run the `up -d --build` command. Unlike Fly.io nothing restarts the machine for you, so add a UPS and an external uptime check. The compose file was written without access to a Raspberry Pi or Docker, so run the first start while watching `docker compose logs -f deed.api`.
 
 <h3>Free hosting for the PostgreSQL database</h3>
 
@@ -341,7 +349,7 @@ Checked against the providers' pricing pages in December 2026, re-check before s
 
 Use `SSL Mode=Require` in the hosted connection string and create the database in the same region as the Fly.io machine (`cdg`).
 
-Integration tests run on either provider: `DEED_TEST_PROVIDER=PostgreSql dotnet test tests/Deed.Tests.Integration` (`PostgresTestConnection` in `appsettings.Testing.json`, or `DEED_TEST_CONNECTION` to override the server for any provider). `DataMigratorEndToEndTests` also needs `DEED_MIGRATOR_TARGET_CONNECTION` (a PostgreSQL server) with the SQL Server provider, otherwise it is skipped; it deletes its target database afterwards. The CI job `postgres-tests` runs `DatabaseProviderBehaviourTests` and `ProviderParityEndpointTests` on a PostgreSQL 17 service. To run the API itself on PostgreSQL in Docker use `docker compose --profile postgres up --build deed.api.postgres` (port 8010). The PostgreSQL image must be Debian-based with a UTF-8 locale (`postgres:17`), because `citext` and `ToUpper()` need Unicode case mapping for Cyrillic names.
+Integration tests run on either provider: `DEED_TEST_PROVIDER=PostgreSql dotnet test tests/Deed.Tests.Integration` (`PostgresTestConnection` in `appsettings.Testing.json`, or `DEED_TEST_CONNECTION` to override the server for any provider). `DataMigratorEndToEndTests` also needs `DEED_MIGRATOR_TARGET_CONNECTION` (a PostgreSQL server) with the SQL Server provider, otherwise it is skipped; it deletes its target database afterwards. The CI job `postgres-tests` runs `DatabaseProviderBehaviourTests` and `ProviderParityEndpointTests` on a PostgreSQL 17 service. The default `docker compose up -d --build` already runs the API on PostgreSQL (port 8000). The PostgreSQL image must be Debian-based with a UTF-8 locale (`postgres:17`), because `citext` and `ToUpper()` need Unicode case mapping for Cyrillic names.
 
 <h2>Project overview</h2>
 
@@ -366,7 +374,6 @@ Integration tests run on either provider: `DEED_TEST_PROVIDER=PostgreSql dotnet 
 
 ## Known limitations
 
-- `docker compose --profile dev` references `src/WebUI/Dockerfile.dev`, which is not in the repository; use `ng serve` on the host instead until it is added.
-- There is a single compose setup at the repo root (`docker-compose.yml`, `docker-compose.override.yml`, `docker-compose.dcproj`); Visual Studio uses the same files through `Deed.slnx`.
-- The Docker SQL Server password (`Passw0rd.`) is for local development only.
+- There is a single compose setup at the repo root (`docker-compose.yml`, `docker-compose.dcproj`, `.env.example`); Visual Studio uses the same files through `Deed.slnx`. Secrets live only in the git-ignored `.env`, user secrets or the environment.
+- The test projects still read their connection strings from `tests/Deed.Tests.Integration/appsettings.Testing.json`; override them with `DEED_TEST_CONNECTION`.
 - `SECURITY.md` describes how to report vulnerabilities.
