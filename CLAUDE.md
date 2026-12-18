@@ -8,7 +8,7 @@ Domain: multi-currency accounts ("capitals"), expenses/incomes with categories a
 ## Tech Stack
 - **Backend**: ASP.NET Core 10, EF Core 10, MediatR (CQRS), FluentValidation, SQL Server, Redis (distributed cache), Quartz.NET (jobs), Serilog, Auth0 (OIDC) + cookie auth
 - **Frontend**: Angular 20, SCSS, Font Awesome 7, Inter font
-- **Hosting**: API on Fly.io (`fly.toml`), UI on Netlify, DB on FreeAspNetHosting
+- **Hosting**: API + Redis + Cloudflare tunnel on a Google Cloud `e2-micro` VM (image built in CI, pushed to GHCR, pulled over SSH; see README "Free hosting on a Google Cloud e2-micro"), PostgreSQL on Aiven, UI on Netlify (`fly.toml` is a leftover of the Fly.io setup)
 
 ## Architecture
 
@@ -182,7 +182,7 @@ dotnet ef migrations add <Name> --project src/Deed/Deed.Infrastructure --startup
 Ports: API container 8080, published on `API_PORT` (default 8000; 8080 on Fly.io); PostgreSQL 8003 -> 5432 and SQL Server 8002 -> 1433 (both bound to 127.0.0.1); Redis 6379; UI 4200 (`ng serve` proxies `/api` to `http://localhost:8000`, nginx to `deed.api:8080`). The `Dockerfile` sets `ASPNETCORE_URLS`, which wins over `ASPNETCORE_HTTP_PORTS`, so never publish a container port other than 8080. When running the API on the host give it `DatabaseProvider`/`DatabaseConnection` through `dotnet user-secrets` or environment variables (appsettings files hold no connection string or password).
 
 ## CI/CD
-- `.github/workflows/backend-deploy.yml`: build + unit tests (PRs and `master`), then `flyctl deploy --remote-only` on `master` (`FLY_API_TOKEN`)
+- `.github/workflows/backend-deploy.yml`: build + unit tests (PRs and `master`), then on `master` builds `src/Deed/Deed.Api/Dockerfile` (linux/amd64), pushes `ghcr.io/<owner>/deed-api` and runs `docker compose pull` + `up -d --no-deps deed.api deed.redis deed.tunnel` on the VM over SSH (`DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_PATH`, `API_URL`); the VM's `.env` sets `API_IMAGE`, `DATABASE_CONNECTION` (external PostgreSQL) and a dummy `POSTGRES_PASSWORD`
 - `.github/workflows/frontend-deploy.yml`: `ng build --configuration=production` (Node 20), then Netlify deploy on `master` (`NETLIFY_AUTH_TOKEN`, `NETLIFY_SITE_ID`)
 - `.github/workflows/claude.yml`: `@claude` mentions in issues/PRs (`ANTHROPIC_API_KEY`)
 - Netlify function `src/WebUI/netlify/functions/api.mts` proxies `/api/*`, `/signin-oidc`, `/signout-callback-oidc` to `BACKEND_URL` with an `X-Internal-Proxy-Key` header (`PROXY_SECRET`) and the real client IP in `X-Client-Ip`. `ProxyKeyMiddleware` (`ProxySettings:Key`) returns 403 without the key (off when the key is empty; `/health/live` is exempt), `UseForwardedHeaders()` runs first, `SecurityHeadersMiddleware` is production-only, and `RateLimitingExtensions` partitions by `name` claim or client IP (policies `bank`, `auth` via `RequireRateLimiting`; 429 maps to `ErrorType.TooManyRequests`)

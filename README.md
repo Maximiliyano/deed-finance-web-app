@@ -236,9 +236,9 @@ Reminders require `EmailNotificationsEnabled`, an e-mail address and a working `
 
 | Part | Hosting | Pipeline |
 | --- | --- | --- |
-| Backend API | [Fly.io](https://fly.io) app `deed-api` (region `cdg`, rolling deploys, 1 shared CPU / 1 GB, health check `/health/live` on port 8080) | `.github/workflows/backend-deploy.yml`: build + unit tests on PRs and `master`; on `master` runs `flyctl deploy --remote-only` (secret `FLY_API_TOKEN`). |
+| Backend API | Google Cloud `e2-micro` VM (Always Free, Docker, Cloudflare Tunnel; see "Free hosting on a Google Cloud e2-micro") | `.github/workflows/backend-deploy.yml`: build + unit tests on PRs and `master`; on `master` builds the image, pushes it to `ghcr.io/<owner>/deed-api` and runs `docker compose pull` + `up -d` on the VM over SSH (secrets `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_PATH`, `API_URL`). |
 | Frontend | [Netlify](https://www.netlify.com) | `.github/workflows/frontend-deploy.yml`: `ng build --configuration=production` on PRs and `master`; on `master` publishes `dist/deed/browser` (secrets `NETLIFY_AUTH_TOKEN`, `NETLIFY_SITE_ID`). |
-| Database | FreeAspNetHosting (SQL Server); PostgreSQL planned (see the PostgreSQL section) | Provider and connection string supplied through `DatabaseProvider` and `DatabaseConnection`. |
+| Database | Aiven free PostgreSQL (see the PostgreSQL section); SQL Server on FreeAspNetHosting is the migration source | Provider and connection string supplied through `DatabaseProvider` and `DatabaseConnection`. |
 | AI assistant | GitHub Action `claude.yml` | Responds to `@claude` mentions in issues/PRs (secret `ANTHROPIC_API_KEY`). |
 
 On Netlify the SPA talks to the API through the serverless function `src/WebUI/netlify/functions/api.mts`, which proxies `/api/*`, `/signin-oidc` and `/signout-callback-oidc` to `BACKEND_URL` and adds an `X-Internal-Proxy-Key` header (`PROXY_SECRET`). This keeps the auth cookie first-party to the Netlify domain. `src/WebUI/src/_redirects` provides the SPA fallback. In the nginx image, `/api/` is proxied to `deed.api:8000` instead.
@@ -337,6 +337,17 @@ The whole backend (API, PostgreSQL, Redis, daily backups and a Cloudflare tunnel
 
 Backups: `deed.backup` writes a `pg_dump` per day (7 daily, 4 weekly, 3 monthly) to `BACKUP_DIR`; copy that folder off the Pi. Updating: `git pull` and re-run the `up -d --build` command. Unlike Fly.io nothing restarts the machine for you, so add a UPS and an external uptime check. The compose file was written without access to a Raspberry Pi or Docker, so run the first start while watching `docker compose logs -f deed.api`.
 
+<h3>Free hosting on a Google Cloud e2-micro</h3>
+
+The Always Free `e2-micro` (1 GB RAM, 2 shared vCPUs, 30 GB standard disk, regions `us-west1`, `us-central1`, `us-east1`; a card is required, re-check the limits on the Google Cloud free tier page) never sleeps, which the Quartz jobs and the Monobank webhook need. It only fits the light pieces, so the layout is: API + Redis + Cloudflare tunnel on the VM, PostgreSQL on Aiven (next section), UI on Netlify.
+
+1. Create the VM (Debian/Ubuntu, standard persistent disk), a $1 budget alert, a 2 GB swapfile, and install Docker with the compose plugin. Clone the repository and copy `.env.example` to `.env`.
+2. In `.env` set `DATABASE_PROVIDER=PostgreSql`, `DATABASE_CONNECTION` (Aiven, `SSL Mode=Require`), `API_IMAGE=ghcr.io/<owner>/deed-api:latest`, `ASPNETCORE_ENVIRONMENT=Production`, `CLOUDFLARE_TUNNEL_TOKEN`, `PROXY_SECRET`, `PUBLIC_API_URL`, the Auth0 and SMTP values. `POSTGRES_PASSWORD` is still required by the compose file; any value works because the PostgreSQL container is not started.
+3. Redis is capped at 64 MB with LRU eviction. `ConnectionStrings:Redis` must exist (the API refuses to start without it) but a Redis outage only costs cache hits.
+4. Start once by hand: `docker login ghcr.io`, then `docker compose --profile tunnel up -d --no-deps deed.api deed.redis deed.tunnel` (`--no-deps` keeps the local `deed.postgres` container down). After that every push to `master` deploys through the workflow.
+5. Copy the data with `./scripts/migrate-mssql-to-postgres.ps1` from your PC straight to Aiven (stop the API first), then point Netlify `BACKEND_URL` and the Auth0 callback and logout URLs at the tunnel hostname.
+6. Add an external uptime check on `/health/live`. The free outbound traffic is small (about 1 GB per month from North America), so never serve the UI from the VM.
+
 <h3>Free hosting for the PostgreSQL database</h3>
 
 Checked against the providers' pricing pages in December 2026, re-check before signing up. The API runs scheduled jobs every 5 and 15 minutes, so the database never idles.
@@ -344,18 +355,18 @@ Checked against the providers' pricing pages in December 2026, re-check before s
 | Provider | Free plan | Fit |
 | --- | --- | --- |
 | Aiven for PostgreSQL | 1 CPU, 1 GB RAM, 1 GB storage, no credit card, daily backups, single node, powers off when idle | Recommended: plain PostgreSQL, stays active because of the jobs |
-| Supabase | 500 MB, 2 active projects, paused after 1 week of inactivity | Fallback; use the session pooler (IPv4) from Fly.io |
+| Supabase | 500 MB, 2 active projects, paused after 1 week of inactivity | Fallback; use the session pooler (IPv4) from the VM |
 | Neon | 1 GB per project, 100 compute-hours per month, auto-suspend after 5 min | Not recommended: the 5-minute bank sync keeps the compute awake and uses the monthly quota up |
 
-Use `SSL Mode=Require` in the hosted connection string and create the database in the same region as the Fly.io machine (`cdg`).
+Use `SSL Mode=Require` in the hosted connection string and create the database in the region closest to the API VM.
 
 Integration tests run on either provider: `DEED_TEST_PROVIDER=PostgreSql dotnet test tests/Deed.Tests.Integration` (`PostgresTestConnection` in `appsettings.Testing.json`, or `DEED_TEST_CONNECTION` to override the server for any provider). `DataMigratorEndToEndTests` also needs `DEED_MIGRATOR_TARGET_CONNECTION` (a PostgreSQL server) with the SQL Server provider, otherwise it is skipped; it deletes its target database afterwards. The CI job `postgres-tests` runs `DatabaseProviderBehaviourTests` and `ProviderParityEndpointTests` on a PostgreSQL 17 service. The default `docker compose up -d --build` already runs the API on PostgreSQL (port 8000). The PostgreSQL image must be Debian-based with a UTF-8 locale (`postgres:17`), because `citext` and `ToUpper()` need Unicode case mapping for Cyrillic names.
 
 <h2>Project overview</h2>
 
-- Backend > fly.io
+- Backend > Google Cloud e2-micro (Docker, Cloudflare Tunnel)
 - Frontend > netlify
-- Database > FreeAspNetHosting
+- Database > Aiven PostgreSQL
 
 # Tests
 

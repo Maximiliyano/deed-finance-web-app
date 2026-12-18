@@ -7,10 +7,13 @@ name: deed
 #   docker compose --profile ui up -d --build              + nginx-served web UI
 #   docker compose --profile backup --profile tunnel ...   + daily pg_dump and Cloudflare tunnel
 #   docker compose --profile mssql up -d deed.db           + SQL Server (migration source)
+#
+# Small VM with an external PostgreSQL (DATABASE_CONNECTION in .env, API_IMAGE pulled from the registry):
+#   docker compose --profile tunnel up -d --no-deps deed.api deed.redis deed.tunnel
 
 services:
   deed.api:
-    image: deed-api
+    image: ${API_IMAGE:-deed-api}
     build:
       context: .
       dockerfile: src/Deed/Deed.Api/Dockerfile
@@ -72,6 +75,7 @@ services:
   deed.redis:
     image: redis:7-alpine
     restart: unless-stopped
+    command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
