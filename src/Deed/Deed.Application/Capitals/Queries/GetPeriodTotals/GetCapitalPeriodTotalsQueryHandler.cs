@@ -1,3 +1,4 @@
+using Deed.Application.Abstractions;
 using Deed.Application.Abstractions.Messaging;
 using Deed.Application.Auth;
 using Deed.Application.Capitals.Responses;
@@ -29,5 +30,5 @@ internal sealed class GetCapitalPeriodTotalsQueryHandler(
     }
 
     private static DateTimeOffset? ToUtc(DateTime? value) =>
-        value.HasValue ? new DateTimeOffset(value.Value) : null;
+        value?.ToUtcOffset();
 }

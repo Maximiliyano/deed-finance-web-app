@@ -11,8 +11,8 @@ internal sealed class BudgetEstimationsByUserSpecification : BaseSpecification<B
         string createdBy,
         bool includeCapital = false)
         : base(e =>
-            e.PlannedFor >= periodStart &&
-            e.PlannedFor < periodEnd &&
+            e.PlannedFor >= periodStart.ToUtcOffset() &&
+            e.PlannedFor < periodEnd.ToUtcOffset() &&
             e.CreatedBy == createdBy)
     {
         if (includeCapital)

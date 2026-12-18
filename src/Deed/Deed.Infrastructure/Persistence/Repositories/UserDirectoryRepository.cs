@@ -32,8 +32,12 @@ internal sealed class UserDirectoryRepository(IDeedDbContext context) : IUserDir
 
         if (term is not null)
         {
-            ids = ids.Where(id => id.Contains(term)
-                || context.UserSettings.Any(s => s.CreatedBy == id && s.Email != null && s.Email.Contains(term)));
+            var upperTerm = term.ToUpperInvariant();
+
+#pragma warning disable CA1304, CA1311, CA1862
+            ids = ids.Where(id => id.ToUpper().Contains(upperTerm)
+                || context.UserSettings.Any(s => s.CreatedBy == id && s.Email != null && s.Email.ToUpper().Contains(upperTerm)));
+#pragma warning restore CA1304, CA1311, CA1862
         }
 
         var total = await ids.CountAsync(cancellationToken);
@@ -58,11 +62,15 @@ internal sealed class UserDirectoryRepository(IDeedDbContext context) : IUserDir
         int take,
         CancellationToken cancellationToken = default)
     {
+        var upperTerm = term.ToUpperInvariant();
+
+#pragma warning disable CA1304, CA1311, CA1862
         var rows = await context.UserSettings
             .Where(s => s.CreatedBy != SystemUser.Name
                 && s.CreatedBy != excludeUserId
                 && s.Email != null
-                && s.Email.Contains(term))
+                && s.Email.ToUpper().Contains(upperTerm))
+#pragma warning restore CA1304, CA1311, CA1862
             .OrderBy(s => s.Email)
             .Take(take)
             .Select(s => new { UserId = s.CreatedBy, s.Email })

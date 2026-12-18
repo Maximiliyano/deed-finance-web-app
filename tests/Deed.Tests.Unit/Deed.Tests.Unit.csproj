@@ -31,6 +31,8 @@
 
     <ItemGroup>
       <ProjectReference Include="..\Deed.Tests.Common\Deed.Tests.Common.csproj" />
+      <ProjectReference Include="..\..\src\Deed\Deed.Infrastructure.Postgres\Deed.Infrastructure.Postgres.csproj" />
+      <ProjectReference Include="..\..\tools\Deed.DataMigrator\Deed.DataMigrator.csproj" />
     </ItemGroup>
 
     <ItemGroup>

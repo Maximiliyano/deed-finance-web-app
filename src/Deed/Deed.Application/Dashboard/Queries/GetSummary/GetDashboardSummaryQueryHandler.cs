@@ -1,3 +1,4 @@
+using Deed.Application.Abstractions;
 using Deed.Application.Abstractions.Messaging;
 using Deed.Application.Auth;
 using Deed.Application.BudgetEstimations.Specifications;
@@ -86,7 +87,7 @@ internal sealed class GetDashboardSummaryQueryHandler(
     }
 
     private static DateTimeOffset? ToUtc(DateTime? value) =>
-        value.HasValue ? new DateTimeOffset(value.Value) : null;
+        value?.ToUtcOffset();
 
     private async Task<CurrencyType> ResolveCurrencyAsync(
         string? requested,

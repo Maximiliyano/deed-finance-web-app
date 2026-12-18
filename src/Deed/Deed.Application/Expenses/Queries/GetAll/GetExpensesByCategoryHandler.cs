@@ -1,3 +1,4 @@
+using Deed.Application.Abstractions;
 using Deed.Application.Abstractions.Messaging;
 using Deed.Application.Auth;
 using Deed.Application.Expenses.Responses;
@@ -57,5 +58,5 @@ internal sealed class GetExpensesByCategoryHandler(
     }
 
     private static DateTimeOffset? ToOffset(DateTime? value) =>
-        value.HasValue ? new DateTimeOffset(value.Value) : null;
+        value?.ToUtcOffset();
 }

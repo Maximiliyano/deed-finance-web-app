@@ -3,6 +3,7 @@ using Deed.Application.Auth;
 using Deed.Application.BankConnections.Specifications;
 using Deed.Application.BankNotifications.Responses;
 using Deed.Application.BankNotifications.Specifications;
+using Deed.Application.UserSettings;
 using Deed.Domain.Enums;
 using Deed.Domain.Providers;
 using Deed.Domain.Repositories;
@@ -14,6 +15,7 @@ internal sealed class GetBankTransactionsSummaryQueryHandler(
     IUser user,
     IBankNotificationRepository repository,
     IBankConnectionRepository connectionRepository,
+    IUserSettingsRepository userSettingsRepository,
     IDateTimeProvider dateTimeProvider)
     : IQueryHandler<GetBankTransactionsSummaryQuery, BankTransactionsSummaryResponse>
 {
@@ -25,8 +27,10 @@ internal sealed class GetBankTransactionsSummaryQueryHandler(
         CancellationToken cancellationToken)
     {
         var period = Enum.TryParse<BankSummaryPeriod>(query.Period, true, out var parsed) ? parsed : BankSummaryPeriod.Month;
+        var settings = await userSettingsRepository.GetAsync(user.Id, cancellationToken).ConfigureAwait(false);
+        var zone = UserTimeZone.Resolve(settings?.TimeZoneId);
         var to = query.To ?? dateTimeProvider.UtcNow;
-        var from = query.From ?? DefaultFrom(period, to);
+        var from = query.From ?? DefaultFrom(period, to, zone);
 
         var connections = (await connectionRepository
             .GetAllAsync(new BankConnectionByUserSpecification(user.Id), cancellationToken)
@@ -37,14 +41,15 @@ internal sealed class GetBankTransactionsSummaryQueryHandler(
         var specification = new BankTransactionsSummarySpecification(
             user.Id, query.ConnectionId, from, to, connectionIds, includeUnassigned);
 
-        var totals = await repository.GetTotalsAsync(specification, period, cancellationToken).ConfigureAwait(false);
+        var points = await repository.GetPointsAsync(specification, cancellationToken).ConfigureAwait(false);
+        var totals = ToTotals(points, period, zone);
         var counterparties = await repository.GetCounterpartyTotalsAsync(specification, cancellationToken).ConfigureAwait(false);
 
         var labels = connections.ToDictionary(c => c.Id, c => c.Label);
 
         var currencies = totals
             .GroupBy(t => t.Currency ?? string.Empty)
-            .Select(group => ToCurrency(group.Key, group.ToList(), counterparties, labels, period))
+            .Select(group => ToCurrency(group.Key, group.ToList(), counterparties, labels))
             .OrderByDescending(c => c.Income + c.Expense + c.ExchangeIn + c.ExchangeOut)
             .ToList();
 
@@ -55,11 +60,10 @@ internal sealed class GetBankTransactionsSummaryQueryHandler(
         string currency,
         List<BankTransactionTotal> totals,
         IReadOnlyList<BankCounterpartyTotal> counterparties,
-        Dictionary<int, string> labels,
-        BankSummaryPeriod period)
+        Dictionary<int, string> labels)
     {
         var periods = totals
-            .GroupBy(t => BucketStart(period, t))
+            .GroupBy(t => t.Start)
             .Select(g => new BankSummaryPeriodResponse(g.Key, Income(g), Expense(g), g.Sum(t => t.Count)))
             .OrderByDescending(p => p.Start)
             .ToList();
@@ -119,23 +123,51 @@ internal sealed class GetBankTransactionsSummaryQueryHandler(
         BankTransactionDirection direction)
         => totals.Where(t => t.Direction == direction && t.Type == BankTransactionType.Exchange).Sum(t => t.Amount);
 
+    private static List<BankTransactionTotal> ToTotals(
+        IReadOnlyList<BankTransactionPoint> points,
+        BankSummaryPeriod period,
+        TimeZoneInfo zone)
+        => points
+            .GroupBy(p => (p.BankConnectionId, p.Currency, p.Direction, p.Type, Start: BucketStart(period, p.OccurredAt, zone)))
+            .Select(g => new BankTransactionTotal(
+                g.Key.BankConnectionId,
+                g.Key.Currency,
+                g.Key.Direction,
+                g.Key.Type,
+                g.Key.Start,
+                g.Sum(p => p.Amount),
+                g.Count()))
+            .ToList();
+
     private static DateOnly BucketStart(
         BankSummaryPeriod period,
-        BankTransactionTotal total)
-        => period switch
+        DateTimeOffset occurredAt,
+        TimeZoneInfo zone)
+    {
+        var local = TimeZoneInfo.ConvertTime(occurredAt, zone);
+
+        return period switch
         {
-            BankSummaryPeriod.Day => new DateOnly(total.Year, total.Month, total.Day),
-            BankSummaryPeriod.Month => new DateOnly(total.Year, total.Month, 1),
-            _ => new DateOnly(total.Year, 1, 1)
+            BankSummaryPeriod.Day => new DateOnly(local.Year, local.Month, local.Day),
+            BankSummaryPeriod.Month => new DateOnly(local.Year, local.Month, 1),
+            _ => new DateOnly(local.Year, 1, 1)
         };
+    }
 
     private static DateTimeOffset DefaultFrom(
         BankSummaryPeriod period,
-        DateTimeOffset to)
-        => period switch
+        DateTimeOffset to,
+        TimeZoneInfo zone)
+    {
+        var local = TimeZoneInfo.ConvertTime(to, zone);
+
+        var start = period switch
         {
-            BankSummaryPeriod.Day => new DateTimeOffset(to.Year, to.Month, to.Day, 0, 0, 0, to.Offset).AddDays(-29),
-            BankSummaryPeriod.Month => new DateTimeOffset(to.Year, to.Month, 1, 0, 0, 0, to.Offset).AddMonths(-11),
-            _ => new DateTimeOffset(to.Year, 1, 1, 0, 0, 0, to.Offset).AddYears(-9)
+            BankSummaryPeriod.Day => new DateTime(local.Year, local.Month, local.Day, 0, 0, 0, DateTimeKind.Unspecified).AddDays(-29),
+            BankSummaryPeriod.Month => new DateTime(local.Year, local.Month, 1, 0, 0, 0, DateTimeKind.Unspecified).AddMonths(-11),
+            _ => new DateTime(local.Year, 1, 1, 0, 0, 0, DateTimeKind.Unspecified).AddYears(-9)
         };
+
+        return new DateTimeOffset(start, zone.GetUtcOffset(start));
+    }
 }
