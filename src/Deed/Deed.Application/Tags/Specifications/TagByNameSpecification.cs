@@ -8,7 +8,7 @@ internal sealed class TagByNameSpecification : BaseSpecification<Tag>
     public TagByNameSpecification(
         string name,
         bool tracking = false)
-        : base(et => StringComparer.CurrentCultureIgnoreCase.Compare(et.Name, name) == 0)
+        : base(et => et.Name == name)
     {
         Tracking = tracking;
     }

@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Xml;
 using Deed.Application.Statements;
 using Deed.Domain.Errors;

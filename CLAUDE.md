@@ -8,7 +8,7 @@ Domain: multi-currency accounts ("capitals"), expenses/incomes with categories a
 ## Tech Stack
 - **Backend**: ASP.NET Core 10, EF Core 10, MediatR (CQRS), FluentValidation, SQL Server, Redis (distributed cache), Quartz.NET (jobs), Serilog, Auth0 (OIDC) + cookie auth
 - **Frontend**: Angular 20, SCSS, Font Awesome 7, Inter font
-- **Hosting**: API on Fly.io (`fly.toml`), UI on Netlify, DB on FreeAspNetHosting
+- **Hosting**: API + Redis + Cloudflare tunnel on a Google Cloud `e2-micro` VM (image built in CI, pushed to GHCR, pulled over SSH; see README "Free hosting on a Google Cloud e2-micro"), PostgreSQL on Aiven, UI on Netlify (`fly.toml` is a leftover of the Fly.io setup)
 
 ## Architecture
 
@@ -16,6 +16,7 @@ Domain: multi-currency accounts ("capitals"), expenses/incomes with categories a
 - `Deed.Domain` — Entities, Enums, Repository interfaces, Result/Error types
 - `Deed.Application` — CQRS commands/queries/handlers, validators, specifications, extensions, auth (`IUser`), settings classes
 - `Deed.Infrastructure` — EF Core persistence (DbContext, configurations, repositories, migrations), Redis cache, SMTP e-mail, background jobs
+- `Deed.Infrastructure.Postgres` — only the PostgreSQL EF migrations (tracked, unlike the SQL Server ones), embedded `Sql/*.sql` (trigger and procedure) and the design-time factory; referenced by `Deed.Api` so `MigrationsAssembly` can load it
 - `Deed.Api` — Minimal API endpoints, middleware, extensions
 
 Dependency direction: `Api -> Infrastructure -> Application -> Domain`. Solution file: `src/Deed/Deed.slnx`.
@@ -29,6 +30,7 @@ Dependency direction: `Api -> Infrastructure -> Application -> Domain`. Solution
 - `Deed.Tests.Unit` — xUnit + NSubstitute + FluentAssertions
 - `Deed.Tests.Integration` — endpoint tests via `WebApplicationFactory` against a real SQL Server (`DeedDB_IntegrationTests`, fake `TestAuthHandler`, Quartz/health checks removed)
 - `Deed.Tests.Common` — Shared test utilities (MockHttpMessageHandler)
+- `tools/Deed.DataMigrator` — console tool that copies every table from SQL Server to PostgreSQL (see "Database")
 
 Follow the structure
 // Arrange
@@ -86,7 +88,7 @@ Follow the structure
 - Use `[Fact]` for single cases, `[Theory]` + `[InlineData]` for parameterized
 - Validators get `{Command}ValidatorTests.cs`; integration tests derive from `IntegrationTest` (collection `Integration`) and call real routes
 - **Integration tests are mandatory for every new or changed service, handler or endpoint** (`tests/Deed.Tests.Integration`, real HTTP calls against SQL Server). They must verify the logic step by step: after each step (create, read back, state change, repeated or invalid call) assert the persisted state (balances, status, ownership, list contents, audit fields) and cover the failure paths, including that a rejected call changes nothing. Mock-only unit tests and shallow "returns 200" or response-shape tests do not satisfy this rule; write unit tests in addition, never instead. Use `ClientFor(userId, email, admin, actingAs)` for multi-user and admin flows, `NewUserId(prefix)` so tests never share users, `CreateDbScope()` to assert what was stored (for example `CreatedBy`/`UpdatedBy`), and the shared calls in `Infrastructure/ApiHelpers.cs`
-- Only unit tests run in CI; integration tests need SQL Server on `localhost,8002`. No Angular `*.spec.ts` files exist yet
+- Only unit tests run in CI; integration tests need SQL Server on `localhost,8002` (or PostgreSQL on `localhost,8003` with `DEED_TEST_PROVIDER=PostgreSql`; `DEED_TEST_CONNECTION` overrides the server for either provider). The OIDC `AuthSettings` are read before the test configuration loads, so a run needs `AuthSettings__ClientId/Domain/ClientSecret/Audience` environment variables, and about 37 older integration tests (numeric `currency` payloads and similar) fail on both providers. `DatabaseProviderBehaviourTests` covers the provider differences and must stay green on both; `DataMigratorEndToEndTests` needs `DEED_MIGRATOR_TARGET_CONNECTION` and the SQL Server provider. No Angular `*.spec.ts` files exist yet
 
 ## Domain Model
 - `Capital` (name, balance, `CurrencyType`, `IncludeInTotal`, `OnlyForSavings`, `OrderIndex`, `RowVersion`, `IsManaged`, `BankConnectionId`) is the hub: `Expense`, `Income`, `Transfer` (source/destination, `Amount` + `DestinationAmount`), `UtilityBill`, optional `Debt`/`BudgetEstimation` link to it. Handlers mutate `Capital.Balance` directly; a capital with references is rejected with `Capital.ReferenceExists` unless the delete carries `deleteReferences=true` (`DELETE api/capitals/{id}?deleteReferences=true`): then its expenses, incomes, transfers (the other capital is reversed) and utility bills are soft-deleted and debts, budget estimations and bank connections are unlinked; `GET api/capitals/{id}/references` returns the counts the UI shows in the second confirmation; a transfer to a managed capital blocks it
@@ -167,23 +169,20 @@ cd src/WebUI && npx ng build
 dotnet test tests/Deed.Tests.Unit
 dotnet test tests/Deed.Tests.Integration   # needs SQL Server on localhost,8002 + local migrations
 
-# Docker (SQL Server + API + Redis only)
-docker compose up -d
-
-# Docker (full stack — nginx-served Angular + API + DB + Redis)
-docker compose --profile prod up --build
-
-# Docker (full stack — ng serve HMR + API + DB + Redis)
-docker compose --profile dev up --build
+# Docker (one compose file, one deed.api; config and secrets from the git-ignored .env, see .env.example)
+docker compose up -d --build                        # API 8000 + PostgreSQL 8003 (loopback) + Redis
+docker compose --profile ui up -d --build           # + nginx-served Angular on 4200
+docker compose --profile backup --profile tunnel up -d   # + daily pg_dump, Cloudflare tunnel (Raspberry Pi)
+docker compose --profile mssql up -d deed.db        # + SQL Server 8002 (migration source)
 
 # EF Migrations
 dotnet ef migrations add <Name> --project src/Deed/Deed.Infrastructure --startup-project src/Deed/Deed.Api --output-dir Persistence/Migrations
 ```
 
-Ports: API 8000 (http) / 8001 (https) locally, 8080 on Fly.io; SQL Server 8002 -> 1433; Redis 6379; UI 4200. Running the API on the host needs `DatabaseConnection` overridden (Development config uses the Docker host `deed.db`), e.g. `Server=localhost,8002; Database=DeedDB; User Id=sa; Password=Passw0rd.; TrustServerCertificate=True`.
+Ports: API container 8080, published on `API_PORT` (default 8000; 8080 on Fly.io); PostgreSQL 8003 -> 5432 and SQL Server 8002 -> 1433 (both bound to 127.0.0.1); Redis 6379; UI 4200 (`ng serve` proxies `/api` to `http://localhost:8000`, nginx to `deed.api:8080`). The `Dockerfile` sets `ASPNETCORE_URLS`, which wins over `ASPNETCORE_HTTP_PORTS`, so never publish a container port other than 8080. When running the API on the host give it `DatabaseProvider`/`DatabaseConnection` through `dotnet user-secrets` or environment variables (appsettings files hold no connection string or password).
 
 ## CI/CD
-- `.github/workflows/backend-deploy.yml`: build + unit tests (PRs and `master`), then `flyctl deploy --remote-only` on `master` (`FLY_API_TOKEN`)
+- `.github/workflows/backend-deploy.yml`: build + unit tests (PRs and `master`), then on `master` builds `src/Deed/Deed.Api/Dockerfile` (linux/amd64), pushes `ghcr.io/<owner>/deed-api` and runs `docker compose pull` + `up -d --no-deps deed.api deed.redis deed.tunnel` on the VM over SSH (`DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_PATH`, `API_URL`); the VM's `.env` sets `API_IMAGE`, `DATABASE_CONNECTION` (external PostgreSQL) and a dummy `POSTGRES_PASSWORD`
 - `.github/workflows/frontend-deploy.yml`: `ng build --configuration=production` (Node 20), then Netlify deploy on `master` (`NETLIFY_AUTH_TOKEN`, `NETLIFY_SITE_ID`)
 - `.github/workflows/claude.yml`: `@claude` mentions in issues/PRs (`ANTHROPIC_API_KEY`)
 - Netlify function `src/WebUI/netlify/functions/api.mts` proxies `/api/*`, `/signin-oidc`, `/signout-callback-oidc` to `BACKEND_URL` with an `X-Internal-Proxy-Key` header (`PROXY_SECRET`) and the real client IP in `X-Client-Ip`. `ProxyKeyMiddleware` (`ProxySettings:Key`) returns 403 without the key (off when the key is empty; `/health/live` is exempt), `UseForwardedHeaders()` runs first, `SecurityHeadersMiddleware` is production-only, and `RateLimitingExtensions` partitions by `name` claim or client IP (policies `bank`, `auth` via `RequireRateLimiting`; 429 maps to `ErrorType.TooManyRequests`)
@@ -201,9 +200,13 @@ Ports: API 8000 (http) / 8001 (https) locally, 8080 on Fly.io; SQL Server 8002 -
 
 ## Database
 - SQL Server 2022 in Docker (port 8002 -> 1433)
-- Auto-migrates on startup via `MigrationExtensions.ApplyMigrations()` **in Development only**; production must run `dotnet ef database update` manually
-- Seed data for Capitals (4) and Categories (16) comes from `Persistence/DataSeed/*.json` via `HasData`, so it ends up in the generated Initial migration
+- Auto-migrates on startup via `MigrationExtensions.ApplyMigrationsAsync()` **in Development, or when `MigrateOnStartup` is `true`** (off by default); production otherwise runs `dotnet ef database update` manually
+- Seed data for Categories (15, `categories.json`; no capitals are seeded) comes from `Persistence/DataSeed` via `HasData`, so it ends up in the generated Initial migration; `Seeder.Parse` throws when the file is missing so a migration is never generated without the seed rows
 - DataProtection keys are stored in the DB (`DeedDbContext : IDataProtectionKeyContext`)
+- **Two providers**: top-level `DatabaseProvider` (`SqlServer` | `PostgreSql`, read by `DeedDatabaseProviderReader`, applied by `UseDeedDatabase` in `DeedDbContextOptionsExtensions`, which also sets retry and the 30s timeout) next to `DatabaseConnection`. Provider-specific model rules live only in `Persistence/Postgres` and run when `Database.IsNpgsql()`: `PostgresIndexFilter` rewrites the bracketed index filters of the configurations (keep writing them in SQL Server syntax, one bit column per `= 0/1`; only columns that are `bool` properties of the entity are turned into `= true/false`), `CaseInsensitiveColumns` lists the string columns mapped to `citext` (add a column there when it gets a unique index, an `ORDER BY` or an equality lookup that must ignore case; currently tag/category/capital/bill/contact names, IBANs, external ids, webhook keys, provider account ids, rule counterparties and `UserSettings.Email`), `UtcDateTimeOffsetConverter` is applied to every `DateTimeOffset`, `RowVersion` is `bytea` filled by the trigger `deed_set_row_version`. SQL Server migrations stay in `Deed.Infrastructure` (git-ignored); PostgreSQL migrations are in `Deed.Infrastructure.Postgres` (tracked, `Migrations/.editorconfig` marks them as generated code): `dotnet ef migrations add <Name> --project src/Deed/Deed.Infrastructure.Postgres --startup-project src/Deed/Deed.Infrastructure.Postgres --output-dir Migrations` (design-time connection from `DEED_DESIGN_CONNECTION`); `PostgresMigrationsTests` fails when the model changed without a Postgres migration. The SQL Server `SqlServer:Include` annotation is stripped from the Postgres model. Database objects are `.sql` files embedded in that project and installed by the `AddPostgresDatabaseObjects` migration (trigger, `deed_reset_sequences()` procedure); do not write SQL strings in C#
+- LINQ must stay translatable on both providers: no `EF.Functions.Like`/`ILike`, no `ToUpperInvariant()`/`ToLowerInvariant()` inside a query (Npgsql cannot translate them); use `x.Name.ToUpper().Contains(term.ToUpperInvariant())` with `#pragma warning disable CA1304, CA1311, CA1862` around it. Only one `IncludeProperties` extension may be called unqualified per provider (`SqlServerIndexBuilderExtensions`/`NpgsqlIndexBuilderExtensions` are called explicitly)
+- Data copy SQL Server -> PostgreSQL: `./scripts/migrate-mssql-to-postgres.ps1 -Source <mssql> -Target <npgsql>` runs `tools/Deed.DataMigrator` (copy order in `CopyPlan`, new entities must be added there; no interceptor, ids kept, sequences reset, per-table count/max-id and money totals verified, exit code 0 ok / 1 mismatch / 2 target not empty / 3 error / 64 invalid arguments, unknown options are rejected / 130 cancelled; `CopyPlanTests` checks that every entity is in the plan with its principals first). Query rules that follow from PostgreSQL: `SpecificationEvaluator` always appends `ThenBy(Id)` (ties are not returned in key order), text written from banks goes through `BankStrings.Truncate` (drops U+0000, never cuts a surrogate pair), date query parameters become UTC with `DateTime.ToUtcOffset()` and `GET api/bank-transactions/summary` loads one slim `BankTransactionPoint` per transaction (SQL Server can only take date parts in the stored offset and Npgsql in UTC, so no SQL expression is the same on both) and buckets by day/month/year in the user's `TimeZoneId` in the handler. A unique-key violation (`PostgresException` 23505, SQL Server 2601/2627) is a 409 `General.DuplicateEntry`. PostgreSQL stores microseconds, SQL Server 100 ns, so timestamps lose the 7th digit
+- Free PostgreSQL hosts checked in December 2026: Aiven (1 GB, stays up because of the Quartz jobs, recommended), Supabase (500 MB), Neon (100 compute-hours per month would be used up by the 5-minute bank sync)
 
 ## Angular Budget
 - `anyComponentStyle`: warning 16kB, error 24kB (`angular.json`)
@@ -211,10 +214,10 @@ Ports: API 8000 (http) / 8001 (https) locally, 8080 on Fly.io; SQL Server 8002 -
 - Initial bundle: ~630kB (warning threshold 600kB — not a real issue, ~163kB transferred)
 
 ## Gotchas
-- The API `Dockerfile` publishes ReadyToRun for `linux-x64`: `dotnet restore` must also get `-r linux-x64 /p:PublishReadyToRun=true`, otherwise the later `publish --no-restore` fails with NETSDK1094
+- The API `Dockerfile` publishes ReadyToRun for `linux-x64` or, when `TARGETARCH` is `arm64` (Raspberry Pi 5, profiles `backup` and `tunnel` of `docker-compose.yml`), `linux-arm64`: `dotnet restore` must get the same `-r <rid> /p:PublishReadyToRun=true`, otherwise the later `publish --no-restore` fails with NETSDK1094. Compose sets `MigrateOnStartup=true` (`MIGRATE_ON_STARTUP`), the top-level opt-in key (default `false` in `appsettings.json`) that runs `MigrateAsync()` at startup outside Development
 - `fly.toml` keeps one machine running (`min_machines_running = 1`) so requests do not hit a cold start and the Quartz jobs keep ticking
 - `src/Deed/Deed.Infrastructure/Persistence/Migrations` is in `.gitignore`: a fresh clone has no migrations. Create one (see command above) before running the API in Development or the integration tests
-- `docker-compose.yml` `dev` profile builds `src/WebUI/Dockerfile.dev`, which does not exist in the repo
-- `src/Deed/docker-compose*.yml` and `src/Deed/launchSettings.json` are Visual Studio copies with context `src/Deed`; use the root compose file from the CLI
+- There is no `Dockerfile.dev`; run `ng serve` on the host (it proxies to the API on `localhost:8000`)
+- There is one compose setup, at the repo root (`docker-compose.yml`, `docker-compose.dcproj`, build context `.`); `Deed.slnx` and `Deed.Api.csproj` point Visual Studio at that `.dcproj`. Do not add compose files under `src/Deed` or per-environment copies: environment differences (passwords, `ASPNETCORE_ENVIRONMENT`, provider, profiles) come from `.env`, which is git-ignored; never put a password in a compose file, appsettings file, script or doc
 - `ForwardedHeadersOptions` trusts any proxy (`KnownProxies` cleared), so the proxy key is what keeps forwarded headers honest: leave `ProxySettings:Key` set in production
 - `MemoryCacheSettings` is named "Memory" but backs the Redis cache

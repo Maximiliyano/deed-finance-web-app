@@ -85,7 +85,7 @@ export class CapitalsPanelComponent implements OnInit {
   private readonly bankConnections = inject(BankConnectionService);
   private readonly connections = toSignal(this.bankConnections.connections$, { initialValue: [] as BankConnection[] });
 
-  readonly period = this.store.activity;
+  readonly period = this.store.plan;
   readonly periodTotals = signal<ReadonlyMap<number, CapitalPeriodTotals>>(new Map());
   readonly isAnonymous = this.store.isAnonymous;
   readonly sortOptions: SortOption[] = [

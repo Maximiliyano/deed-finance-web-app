@@ -8,6 +8,7 @@
         <button type="button" class="btn btn-primary btn-sm" (click)="openAddCapital()">
           <i class="fas fa-plus"></i> Add
         </button>
+
         @if (!isAnonymous()) {
           <button type="button" class="btn btn-secondary btn-sm" (click)="openTransferDialog()">
             <i class="fas fa-exchange-alt"></i> Transfer
@@ -20,6 +21,7 @@
           </button>
         }
       }
+
       @if (canReorder()) {
         <button
           type="button"
@@ -36,6 +38,7 @@
       }
     </div>
   </div>
+
   @if (store.capitals().length > 0) {
     <div class="toolbar cap-toolbar">
       <input
@@ -58,6 +61,7 @@
     </div>
     <app-sort-toolbar [options]="sortOptions" [value]="sortBy()" (changed)="sortCapitals($event)" />
   }
+
   <app-panel-state
     [loading]="loading()"
     [empty]="capitals().length === 0"

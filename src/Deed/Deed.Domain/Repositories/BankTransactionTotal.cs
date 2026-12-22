@@ -7,8 +7,6 @@ public sealed record BankTransactionTotal(
     string? Currency,
     BankTransactionDirection Direction,
     BankTransactionType Type,
-    int Year,
-    int Month,
-    int Day,
+    DateOnly Start,
     decimal Amount,
     int Count);

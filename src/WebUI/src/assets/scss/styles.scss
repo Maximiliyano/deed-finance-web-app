@@ -1469,7 +1469,9 @@ body:has(app-mobile-dock) {
   }
 }
 
-.activity [id] {
+.dashboard [id] {
+  scroll-margin-top: 3.5rem;
+
   @include respond-to('md') {
     scroll-margin-top: 7rem;
   }

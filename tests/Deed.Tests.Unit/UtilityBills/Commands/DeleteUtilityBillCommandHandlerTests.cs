@@ -2,7 +2,6 @@ using Deed.Application.Auth;
 using Deed.Application.UtilityBills.Commands.Delete;
 using Deed.Application.UtilityBills.Specifications;
 using Deed.Domain.Entities;
-using Deed.Domain.Enums;
 using Deed.Domain.Errors;
 using Deed.Domain.Repositories;
 using FluentAssertions;

@@ -14,19 +14,7 @@
     }
   </nav>
 
-  @if (store.summary(); as summary) {
-    <app-finance-dashboard [summary]="summary" />
-  } @else {
-    <div class="section-spinner" id="kpi">
-      <span class="circle-spinner"></span>
-    </div>
-  }
-
-  @defer (on viewport) {
-    <app-budget-charts id="charts" />
-  } @placeholder {
-    <div class="section-spinner" id="charts"><span class="circle-spinner"></span></div>
-  }
+  <app-finance-dashboard />
 
   @defer (on viewport) {
     <app-budget-planner />
@@ -36,29 +24,25 @@
 
   <app-transfer-requests />
 
-  <section class="activity" aria-label="Capitals, expenses and incomes">
-    <app-activity-period />
+  @defer (on viewport) {
+    <app-capitals-panel />
+  } @placeholder {
+    <div class="section-spinner" id="capitals"><span class="circle-spinner"></span></div>
+  }
 
+  <div class="panel-row">
     @defer (on viewport) {
-      <app-capitals-panel />
+      <app-expenses-panel />
     } @placeholder {
-      <div class="section-spinner" id="capitals"><span class="circle-spinner"></span></div>
+      <div class="section-spinner" id="expenses"><span class="circle-spinner"></span></div>
     }
 
-    <div class="panel-row">
-      @defer (on viewport) {
-        <app-expenses-panel />
-      } @placeholder {
-        <div class="section-spinner" id="expenses"><span class="circle-spinner"></span></div>
-      }
-
-      @defer (on viewport) {
-        <app-incomes-panel />
-      } @placeholder {
-        <div class="section-spinner" id="incomes"><span class="circle-spinner"></span></div>
-      }
-    </div>
-  </section>
+    @defer (on viewport) {
+      <app-incomes-panel />
+    } @placeholder {
+      <div class="section-spinner" id="incomes"><span class="circle-spinner"></span></div>
+    }
+  </div>
 
   @defer (on viewport) {
     <app-utility-bills-panel />

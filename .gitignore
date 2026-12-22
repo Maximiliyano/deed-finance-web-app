@@ -426,3 +426,8 @@ src/WebUI/deno.lock
 /.claude
 /.idea
 /src/Deed/mssql-data/
+
+# Local environment and runtime data
+.env
+/data/
+/backups/

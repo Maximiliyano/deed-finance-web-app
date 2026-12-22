@@ -1,9 +1,9 @@
 using Deed.Application.Abstractions.Data;
 using Deed.Domain.Entities;
 using Deed.Domain.Repositories;
+using Deed.Infrastructure.Persistence.Postgres;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Deed.Infrastructure.Persistence;
 
@@ -62,13 +62,25 @@ public sealed class DeedDbContext(DbContextOptions<DeedDbContext> options)
         where TEntity : Entity
             => base.Set<TEntity>();
 
-    public async Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default)
-        => await Database.BeginTransactionAsync(cancellationToken);
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        base.ConfigureConventions(configurationBuilder);
+
+        if (Database.IsNpgsql())
+        {
+            configurationBuilder.Properties<DateTimeOffset>().HaveConversion<UtcDateTimeOffsetConverter>();
+        }
+    }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
 
         builder.ApplyConfigurationsFromAssembly(AssemblyReference.Assembly);
+
+        if (Database.IsNpgsql())
+        {
+            builder.ApplyPostgresConventions();
+        }
     }
 }

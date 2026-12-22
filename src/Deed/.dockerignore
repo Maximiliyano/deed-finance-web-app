@@ -1,7 +1,0 @@
-**/.vs
-**/bin
-**/obj
-**/.git
-**/mssql-data
-docker-compose*
-.dockerignore

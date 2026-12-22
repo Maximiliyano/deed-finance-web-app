@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } 
 import { SharedModule } from '../../../../../shared/shared.module';
 import { CategoryAmount } from '../../../models/category-amount';
 import { DashboardStore } from '../../../services/dashboard-store.service';
-import { PeriodBarComponent } from '../../period-bar/period-bar.component';
 import { ChartItem } from './chart-item';
 import { ChartSlice } from './chart-slice';
 import { ChartStyle } from './chart-style';
@@ -35,7 +34,7 @@ const writeStyle = (style: ChartStyle): void => {
   templateUrl: './budget-charts.component.html',
   styleUrl: './budget-charts.component.scss',
   standalone: true,
-  imports: [SharedModule, PeriodBarComponent],
+  imports: [SharedModule],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class BudgetChartsComponent {
@@ -72,23 +71,61 @@ export class BudgetChartsComponent {
   protected readonly incomeItems = computed(() => this.toChartItems(this.store.chartSummary()?.incomesByCategory));
   protected readonly expenseItems = computed(() => this.toChartItems(this.store.chartSummary()?.expensesByCategory));
 
-  protected readonly breakdown = computed(() =>
-    this.chartTab() === 'incomes'
-      ? {
+  protected readonly generalItems = computed<ChartItem[]>(() => {
+    const income = this.store.filteredIncome();
+    const loss = this.store.filteredLoss();
+    const net = income - loss;
+    const items: ChartItem[] = [];
+
+    if (loss > 0) {
+      items.push({
+        name: 'Expenses',
+        amount: loss,
+        pct: this.donutLossPct(),
+        color: 'var(--danger)'
+      })
+    }
+
+    if (net > 0) {
+      items.push({
+        name: 'Net profit',
+        amount: net,
+        pct: this.donutNetPct(),
+        color: 'var(--success)'
+      })
+    }
+
+    return items;
+  })
+
+  protected readonly breakdown = computed(() => {
+    switch (this.chartTab()) {
+      case "incomes":
+        return {
           title: 'Incomes by category',
           items: this.incomeItems(),
           total: this.store.filteredIncome(),
           tone: 'text-success',
           empty: 'No incomes for the selected capitals.'
-        }
-      : {
+        };
+      case "expenses":
+        return {
           title: 'Expenses by category',
           items: this.expenseItems(),
           total: this.store.chartSummary()?.totalExpense ?? 0,
           tone: 'text-danger',
           empty: 'No expenses for the selected capitals.'
-        }
-  );
+        };
+      default:
+        return {
+          title: 'Where the income goes',
+          items: this.generalItems(),
+          total: Math.max(this.store.filteredIncome(), this.store.filteredLoss()),
+          tone: 'text-success',
+          empty: 'No incomes or expenses for the selected capital'
+        };
+    }
+  });
 
   protected readonly slices = computed<ChartSlice[]>(() => {
     let offset = 0;
@@ -127,5 +164,9 @@ export class BudgetChartsComponent {
       pct: item.percentage,
       color: `var(--chart-${(index % PALETTE_SIZE) + 1})`
     }));
+  }
+
+  showStyles(): boolean {
+    return false;
   }
 }

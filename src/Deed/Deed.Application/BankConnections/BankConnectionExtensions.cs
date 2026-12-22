@@ -1,6 +1,5 @@
 using Deed.Application.BankConnections.Responses;
 using Deed.Domain.Entities;
-using Deed.Domain.Enums;
 
 namespace Deed.Application.BankConnections;
 

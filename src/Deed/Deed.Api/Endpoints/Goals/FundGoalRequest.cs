@@ -1,5 +1,3 @@
-using MediatR;
-
 namespace Deed.Api.Endpoints.Goals;
 
 internal sealed record FundGoalRequest(

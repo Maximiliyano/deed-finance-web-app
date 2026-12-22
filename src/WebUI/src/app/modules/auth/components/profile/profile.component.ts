@@ -121,7 +121,6 @@ export class ProfileComponent implements OnInit {
     )
   );
   readonly syncing = signal(false);
-  readonly motionFull = signal(readMotionMode() === 'full');
   readonly reorderOn = reorderEnabled;
   readonly aiSuggestions = signal(false);
   readonly refreshing = signal(false);
@@ -426,11 +425,6 @@ export class ProfileComponent implements OnInit {
 
   setReorder(enabled: boolean): void {
     setReorderEnabled(enabled);
-  }
-
-  setMotion(full: boolean): void {
-    applyMotionMode(full ? 'full' : 'system');
-    this.motionFull.set(full);
   }
 
   setAiSuggestions(enabled: boolean): void {

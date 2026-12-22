@@ -39,6 +39,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\src\Deed\Deed.Api\Deed.Api.csproj"/>
+        <ProjectReference Include="..\..\tools\Deed.DataMigrator\Deed.DataMigrator.csproj"/>
         <ProjectReference Include="..\Deed.Tests.Common\Deed.Tests.Common.csproj"/>
     </ItemGroup>
 

@@ -29,7 +29,6 @@ import { Goal } from '../../models/goal.model';
 import { BudgetEstimationDialogComponent } from '../budget-estimation-dialog/budget-estimation-dialog.component';
 import { BudgetEstimationDialogData } from '../budget-estimation-dialog/budget-estimation-dialog-data';
 import { BUDGET_BAR_COLORS } from './budget-planner.constants';
-import { PeriodBarComponent } from '../period-bar/period-bar.component';
 import { createReorderMode } from '../reorder/reorder-mode';
 import { EstimationSort } from './estimation-sort';
 
@@ -60,7 +59,6 @@ function sortEstimations(items: readonly BudgetEstimation[], by: EstimationSort)
     SharedModule,
     DragDropModule,
     SwipeRowDirective,
-    PeriodBarComponent,
     SortToolbarComponent,
     PanelStateComponent,
     MoveButtonsComponent
