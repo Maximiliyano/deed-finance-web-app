@@ -1,9 +1,7 @@
-import {Injectable, signal} from '@angular/core';
-import {applyMotionMode, readMotionMode} from "../../shared/utils/motion";
+import { Injectable, signal } from '@angular/core';
+import { applyMotionMode, readMotionMode } from '../../shared/utils/motion';
 
-@Injectable({
-  providedIn: 'root',
-})
+@Injectable({ providedIn: 'root' })
 export class MotionService {
   readonly full = signal(readMotionMode() === 'full');
 

@@ -45,22 +45,20 @@
       </div>
     }
 
-    @if (showStyles()) {
-      <div class="segmented chart-styles" role="radiogroup" aria-label="Chart style">
-        @for (option of styles; track option.key) {
-          <button
-            type="button"
-            role="radio"
-            class="segmented-btn"
-            [class.active]="chartStyle() === option.key"
-            [attr.aria-checked]="chartStyle() === option.key"
-            (click)="chartStyle.set(option.key)"
-          >
-            <i class="fas" [class]="option.icon" aria-hidden="true"></i> {{ option.label }}
-          </button>
-        }
-      </div>
-    }
+    <div class="segmented chart-styles" role="radiogroup" aria-label="Chart style">
+      @for (option of styles; track option.key) {
+        <button
+          type="button"
+          role="radio"
+          class="segmented-btn"
+          [class.active]="chartStyle() === option.key"
+          [attr.aria-checked]="chartStyle() === option.key"
+          (click)="chartStyle.set(option.key)"
+        >
+          <i class="fas" [class]="option.icon" aria-hidden="true"></i> {{ option.label }}
+        </button>
+      }
+    </div>
 
     @if (chartTab() === 'general' && chartStyle() === 'donut') {
       <div class="bp-chart-general">

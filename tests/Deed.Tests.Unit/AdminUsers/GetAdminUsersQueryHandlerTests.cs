@@ -9,7 +9,7 @@ namespace Deed.Tests.Unit.AdminUsers;
 public sealed class GetAdminUsersQueryHandlerTests
 {
     private const string AdminId = "auth0|admin";
-    
+
     private readonly IUserDirectoryRepository _repositoryMock = Substitute.For<IUserDirectoryRepository>();
     private readonly IUser _userMock = Substitute.For<IUser>();
 
@@ -73,7 +73,7 @@ public sealed class GetAdminUsersQueryHandlerTests
         result.Value.Items.Single().Counts.Capitals.Should().Be(0);
         result.Value.Items.Single().Counts.Expenses.Should().Be(0);
     }
-    
+
     [Fact]
     public async Task Handle_NoOtherUsers_ReturnsEmptyPage()
     {
@@ -84,11 +84,11 @@ public sealed class GetAdminUsersQueryHandlerTests
         _repositoryMock
             .GetDataCountsAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<string, UserDataCounts>());
-        
+
         // Act
         var result = await _handler.Handle(new GetAdminUsersQuery(), CancellationToken.None);
-        
-        // Arrange
+
+        // Assert
         result.IsSuccess.Should().BeTrue();
         result.Value.Total.Should().Be(0);
         result.Value.Items.Should().BeEmpty();

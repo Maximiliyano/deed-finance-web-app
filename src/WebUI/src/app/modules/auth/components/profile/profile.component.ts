@@ -30,7 +30,6 @@ import { BankProvider } from '../../../bank/models/bank-provider';
 import { BankAccountService } from '../../../bank/services/bank-account.service';
 import { CapitalService } from '../../../capital/services/capital.service';
 import { formatMoney } from '../../../bank/utils/bank-format';
-import { applyMotionMode, readMotionMode } from '../../../../shared/utils/motion';
 import { reorderEnabled, setReorderEnabled } from '../../../../shared/utils/reorder-preference';
 import { BankConnectionService } from '../../../bank/services/bank-connection.service';
 import { BankRuleService } from '../../../bank/services/bank-rule.service';

@@ -7,6 +7,8 @@ export interface FormField {
   input?: {
     type: 'text' | 'number' | 'checkbox' | 'password';
     placeholder?: string;
+    calculator?: boolean;
+    currencyControl?: string;
   };
   selectiveInput?: {
     data: Tag[];

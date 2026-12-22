@@ -62,6 +62,47 @@ public sealed class AdminUsersEndpointTests(DeedApiFactory factory)
     }
 
     [Fact]
+    public async Task ListUsers_NeverIncludesTheCallingAdminStepByStep()
+    {
+        // Arrange
+        string token = Guid.NewGuid().ToString("N")[..10];
+        string adminId = NewUserId("admin");
+        string otherId = NewUserId("other");
+        HttpClient admin = ClientFor(adminId, $"admin.{token}@example.com", admin: true);
+        HttpClient other = ClientFor(otherId, $"other.{token}@example.com");
+        await ApiHelpers.SaveSettingsAsync(admin);
+        await ApiHelpers.CreateCapitalAsync(admin, "UAH", 100m);
+
+        // Act
+        AdminUsersPageResponse? onlyAdmin = await admin.GetFromJsonAsync<AdminUsersPageResponse>($"/api/admin/users?search={token}");
+
+        // Assert
+        onlyAdmin.Should().NotBeNull();
+        onlyAdmin!.Total.Should().Be(0);
+        onlyAdmin.Items.Should().BeEmpty();
+
+        // Arrange
+        await ApiHelpers.SaveSettingsAsync(other);
+        await ApiHelpers.CreateCapitalAsync(other, "USD", 5m);
+
+        // Act
+        AdminUsersPageResponse? withOther = await admin.GetFromJsonAsync<AdminUsersPageResponse>($"/api/admin/users?search={token}");
+
+        // Assert
+        withOther!.Total.Should().Be(1);
+        withOther.Items.Should().ContainSingle(u => u.UserId == otherId);
+        withOther.Items.Should().NotContain(u => u.UserId == adminId);
+
+        // Act
+        HttpClient actingAdmin = ClientFor(adminId, $"admin.{token}@example.com", admin: true, actingAs: otherId);
+        AdminUsersPageResponse? whileActing = await actingAdmin.GetFromJsonAsync<AdminUsersPageResponse>($"/api/admin/users?search={token}");
+
+        // Assert
+        whileActing!.Items.Should().ContainSingle(u => u.UserId == otherId);
+        whileActing.Items.Should().NotContain(u => u.UserId == adminId);
+    }
+
+    [Fact]
     public async Task ActingAs_LetsAnAdminSeeAndChangeTheDataOfAnotherUserStepByStep()
     {
         // Arrange

@@ -33,11 +33,12 @@
         <i class="fas fa-users empty-icon"></i>
         @if (search()) {
           <p class="empty-title">No users found</p>
-          <p class="empty-hint">No other user matches "{{ search() }}"</p>
+          <p class="empty-hint">No other user matches "{{ search() }}". Try a different e-mail or user id.</p>
         } @else {
           <p class="empty-title">No other users yet</p>
           <p class="empty-hint">
-            Other users appear here after they create their first capital or save their settings. Your own account is not listed.
+            Other users appear here after they create their first capital or save their settings. Your own account is
+            not listed.
           </p>
         }
       </div>

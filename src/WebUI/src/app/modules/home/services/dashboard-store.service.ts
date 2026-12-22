@@ -24,17 +24,17 @@ import { PeriodState } from '../models/period-state';
 import { BudgetEstimationService } from './budget-estimation.service';
 import { DashboardService } from './dashboard.service';
 import { UserSettingsService } from './user-settings.service';
-import {PlanFilter} from "./plan-filter";
+import { PlanFilter } from './plan-filter';
 
 const CHARTS_KEY = 'deed-dashboard-charts';
 
 const readChartsVisible = (): boolean => {
   try {
-    return localStorage.getItem(CHARTS_KEY) === '1'
+    return localStorage.getItem(CHARTS_KEY) === '1';
   } catch {
     return false;
   }
-}
+};
 
 const writeChartsVisible = (visible: boolean): void => {
   try {
@@ -42,7 +42,7 @@ const writeChartsVisible = (visible: boolean): void => {
   } catch {
     return;
   }
-}
+};
 
 @Injectable({ providedIn: 'root' })
 export class DashboardStore {

@@ -78,29 +78,19 @@ export class BudgetChartsComponent {
     const items: ChartItem[] = [];
 
     if (loss > 0) {
-      items.push({
-        name: 'Expenses',
-        amount: loss,
-        pct: this.donutLossPct(),
-        color: 'var(--danger)'
-      })
+      items.push({ name: 'Expenses', amount: loss, pct: this.donutLossPct(), color: 'var(--danger)' });
     }
 
     if (net > 0) {
-      items.push({
-        name: 'Net profit',
-        amount: net,
-        pct: this.donutNetPct(),
-        color: 'var(--success)'
-      })
+      items.push({ name: 'Net profit', amount: net, pct: this.donutNetPct(), color: 'var(--success)' });
     }
 
     return items;
-  })
+  });
 
   protected readonly breakdown = computed(() => {
     switch (this.chartTab()) {
-      case "incomes":
+      case 'incomes':
         return {
           title: 'Incomes by category',
           items: this.incomeItems(),
@@ -108,7 +98,7 @@ export class BudgetChartsComponent {
           tone: 'text-success',
           empty: 'No incomes for the selected capitals.'
         };
-      case "expenses":
+      case 'expenses':
         return {
           title: 'Expenses by category',
           items: this.expenseItems(),
@@ -122,7 +112,7 @@ export class BudgetChartsComponent {
           items: this.generalItems(),
           total: Math.max(this.store.filteredIncome(), this.store.filteredLoss()),
           tone: 'text-success',
-          empty: 'No incomes or expenses for the selected capital'
+          empty: 'No incomes or expenses for the selected capitals.'
         };
     }
   });
@@ -164,9 +154,5 @@ export class BudgetChartsComponent {
       pct: item.percentage,
       color: `var(--chart-${(index % PALETTE_SIZE) + 1})`
     }));
-  }
-
-  showStyles(): boolean {
-    return false;
   }
 }

@@ -24,7 +24,18 @@
           @default {
             <label class="form-label" [for]="field.controlName">{{ field.label }}</label>
 
-            @if (field.input?.type === 'number') {
+            @if (field.input?.type === 'number' && field.input?.calculator) {
+              <div class="input-with-action">
+                <input
+                  appNumeric="calc"
+                  class="input"
+                  [id]="field.controlName"
+                  [formControlName]="field.controlName"
+                  [placeholder]="field.input?.placeholder ?? ''"
+                />
+                <app-calculator-button [control]="formControl(field.controlName)!" [currency]="currencyOf(field)" />
+              </div>
+            } @else if (field.input?.type === 'number') {
               <input
                 appNumeric
                 class="input"
