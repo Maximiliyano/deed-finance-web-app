@@ -27,11 +27,6 @@
   </div>
 
   <div id="period-panel" class="period-panel" role="group" aria-label="Period for the whole dashboard">
-    <div class="period-label">
-      <span class="icon-chip chip-primary"><i class="fas fa-calendar-days"></i></span>
-      <span class="period-title">Period</span>
-      <span class="period-hint">Whole dashboard</span>
-    </div>
     <app-period-bar [state]="store.plan" [flush]="true">
       @if (store.capitals().length > 1) {
         <div class="period-filter">

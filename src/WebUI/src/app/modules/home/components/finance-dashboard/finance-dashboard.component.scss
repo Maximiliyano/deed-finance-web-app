@@ -110,39 +110,6 @@
   display: flex;
 }
 
-.period-label {
-  display: none;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--border);
-
-  @include respond-to('sm') {
-    padding-inline: var(--space-5);
-  }
-
-  @include respond-to('md') {
-    display: flex;
-  }
-
-  @include respond-to('lg') {
-    flex: 0 0 auto;
-    border-bottom: none;
-    border-right: 1px solid var(--border);
-  }
-}
-
-.period-title {
-  font-size: 0.9375rem;
-  font-weight: 600;
-}
-
-.period-hint {
-  min-width: 0;
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-}
-
 app-period-bar {
   flex: 1 1 auto;
   min-width: 0;
