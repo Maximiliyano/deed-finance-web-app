@@ -44,4 +44,19 @@ internal sealed class IncomeRepository(IDeedDbContext context)
             .GroupBy(i => new { i.CategoryId, i.Category!.Name, i.Capital!.Currency })
             .Select(g => new CategoryAmount(g.Key.CategoryId, g.Key.Name, g.Key.Currency, g.Sum(i => i.Amount)))
             .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<CategoryPoint>> GetCategoryPointsAsync(
+        string createdBy,
+        IReadOnlyCollection<int>? capitalIds,
+        DateTimeOffset periodStart,
+        DateTimeOffset periodEnd,
+        CancellationToken cancellationToken = default) =>
+        await DbSet
+            .AsNoTracking()
+            .Where(i => i.CreatedBy == createdBy
+                && (capitalIds == null || capitalIds.Contains(i.CapitalId))
+                && i.PaymentDate >= periodStart
+                && i.PaymentDate < periodEnd)
+            .Select(i => new CategoryPoint(i.CategoryId, i.Category!.Name, i.Capital!.Currency, i.PaymentDate, i.Amount))
+            .ToListAsync(cancellationToken);
 }

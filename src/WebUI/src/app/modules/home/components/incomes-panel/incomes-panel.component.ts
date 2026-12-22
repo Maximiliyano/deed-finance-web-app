@@ -12,18 +12,15 @@ import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-i
 import { moveItemInArray } from '@angular/cdk/drag-drop';
 import { catchError, of, switchMap } from 'rxjs';
 import { CategoryType } from '../../../../core/types/category-type';
-import { DialogService } from '../../../../shared/components/dialogs/services/dialog.service';
 import { PanelStateComponent } from '../../../../shared/components/panel-state/panel-state.component';
 import {
   AMOUNT_SORT_OPTIONS,
   SortToolbarComponent
 } from '../../../../shared/components/sort-toolbar/sort-toolbar.component';
 import { AmountSort } from '../../../../shared/components/sort-toolbar/amount-sort';
-import { PopupMessageService } from '../../../../shared/services/popup-message.service';
 import { SectionLoadingService } from '../../../../shared/services/section-loading.service';
 import { SharedModule } from '../../../../shared/shared.module';
 import { reorderEnabled } from '../../../../shared/utils/reorder-preference';
-import { CapitalService } from '../../../capital/services/capital.service';
 import { CategoryResponse } from '../../../category/models/category-model';
 import { CategoryService } from '../../../category/services/category.service';
 import { IncomeResponse } from '../../../incomes/models/income-response';
@@ -35,9 +32,8 @@ import { BreakdownItem } from '../category-breakdown/breakdown-item';
 import { ReorderEvent } from '../category-breakdown/reorder-event';
 import { BreakdownSearch, searchGroups, sortGroups } from '../category-breakdown/breakdown-search';
 import { injectReorderMode } from '../category-breakdown/reorder-mode';
-import { CategoryRulePromptService } from '../../services/category-rule-prompt.service';
 import { QuickAddService } from '../../services/quick-add.service';
-import { QuickTransactionDialogComponent } from '../quick-transaction-dialog/quick-transaction-dialog.component';
+import { TransactionActionsService } from '../../services/transaction-actions.service';
 
 @Component({
   selector: 'app-incomes-panel',
@@ -50,13 +46,10 @@ import { QuickTransactionDialogComponent } from '../quick-transaction-dialog/qui
 export class IncomesPanelComponent implements OnInit {
   private readonly incomeService = inject(IncomeService);
   private readonly categoryService = inject(CategoryService);
-  private readonly capitalService = inject(CapitalService);
-  private readonly dialogService = inject(DialogService);
-  private readonly rulePrompt = inject(CategoryRulePromptService);
-  private readonly popup = inject(PopupMessageService);
   private readonly sectionLoading = inject(SectionLoadingService);
   protected readonly store = inject(DashboardStore);
   private readonly quickAdd = inject(QuickAddService);
+  private readonly actions = inject(TransactionActionsService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly sortOptions = AMOUNT_SORT_OPTIONS;
@@ -183,78 +176,15 @@ export class IncomesPanelComponent implements OnInit {
   }
 
   protected duplicateIncome(item: BreakdownItem): void {
-    void this.quickAdd.addTransaction('income', {
-      capitalId: item.capitalId,
-      categoryId: item.categoryId,
-      amount: item.amount,
-      purpose: item.purpose,
-      tagNames: null
-    });
+    this.actions.duplicate('income', item);
   }
 
   protected editIncome(item: BreakdownItem): void {
-    const editItem = {
-      id: item.id,
-      capitalId: item.capitalId,
-      categoryId: item.categoryId,
-      amount: item.amount,
-      paymentDate: item.paymentDate,
-      purpose: item.purpose
-    };
-
-    const ref = this.dialogService.open(QuickTransactionDialogComponent, {
-      data: {
-        type: 'income',
-        capitals: this.store.capitals(),
-        categories: this.categories(),
-        editItem,
-        detailsOnly: this.store.managedCapitalIds().has(item.capitalId)
-      }
-    });
-
-    ref.afterClosed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(result => {
-      if (!result) return;
-
-      this.incomeService
-        .update({
-          id: result.id,
-          categoryId: result.categoryId,
-          amount: result.amount,
-          purpose: result.purpose,
-          paymentDate: result.date
-        })
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({
-          next: () => {
-            this.popup.success('Income updated');
-            this.capitalService.refresh();
-            this.rulePrompt.handle({
-              kind: 'income',
-              id: result.id,
-              categoryId: result.categoryId,
-              categoryName: this.categories().find(category => category.id === result.categoryId)?.name ?? '',
-              purpose: item.purpose,
-              categoryChanged: result.categoryId !== item.categoryId,
-              bankRow: this.store.managedCapitalIds().has(item.capitalId),
-              lock: result.lockRule ?? null
-            });
-          },
-          error: () => this.popup.error('Failed to update income')
-        });
-    });
+    this.actions.edit('income', item, this.categories());
   }
 
   protected deleteIncome(id: number): void {
-    this.incomeService
-      .delete(id)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.popup.success('Income deleted');
-          this.capitalService.refresh();
-        },
-        error: () => this.popup.error('Failed to delete income')
-      });
+    this.actions.remove('income', id);
   }
 
   private rebuild(): void {

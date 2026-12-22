@@ -3,18 +3,15 @@ import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-i
 import { moveItemInArray } from '@angular/cdk/drag-drop';
 import { catchError, of, switchMap } from 'rxjs';
 import { CategoryType } from '../../../../core/types/category-type';
-import { DialogService } from '../../../../shared/components/dialogs/services/dialog.service';
 import { PanelStateComponent } from '../../../../shared/components/panel-state/panel-state.component';
 import {
   AMOUNT_SORT_OPTIONS,
   SortToolbarComponent
 } from '../../../../shared/components/sort-toolbar/sort-toolbar.component';
 import { AmountSort } from '../../../../shared/components/sort-toolbar/amount-sort';
-import { PopupMessageService } from '../../../../shared/services/popup-message.service';
 import { SectionLoadingService } from '../../../../shared/services/section-loading.service';
 import { SharedModule } from '../../../../shared/shared.module';
 import { reorderEnabled } from '../../../../shared/utils/reorder-preference';
-import { CapitalService } from '../../../capital/services/capital.service';
 import { CategoryResponse } from '../../../category/models/category-model';
 import { CategoryService } from '../../../category/services/category.service';
 import { ExpenseCategoryResponse } from '../../../expense/models/expense-category-response';
@@ -27,9 +24,8 @@ import { BreakdownItem } from '../category-breakdown/breakdown-item';
 import { ReorderEvent } from '../category-breakdown/reorder-event';
 import { BreakdownSearch, searchGroups, sortGroups } from '../category-breakdown/breakdown-search';
 import { injectReorderMode } from '../category-breakdown/reorder-mode';
-import { CategoryRulePromptService } from '../../services/category-rule-prompt.service';
 import { QuickAddService } from '../../services/quick-add.service';
-import { QuickTransactionDialogComponent } from '../quick-transaction-dialog/quick-transaction-dialog.component';
+import { TransactionActionsService } from '../../services/transaction-actions.service';
 
 const LIMIT_MONTHS: Partial<Record<PeriodFilter, number>> = { month: 1, year: 12 };
 
@@ -44,13 +40,10 @@ const LIMIT_MONTHS: Partial<Record<PeriodFilter, number>> = { month: 1, year: 12
 export class ExpensesPanelComponent implements OnInit {
   private readonly expenseService = inject(ExpenseService);
   private readonly categoryService = inject(CategoryService);
-  private readonly capitalService = inject(CapitalService);
-  private readonly dialogService = inject(DialogService);
-  private readonly rulePrompt = inject(CategoryRulePromptService);
-  private readonly popup = inject(PopupMessageService);
   private readonly sectionLoading = inject(SectionLoadingService);
   protected readonly store = inject(DashboardStore);
   private readonly quickAdd = inject(QuickAddService);
+  private readonly actions = inject(TransactionActionsService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly sortOptions = AMOUNT_SORT_OPTIONS;
@@ -206,80 +199,15 @@ export class ExpensesPanelComponent implements OnInit {
   }
 
   protected duplicateExpense(item: BreakdownItem): void {
-    void this.quickAdd.addTransaction('expense', {
-      capitalId: item.capitalId,
-      categoryId: item.categoryId,
-      amount: item.amount,
-      purpose: item.purpose,
-      tagNames: item.tagNames ?? null
-    });
+    this.actions.duplicate('expense', item);
   }
 
   protected editExpense(item: BreakdownItem): void {
-    const editItem = {
-      id: item.id,
-      capitalId: item.capitalId,
-      categoryId: item.categoryId,
-      amount: item.amount,
-      paymentDate: item.paymentDate,
-      purpose: item.purpose,
-      tagNames: item.tagNames ?? null
-    };
-
-    const ref = this.dialogService.open(QuickTransactionDialogComponent, {
-      data: {
-        type: 'expense',
-        capitals: this.store.capitals(),
-        categories: this.categories(),
-        editItem,
-        detailsOnly: this.store.managedCapitalIds().has(item.capitalId)
-      }
-    });
-
-    ref.afterClosed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(result => {
-      if (!result) return;
-
-      this.expenseService
-        .update({
-          id: result.id,
-          categoryId: result.categoryId,
-          amount: result.amount,
-          purpose: result.purpose,
-          date: result.date,
-          tagNames: result.tagNames
-        })
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({
-          next: () => {
-            this.popup.success('Expense updated');
-            this.capitalService.refresh();
-            this.rulePrompt.handle({
-              kind: 'expense',
-              id: result.id,
-              categoryId: result.categoryId,
-              categoryName: this.categories().find(category => category.id === result.categoryId)?.name ?? '',
-              purpose: item.purpose,
-              categoryChanged: result.categoryId !== item.categoryId,
-              bankRow: this.store.managedCapitalIds().has(item.capitalId),
-              lock: result.lockRule ?? null
-            });
-          },
-          error: () => this.popup.error('Failed to update expense')
-        });
-    });
+    this.actions.edit('expense', item, this.categories());
   }
 
   protected deleteExpense(id: number): void {
-    this.expenseService
-      .delete(id)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.popup.success('Expense deleted');
-          this.capitalService.refresh();
-        },
-        error: () => this.popup.error('Failed to delete expense')
-      });
+    this.actions.remove('expense', id);
   }
 
   private applySort(data: ExpenseCategoryResponse[]): ExpenseCategoryResponse[] {

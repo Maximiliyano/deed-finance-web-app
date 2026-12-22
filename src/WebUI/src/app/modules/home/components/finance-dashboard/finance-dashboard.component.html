@@ -41,26 +41,28 @@
 </div>
 
 @if (store.summary(); as summary) {
-  <section id="kpi" class="ledger" aria-label="Financial summary">
-    <div class="ledger-lead">
-      <span class="ledger-label">Total capital</span>
-      @if (summary.totalCapital) {
-        <span
-          class="ledger-lead-value"
-          [appCountUp]="summary.totalCapital"
-          [countUpCurrency]="store.userCurrency()"
-        ></span>
-        @if (store.showDualCurrency()) {
+  <section id="kpi" class="ledger" [class.ledger-wide]="store.showCharts()" aria-label="Financial summary">
+    @if (!store.showCharts()) {
+      <div class="ledger-lead">
+        <span class="ledger-label">Total capital</span>
+        @if (summary.totalCapital) {
           <span
-            class="ledger-alt"
-            [appCountUp]="summary.totalCapitalInDefaultCurrency"
-            [countUpCurrency]="defaultCurrency"
+            class="ledger-lead-value"
+            [appCountUp]="summary.totalCapital"
+            [countUpCurrency]="store.userCurrency()"
           ></span>
+          @if (store.showDualCurrency()) {
+            <span
+              class="ledger-alt"
+              [appCountUp]="summary.totalCapitalInDefaultCurrency"
+              [countUpCurrency]="defaultCurrency"
+            ></span>
+          }
+        } @else {
+          <span class="ledger-empty">No capitals yet</span>
         }
-      } @else {
-        <span class="ledger-empty">No capitals yet</span>
-      }
-    </div>
+      </div>
+    }
 
     @let result = profit();
     <div class="ledger-period">

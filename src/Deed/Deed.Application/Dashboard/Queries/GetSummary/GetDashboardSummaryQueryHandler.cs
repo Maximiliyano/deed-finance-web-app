@@ -52,8 +52,8 @@ internal sealed class GetDashboardSummaryQueryHandler(
         var budgets = await GetBudgetsAsync(query, capitalIds, cancellationToken).ConfigureAwait(false);
 
         var includedCapitals = capitals.Where(c => c.IncludeInTotal).ToList();
-        var incomesByCategory = Aggregate(incomes, converter, currency);
-        var expensesByCategory = Aggregate(expenses, converter, currency);
+        var incomesByCategory = DashboardAggregation.ByCategory(incomes, converter, currency);
+        var expensesByCategory = DashboardAggregation.ByCategory(expenses, converter, currency);
 
         return new DashboardSummaryResponse(
             currency.ToString(),
@@ -101,23 +101,5 @@ internal sealed class GetDashboardSummaryQueryHandler(
         var settings = await userSettingsRepository.GetAsync(user.Id, cancellationToken).ConfigureAwait(false);
 
         return settings is null || settings.Currency == CurrencyType.None ? DefaultCurrency : settings.Currency;
-    }
-
-    private static List<CategoryAmountResponse> Aggregate(
-        IEnumerable<CategoryAmount> rows,
-        CurrencyConverter converter,
-        CurrencyType currency)
-    {
-        var categories = rows
-            .GroupBy(r => (r.CategoryId, r.CategoryName))
-            .Select(g => (g.Key.CategoryId, g.Key.CategoryName, Amount: g.Sum(r => converter.Convert(r.Total, r.Currency, currency))))
-            .Where(c => c.Amount > 0)
-            .ToList();
-
-        var total = categories.Sum(c => c.Amount);
-
-        return [.. categories
-            .OrderByDescending(c => c.Amount)
-            .Select(c => new CategoryAmountResponse(c.CategoryId, c.CategoryName, c.Amount, total > 0 ? c.Amount / total * 100 : 0))];
     }
 }

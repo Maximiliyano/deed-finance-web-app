@@ -132,6 +132,52 @@
             }}</span>
           </div>
 
+          <ng-template #legend>
+            <div class="bp-spend-legend">
+              @for (item of data.items; track item.name) {
+                <button
+                  type="button"
+                  class="bp-legend-btn bp-spend-legend-item"
+                  [class.is-selected]="selected() === item.name"
+                  [attr.aria-pressed]="selected() === item.name"
+                  (click)="select(item)"
+                >
+                  <span class="bp-spend-dot" [style.background-color]="item.color"></span>
+                  <span class="bp-spend-name">{{ item.name }}</span>
+                  <span class="bp-spend-amount">{{ item.amount | currencySymbol: store.chartCurrency() }}</span>
+                  <span class="bp-spend-pct">{{ item.pct | number: '1.0-1' }}%</span>
+                </button>
+              }
+            </div>
+          </ng-template>
+
+          <ng-template #ranked let-list>
+            <ul class="bp-ranked">
+              @for (item of list; track item.name) {
+                <li>
+                  <button
+                    type="button"
+                    class="bp-ranked-row"
+                    [class.is-selected]="selected() === item.name"
+                    [attr.aria-pressed]="selected() === item.name"
+                    (click)="select(item)"
+                  >
+                    <span class="bp-ranked-name">{{ item.name }}</span>
+                    <span class="bp-ranked-amount">{{ item.amount | currencySymbol: store.chartCurrency() }}</span>
+                    <span class="bp-ranked-track">
+                      <span
+                        class="bp-ranked-fill"
+                        [style.width.%]="item.pct"
+                        [style.background-color]="item.color"
+                      ></span>
+                    </span>
+                    <span class="bp-ranked-pct">{{ item.pct | number: '1.0-1' }}%</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          </ng-template>
+
           @switch (chartStyle()) {
             @case ('donut') {
               <div class="bp-chart-general">
@@ -180,30 +226,108 @@
               </div>
             }
             @case ('bars') {
-              <ul class="bp-ranked">
-                @for (item of data.items; track item.name) {
-                  <li>
-                    <button
-                      type="button"
-                      class="bp-ranked-row"
-                      [class.is-selected]="selected() === item.name"
-                      [attr.aria-pressed]="selected() === item.name"
-                      (click)="select(item)"
-                    >
-                      <span class="bp-ranked-name">{{ item.name }}</span>
-                      <span class="bp-ranked-amount">{{ item.amount | currencySymbol: store.chartCurrency() }}</span>
-                      <span class="bp-ranked-track">
-                        <span
-                          class="bp-ranked-fill"
-                          [style.width.%]="item.pct"
-                          [style.background-color]="item.color"
-                        ></span>
-                      </span>
-                      <span class="bp-ranked-pct">{{ item.pct | number: '1.0-1' }}%</span>
-                    </button>
-                  </li>
+              <ng-container *ngTemplateOutlet="ranked; context: { $implicit: data.items }" />
+            }
+            @case ('columns') {
+              @if (monthlyMode()) {
+                <ul class="bp-months">
+                  @for (col of monthColumns(); track col.month) {
+                    <li class="bp-month-item" [class.is-general]="chartTab() === 'general'">
+                      <button
+                        type="button"
+                        class="bp-month"
+                        [class.is-selected]="selectedMonth() === col.month"
+                        [attr.aria-pressed]="selectedMonth() === col.month"
+                        [attr.aria-label]="col.description"
+                        (click)="selectMonth(col.month)"
+                      >
+                        <span class="bp-month-plot">
+                          @if (chartTab() === 'general') {
+                            <span class="bp-month-bar bar-income" [style.height.%]="col.incomeHeight">
+                              <span class="bp-month-amount">{{ compact(col.income) }}</span>
+                            </span>
+                            <span class="bp-month-bar bar-expense" [style.height.%]="col.expenseHeight">
+                              <span class="bp-month-amount">{{ compact(col.expense) }}</span>
+                            </span>
+                          } @else {
+                            <span class="bp-month-bar bp-month-stack" [style.height.%]="col.height">
+                              <span class="bp-month-amount">{{ compact(col.total) }}</span>
+                              @for (seg of col.segments; track seg.name) {
+                                <span
+                                  class="bp-month-seg"
+                                  [class.is-dim]="selected() !== null && selected() !== seg.name"
+                                  [style.flex-grow]="seg.amount"
+                                  [style.background-color]="seg.color"
+                                ></span>
+                              }
+                            </span>
+                          }
+                        </span>
+                        <span class="bp-month-label">{{ col.label }}</span>
+                      </button>
+                    </li>
+                  }
+                </ul>
+                @if (chartTab() === 'general') {
+                  <div class="bp-month-key">
+                    <span><span class="bp-spend-dot dot-income"></span> Income</span>
+                    <span><span class="bp-spend-dot dot-loss"></span> Expenses</span>
+                  </div>
+                } @else {
+                  <ng-container *ngTemplateOutlet="legend" />
                 }
-              </ul>
+                @if (monthDetail(); as month) {
+                  <div class="bp-month-detail">
+                    <div class="bp-month-detail-head">
+                      <strong>{{ month.title }}</strong>
+                      <span class="text-success"
+                        >Income {{ month.income | currencySymbol: store.chartCurrency() }}</span
+                      >
+                      <span class="text-danger"
+                        >Expenses {{ month.expense | currencySymbol: store.chartCurrency() }}</span
+                      >
+                      <span [class]="month.income >= month.expense ? 'text-success' : 'text-danger'"
+                        >Net {{ month.income - month.expense | currencySymbol: store.chartCurrency() }}</span
+                      >
+                    </div>
+                    @if (month.items.length > 0) {
+                      <ng-container *ngTemplateOutlet="ranked; context: { $implicit: month.items }" />
+                    }
+                  </div>
+                }
+              } @else {
+                <ul class="bp-columns">
+                  @for (item of data.items; track item.name) {
+                    <li class="bp-column-item">
+                      <button
+                        type="button"
+                        class="bp-column"
+                        [class.is-selected]="selected() === item.name"
+                        [attr.aria-pressed]="selected() === item.name"
+                        [attr.aria-label]="
+                          item.name +
+                          ', ' +
+                          (item.amount | currencySymbol: store.chartCurrency()) +
+                          ', ' +
+                          (item.pct | number: '1.0-1') +
+                          '%'
+                        "
+                        (click)="select(item)"
+                      >
+                        <span class="bp-column-pct">{{ item.pct | number: '1.0-0' }}%</span>
+                        <span class="bp-column-track">
+                          <span
+                            class="bp-column-fill"
+                            [style.height.%]="(item.pct / maxPct()) * 100"
+                            [style.background-color]="item.color"
+                          ></span>
+                        </span>
+                        <span class="bp-column-name">{{ item.name }}</span>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
             }
             @case ('stacked') {
               <div class="bp-spend-bar">
@@ -223,22 +347,7 @@
                   </button>
                 }
               </div>
-              <div class="bp-spend-legend">
-                @for (item of data.items; track item.name) {
-                  <button
-                    type="button"
-                    class="bp-legend-btn bp-spend-legend-item"
-                    [class.is-selected]="selected() === item.name"
-                    [attr.aria-pressed]="selected() === item.name"
-                    (click)="select(item)"
-                  >
-                    <span class="bp-spend-dot" [style.background-color]="item.color"></span>
-                    <span class="bp-spend-name">{{ item.name }}</span>
-                    <span class="bp-spend-amount">{{ item.amount | currencySymbol: store.chartCurrency() }}</span>
-                    <span class="bp-spend-pct">{{ item.pct | number: '1.0-1' }}%</span>
-                  </button>
-                }
-              </div>
+              <ng-container *ngTemplateOutlet="legend" />
             }
             @case ('tiles') {
               <div class="bp-tiles">
@@ -269,9 +378,32 @@
                 total
               </span>
             } @else {
-              <span class="text-muted">Tap a slice, bar or tile to see its amount.</span>
+              <span class="text-muted">
+                @if (monthlyMode()) {
+                  Tap a month for its breakdown, or a category to list its transactions.
+                } @else {
+                  Tap a slice, bar or tile to see its amount.
+                }
+              </span>
             }
           </p>
+
+          @if (transactionGroups().length > 0) {
+            <app-category-breakdown
+              class="bp-transactions"
+              [groups]="transactionGroups()"
+              [currency]="store.userCurrency()"
+              [entity]="kind()"
+              [tone]="kind() === 'income' ? 'success' : 'danger'"
+              [autoExpand]="true"
+              [readonly]="store.isAnonymous()"
+              [lockedCapitalIds]="store.managedCapitalIds()"
+              [capitalNames]="capitalNames()"
+              (edit)="editTransaction($event)"
+              (removed)="removeTransaction($event)"
+              (duplicate)="duplicateTransaction($event)"
+            />
+          }
         </div>
       } @else {
         <div class="empty-state compact">
