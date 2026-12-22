@@ -1,5 +1,4 @@
 using Deed.Application.Abstractions.Data;
-using Deed.Domain.Constants;
 using Deed.Domain.Entities;
 using Deed.Domain.Enums;
 using Deed.Domain.Repositories;

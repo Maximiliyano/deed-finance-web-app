@@ -4,16 +4,14 @@
   display: block;
 }
 
+.bp-chart-head {
+  margin-bottom: var(--space-3);
+}
+
 .bp-charts {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: var(--space-4);
-  background: var(--surface-2);
-
-  @include respond-to('md') {
-    padding: var(--space-5);
-  }
 }
 
 .bp-capital-filter {
@@ -64,18 +62,18 @@
 .bp-donut-track {
   fill: none;
   stroke: var(--border-2);
-  stroke-width: 5;
+  stroke-width: 3;
 }
 .bp-donut-loss {
   fill: none;
   stroke: var(--danger);
-  stroke-width: 5;
+  stroke-width: 3;
   transition: stroke-dasharray 0.4s;
 }
 .bp-donut-net {
   fill: none;
   stroke: var(--success);
-  stroke-width: 5;
+  stroke-width: 3;
   transition:
     stroke-dasharray 0.4s,
     stroke-dashoffset 0.4s;
@@ -86,14 +84,14 @@
 }
 .bp-donut-slice {
   fill: none;
-  stroke-width: 5;
+  stroke-width: 3;
   cursor: pointer;
   transition:
     stroke-width var(--t),
     opacity var(--t);
 
   &.is-selected {
-    stroke-width: 6.5;
+    stroke-width: 3.5;
   }
 }
 

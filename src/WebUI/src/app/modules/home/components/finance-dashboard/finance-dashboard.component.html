@@ -1,53 +1,149 @@
-<section id="kpi" class="ledger" aria-label="Financial summary">
-  <div class="ledger-lead">
-    <span class="ledger-label">Total capital</span>
-    @if (summary().totalCapital) {
-      <span class="ledger-lead-value" [appCountUp]="summary().totalCapital" [countUpCurrency]="store.userCurrency()"></span>
-      @if (store.showDualCurrency()) {
-        <span class="ledger-alt" [appCountUp]="summary().totalCapitalInDefaultCurrency" [countUpCurrency]="defaultCurrency"></span>
+<div class="period-dock" [class.open]="periodOpen()">
+  <div class="period-compact">
+    @if (store.planFilter() !== 'custom') {
+      <button type="button" class="icon-btn period-step" aria-label="Previous period" (click)="store.shiftPeriod(-1)">
+        <i class="fas fa-chevron-left"></i>
+      </button>
+    }
+    <button
+      type="button"
+      class="period-summary"
+      aria-controls="period-panel"
+      [attr.aria-expanded]="periodOpen()"
+      (click)="periodOpen.set(!periodOpen())"
+    >
+      <i class="fas fa-calendar-days" aria-hidden="true"></i>
+      <span class="period-summary-label">{{ periodLabel() }}</span>
+      @if(store.hasCapitalFilter()) {
+        <span class="period-summary-dot" role="img" aria-label="Capital filter is on"></span>
       }
-    } @else {
-      <span class="ledger-empty">No capitals yet</span>
+      <i class="fas fa-chevron-down period-summary-caret" aria-hidden="true"></i>
+    </button>
+    @if (store.planFilter() !== 'custom') {
+      <button type="button" class="icon-btn period-step" aria-label="Next period" (click)="store.shiftPeriod(1)">
+        <i class="fas fa-chevron-right"></i>
+      </button>
     }
   </div>
 
-  @let result = profit();
-  <div class="ledger-period">
-    <span class="ledger-label">{{ periodLabel() }}</span>
-    <div class="ledger-equation">
-      <div class="ledger-term">
-        <span class="ledger-term-label">Income</span>
-        <span class="ledger-num text-success" [appCountUp]="summary().totalIncome" [countUpCurrency]="store.userCurrency()"></span>
-        @if (store.showDualCurrency()) {
-          <span class="ledger-alt" [appCountUp]="summary().totalIncomeInDefaultCurrency" [countUpCurrency]="defaultCurrency"></span>
+  <div id="period-panel" class="period-panel" role="group" aria-label="Period for the whole dashboard">
+    <app-period-bar [state]="store.plan" [flush]="true" />
+    @if (store.capitals().length > 1) {
+      <div class="activity-filter">
+        <app-capital-filter />
+        @if (store.hasCapitalFilter()) {
+          <button type="button" class="btn btn-ghost btn-sm" (click)="store.clearCapitals()">Show all</button>
         }
       </div>
-      <span class="ledger-op" aria-hidden="true">&minus;</span>
-      <div class="ledger-term">
-        <span class="ledger-term-label">Expenses</span>
-        <span class="ledger-num text-danger" [appCountUp]="summary().totalExpense" [countUpCurrency]="store.userCurrency()"></span>
+    }
+  </div>
+</div>
+
+@if (store.summary(); as summary) {
+  <section id="kpi" class="ledger" aria-label="Financial summary">
+    <div class="ledger-lead">
+      <span class="ledger-label">Total capital</span>
+      @if (summary.totalCapital) {
+        <span class="ledger-lead-value" [appCountUp]="summary.totalCapital" [countUpCurrency]="store.userCurrency()"></span>
         @if (store.showDualCurrency()) {
-          <span class="ledger-alt" [appCountUp]="summary().totalExpenseInDefaultCurrency" [countUpCurrency]="defaultCurrency"></span>
+          <span class="ledger-alt" [appCountUp]="summary.totalCapitalInDefaultCurrency" [countUpCurrency]="defaultCurrency"></span>
         }
-      </div>
-      <span class="ledger-op" aria-hidden="true">=</span>
-      <div class="ledger-term ledger-term--net">
-        <span class="ledger-term-label">{{
-          result.amount > 0 ? 'Surplus' : result.amount < 0 ? 'Deficit' : 'Break-even'
-        }}</span>
-        <span
-          class="ledger-num"
-          [class.text-success]="result.amount > 0"
-          [class.text-danger]="result.amount < 0"
-          [appCountUp]="result.amount"
-          [countUpCurrency]="store.userCurrency()"
-        ></span>
-        @if (store.showDualCurrency()) {
-          <span class="ledger-alt" [appCountUp]="result.inDefaultCurrency" [countUpCurrency]="defaultCurrency"></span>
-        }
+      } @else {
+        <span class="ledger-empty">No capitals yet</span>
+      }
+    </div>
+
+    @let result = profit();
+    <div class="ledger-period">
+    <div class="ledger-period-head">
+      <span class="ledger-label">{{ periodLabel() }}</span>
+      <div class="segmented ledger-view" role="tablist" aria-label="Dashboard view">
+        <button
+          type="button"
+          role="tab"
+          class="segmented-btn"
+          [class.active]="!store.showCharts()"
+          [attr.aria-selected]="!store.showCharts()"
+          (click)="store.setCharts(false)"
+        >
+          <i class="fas fa-scale-balanced" aria-hidden="true"></i> Summary
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          class="segmented-btn"
+          [class.active]="store.showCharts()"
+          [attr.aria-selected]="store.showCharts()"
+          (click)="store.setCharts(true)"
+        >
+          <i class="fas fa-chart-pie" aria-hidden="true"></i> Charts
+        </button>
       </div>
     </div>
-  </div>
 
-  <app-period-bar class="ledger-bar" [state]="store.plan" [flush]="true" />
-</section>
+    @if (store.showCharts()) {
+      @defer (on immediate) {
+        <app-budget-charts id="charts" class="ledger-charts" />
+      } @placeholder {
+        <div id="charts" class="section-spinner ledger-charts"><span class="circle-spinner"></span></div>
+      }
+    }
+    @else {
+      <div class="ledger-equation">
+        <div class="ledger-term">
+          <span class="ledger-term-label">Income</span>
+          <span class="ledger-num text-success" [appCountUp]="summary.totalIncome" [countUpCurrency]="store.userCurrency()"></span>
+          @if (store.showDualCurrency()) {
+            <span class="ledger-alt" [appCountUp]="summary.totalIncomeInDefaultCurrency" [countUpCurrency]="defaultCurrency"></span>
+          }
+        </div>
+
+        <span class="ledger-op" aria-hidden="true">&minus;</span>
+
+        <div class="ledger-term">
+          <span class="ledger-term-label">Expenses</span>
+          <span
+            class="ledger-num text-danger"
+            [appCountUp]="summary.totalExpense"
+            [countUpCurrency]="store.userCurrency()"
+          ></span>
+          @if (store.showDualCurrency()) {
+            <span
+              class="ledger-alt"
+              [appCountUp]="summary.totalExpenseInDefaultCurrency"
+              [countUpCurrency]="defaultCurrency"
+            ></span>
+          }
+        </div>
+
+        <span class="ledger-op" aria-hidden="true">=</span>
+
+        <div class="ledger-term ledger-term--net">
+          <span class="ledger-term-label">{{
+            result.amount > 0 ? 'Surplus' : result.amount < 0 ? 'Deficit' : 'Break-even'
+          }}</span>
+          <span
+            class="ledger-num"
+            [class.text-success]="result.amount > 0"
+            [class.text-danger]="result.amount < 0"
+            [appCountUp]="result.amount"
+            [countUpCurrency]="store.userCurrency()"
+          ></span>
+          @if (store.showDualCurrency()) {
+            <span
+              class="ledger-alt"
+              [appCountUp]="result.inDefaultCurrency"
+              [countUpCurrency]="defaultCurrency">
+            </span>
+          }
+        </div>
+      </div>
+    }
+  </div>
+  </section>
+} @else {
+  <div class="section-spinner" id="kpi">
+    <span class="circle-spinner"></span>
+  </div>
+}

@@ -1,6 +1,5 @@
 using Deed.Application.Abstractions.Services;
 using Deed.Application.BankConnections.Specifications;
-using Deed.Application.BankNotifications.Import;
 using Deed.Domain.Entities;
 using Deed.Domain.Enums;
 using Deed.Domain.Providers;

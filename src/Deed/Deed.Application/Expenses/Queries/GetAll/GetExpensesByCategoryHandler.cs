@@ -3,7 +3,6 @@ using Deed.Application.Abstractions.Messaging;
 using Deed.Application.Auth;
 using Deed.Application.Expenses.Responses;
 using Deed.Application.Expenses.Specifications;
-using Deed.Domain.Enums;
 using Deed.Domain.Repositories;
 using Deed.Domain.Results;
 

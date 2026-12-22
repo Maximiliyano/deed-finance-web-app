@@ -1,9 +1,7 @@
 using Deed.Application.Auth;
 using Deed.Application.Tags.Queries.GetAll;
-using Deed.Application.Tags.Response;
 using Deed.Domain.Entities;
 using Deed.Domain.Repositories;
-using Deed.Domain.Results;
 using FluentAssertions;
 using NSubstitute;
 

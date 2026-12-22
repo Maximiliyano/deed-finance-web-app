@@ -60,7 +60,7 @@ export class ExpensesPanelComponent implements OnInit {
   );
   protected readonly isAnonymous = this.store.isAnonymous;
 
-  protected readonly period = this.store.activity;
+  protected readonly period = this.store.plan;
   protected readonly sortBy = signal<AmountSort>('default');
   protected readonly search = new BreakdownSearch();
   private readonly categories = signal<CategoryResponse[]>([]);

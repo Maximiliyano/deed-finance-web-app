@@ -20,7 +20,6 @@ using Deed.Infrastructure.Persistence.Repositories;
 using Deed.Infrastructure.Services;
 using Deed.Infrastructure.Statements;
 using Microsoft.AspNetCore.DataProtection;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

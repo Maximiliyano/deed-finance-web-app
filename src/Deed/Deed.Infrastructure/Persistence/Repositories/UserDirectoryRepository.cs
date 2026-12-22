@@ -19,6 +19,7 @@ internal sealed class UserDirectoryRepository(IDeedDbContext context) : IUserDir
 
     public async Task<UserDirectoryPage> GetPageAsync(
         string? search,
+        string excludeUserId,
         int skip,
         int take,
         CancellationToken cancellationToken = default)
@@ -28,7 +29,7 @@ internal sealed class UserDirectoryRepository(IDeedDbContext context) : IUserDir
         var ids = context.Capitals
             .Select(c => c.CreatedBy)
             .Union(context.UserSettings.Select(s => s.CreatedBy))
-            .Where(id => id != SystemUser.Name);
+            .Where(id => id != SystemUser.Name && id != excludeUserId);
 
         if (term is not null)
         {

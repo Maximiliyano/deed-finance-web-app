@@ -7,7 +7,6 @@ using Deed.Application.BankContacts.Responses;
 using Deed.Application.BankNotifications.Import;
 using Deed.Application.BankNotifications.Specifications;
 using Deed.Application.Debts.Specifications;
-using Deed.Domain.Entities;
 using Deed.Domain.Enums;
 using Deed.Domain.Repositories;
 using Deed.Domain.Results;

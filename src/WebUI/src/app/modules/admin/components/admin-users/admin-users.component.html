@@ -31,8 +31,15 @@
     } @else if (users().length === 0) {
       <div class="empty-state">
         <i class="fas fa-users empty-icon"></i>
-        <p class="empty-title">No users found</p>
-        <p class="empty-hint">Users appear here after they create their first capital or save their settings.</p>
+        @if (search()) {
+          <p class="empty-title">No users found</p>
+          <p class="empty-hint">No other user matches "{{ search() }}"</p>
+        } @else {
+          <p class="empty-title">No other users yet</p>
+          <p class="empty-hint">
+            Other users appear here after they create their first capital or save their settings. Your own account is not listed.
+          </p>
+        }
       </div>
     } @else {
       <div class="table-wrap" [class.is-loading]="loading()">

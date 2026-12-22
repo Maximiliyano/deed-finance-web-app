@@ -1,6 +1,4 @@
-﻿using Deed.Application.Auth;
-
-namespace Deed.Application.Abstractions.Settings;
+﻿namespace Deed.Application.Abstractions.Settings;
 
 public sealed class AuthSettings
 {

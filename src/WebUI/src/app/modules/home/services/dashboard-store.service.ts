@@ -24,7 +24,25 @@ import { PeriodState } from '../models/period-state';
 import { BudgetEstimationService } from './budget-estimation.service';
 import { DashboardService } from './dashboard.service';
 import { UserSettingsService } from './user-settings.service';
-import { PlanFilter } from './plan-filter';
+import {PlanFilter} from "./plan-filter";
+
+const CHARTS_KEY = 'deed-dashboard-charts';
+
+const readChartsVisible = (): boolean => {
+  try {
+    return localStorage.getItem(CHARTS_KEY) === '1'
+  } catch {
+    return false;
+  }
+}
+
+const writeChartsVisible = (visible: boolean): void => {
+  try {
+    localStorage.setItem(CHARTS_KEY, visible ? '1' : '0');
+  } catch {
+    return;
+  }
+}
 
 @Injectable({ providedIn: 'root' })
 export class DashboardStore {
@@ -37,9 +55,9 @@ export class DashboardStore {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly plan = new PeriodState();
-  readonly activity = new PeriodState();
   readonly planFilter = this.plan.filter;
   readonly period = this.plan.range;
+  readonly showCharts = signal(readChartsVisible());
   readonly selectedCapitalIds = signal<ReadonlySet<number>>(new Set<number>());
   readonly summary = signal<DashboardSummary | null>(null);
   readonly chartSummary = signal<DashboardSummary | null>(null);
@@ -133,6 +151,11 @@ export class DashboardStore {
 
   shiftPeriod(direction: 1 | -1): void {
     this.plan.shift(direction);
+  }
+
+  setCharts(visible: boolean): void {
+    this.showCharts.set(visible);
+    writeChartsVisible(visible);
   }
 
   toggleCapital(id: number): void {

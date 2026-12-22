@@ -9,6 +9,7 @@
         <LangVersion>latestmajor</LangVersion>
         <NoWarn>NU1902;NU1901;NU1903;CA1303;CA2007;CA1849;S6966</NoWarn>
         <NuGetAuditLevel>low</NuGetAuditLevel>
+        <UserSecretsId>c4d5f77d-234b-4ca4-a7ef-1485d4eaa5d7</UserSecretsId>
     </PropertyGroup>
 
     <ItemGroup>

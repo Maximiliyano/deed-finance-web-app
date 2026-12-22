@@ -593,3 +593,28 @@
     display: none;
   }
 }
+
+.motion-btn {
+  position: relative;
+  color: var(--primary);
+
+  &:hover {
+    color: var(--warning);
+  }
+
+  &.motion-off {
+    color: var(--text-muted);
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 60%;
+      height: 2px;
+      border-radius: 1px;
+      background: currentColor;
+      transform: translate(-50%, -50%) rotate(-45deg);
+    }
+  }
+}

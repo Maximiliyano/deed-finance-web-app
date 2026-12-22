@@ -1,5 +1,3 @@
-using System.Reflection;
-
 namespace Deed.Infrastructure.Postgres;
 
 internal static class SqlScripts

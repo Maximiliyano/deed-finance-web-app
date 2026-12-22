@@ -1,8 +1,5 @@
-<section class="card bp-charts-card" aria-label="Charts">
-  <div class="card-header">
-    <h2>
-      <span class="icon-chip chip-accent"><i class="fas fa-chart-pie"></i></span> Charts
-    </h2>
+<section class="bp-charts-card" aria-label="Charts">
+  <div class="bp-chart-head">
     <div class="segmented" role="tablist" aria-label="Chart view">
       @for (tab of tabs; track tab.key) {
         <button
@@ -18,8 +15,6 @@
       }
     </div>
   </div>
-
-  <app-period-bar [state]="store.plan" [flush]="true" />
 
   <div class="bp-charts">
     @if (store.capitals().length > 0) {
@@ -50,7 +45,24 @@
       </div>
     }
 
-    @if (chartTab() === 'general') {
+    @if (showStyles()) {
+      <div class="segmented chart-styles" role="radiogroup" aria-label="Chart style">
+        @for (option of styles; track option.key) {
+          <button
+            type="button"
+            role="radio"
+            class="segmented-btn"
+            [class.active]="chartStyle() === option.key"
+            [attr.aria-checked]="chartStyle() === option.key"
+            (click)="chartStyle.set(option.key)"
+          >
+            <i class="fas" [class]="option.icon" aria-hidden="true"></i> {{ option.label }}
+          </button>
+        }
+      </div>
+    }
+
+    @if (chartTab() === 'general' && chartStyle() === 'donut') {
       <div class="bp-chart-general">
         <div class="bp-donut-wrap">
           <svg viewBox="0 0 36 36" class="bp-donut-svg" aria-hidden="true">
@@ -120,21 +132,6 @@
             <span class="bp-spend-total" [class]="data.tone">{{
               data.total | currencySymbol: store.chartCurrency()
             }}</span>
-          </div>
-
-          <div class="segmented chart-styles" role="radiogroup" aria-label="Chart style">
-            @for (option of styles; track option.key) {
-              <button
-                type="button"
-                role="radio"
-                class="segmented-btn"
-                [class.active]="chartStyle() === option.key"
-                [attr.aria-checked]="chartStyle() === option.key"
-                (click)="chartStyle.set(option.key)"
-              >
-                <i class="fas" [class]="option.icon" aria-hidden="true"></i> {{ option.label }}
-              </button>
-            }
           </div>
 
           @switch (chartStyle()) {
