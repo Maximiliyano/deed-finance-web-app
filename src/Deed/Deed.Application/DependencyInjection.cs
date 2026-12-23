@@ -4,7 +4,6 @@ using Deed.Application.Abstractions.Settings;
 using Deed.Application.Auth;
 using Deed.Application.Auth.Picture;
 using Deed.Application.BankConnections.Service;
-using Deed.Application.BankNotifications.Ai;
 using Deed.Application.BankNotifications.Import;
 using Deed.Application.BankContacts.Reapply;
 using Deed.Application.BankRules;
@@ -64,14 +63,6 @@ public static class DependencyInjection
             services.AddScoped<IMonobankWebhookRegistrar, MonobankWebhookRegistrar>();
 
             services.AddScoped<IBankCategorySuggester, BankCategorySuggester>();
-            services.AddHttpClient<ICategoryClassifier, AnthropicCategoryClassifier>((provider, client) =>
-            {
-                var settings = provider.GetRequiredService<IOptions<AnthropicSettings>>().Value;
-
-                client.BaseAddress = new Uri(settings.BaseUrl);
-                client.Timeout = TimeSpan.FromSeconds(settings.TimeoutSeconds);
-            });
-            services.AddScoped<IAiCategorySuggestion, AiCategorySuggestion>();
             services.AddScoped<BankRuleManager>();
 
             services.AddScoped<BankCountedRecords>();
@@ -217,8 +208,6 @@ public static class DependencyInjection
             services.Configure<MonobankWebhookSettings>(configuration.GetRequiredSection(nameof(MonobankWebhookSettings)));
 
             services.Configure<SoftDeleteSettings>(configuration.GetRequiredSection(nameof(SoftDeleteSettings)));
-
-            services.Configure<AnthropicSettings>(configuration.GetRequiredSection(nameof(AnthropicSettings)));
 
             services.Configure<BankPairingSettings>(configuration.GetRequiredSection(nameof(BankPairingSettings)));
 

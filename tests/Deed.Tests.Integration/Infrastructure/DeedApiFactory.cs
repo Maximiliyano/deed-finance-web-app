@@ -1,4 +1,5 @@
 using Deed.Application.Abstractions.Data;
+using Deed.Application.Abstractions.Services;
 using Deed.Application.Auth.Picture;
 using Deed.Application.BankConnections.Service;
 using System.Data.Common;
@@ -63,8 +64,9 @@ public sealed class DeedApiFactory : WebApplicationFactory<Api.Program>, IAsyncL
                 d.ServiceType.FullName?.Contains("IUnitOfWork") == true ||
                 d.ServiceType.FullName?.Contains("HealthCheck") == true ||
                 d.ImplementationType?.FullName?.Contains("HealthCheck") == true ||
-                d.ServiceType.FullName?.Contains("Quartz") == true ||
-                d.ImplementationType?.FullName?.Contains("Quartz") == true
+                (d.ServiceType != typeof(ICronExpressionValidator) &&
+                    (d.ServiceType.FullName?.Contains("Quartz") == true ||
+                        d.ImplementationType?.FullName?.Contains("Quartz") == true))
             ).ToList();
             foreach (ServiceDescriptor d in toRemove)
             {

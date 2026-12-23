@@ -13,5 +13,4 @@ public sealed record UserSettingsResponse(
     bool BankAlertsEmailEnabled,
     bool UtilityBillReminderEnabled,
     string? UtilityBillReminderCron,
-    string? TimeZoneId,
-    bool AiCategorySuggestionsEnabled);
+    string? TimeZoneId);

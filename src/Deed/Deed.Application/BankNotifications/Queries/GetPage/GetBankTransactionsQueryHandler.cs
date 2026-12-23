@@ -2,7 +2,6 @@ using System.Globalization;
 using Deed.Application.Abstractions.Messaging;
 using Deed.Application.Auth;
 using Deed.Application.BankConnections.Specifications;
-using Deed.Application.BankNotifications.Ai;
 using Deed.Application.BankNotifications.Import;
 using Deed.Application.BankNotifications.Responses;
 using Deed.Application.BankNotifications.Specifications;
@@ -16,8 +15,7 @@ internal sealed class GetBankTransactionsQueryHandler(
     IUser user,
     IBankNotificationRepository repository,
     IBankConnectionRepository connectionRepository,
-    IBankCategorySuggester suggester,
-    IAiCategorySuggestion aiSuggestion)
+    IBankCategorySuggester suggester)
     : IQueryHandler<GetBankTransactionsQuery, BankTransactionsPageResponse>
 {
     private const int MaxPageSize = 100;
@@ -57,6 +55,6 @@ internal sealed class GetBankTransactionsQueryHandler(
             .GetAllAsync(new BankTransactionsByUserSpecification(user.Id, type, (page - 1) * pageSize, pageSize, status, query.ConnectionId, connectionIds, includeUnassigned, currency, search, amount, query.From, query.To), cancellationToken)
             .ConfigureAwait(false);
 
-        return Result.Success(new BankTransactionsPageResponse(total, page, pageSize, await items.ToResponsesAsync(suggester, aiSuggestion, cancellationToken).ConfigureAwait(false)));
+        return Result.Success(new BankTransactionsPageResponse(total, page, pageSize, await items.ToResponsesAsync(suggester, cancellationToken).ConfigureAwait(false)));
     }
 }

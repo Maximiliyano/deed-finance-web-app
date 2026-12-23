@@ -308,7 +308,7 @@ internal sealed class BankNotificationIngestor(
         }
 
         var zone = UserTimeZone.Resolve(settings.TimeZoneId);
-        var responses = await notifications.ToResponsesAsync(suggester, null, cancellationToken).ConfigureAwait(false);
+        var responses = await notifications.ToResponsesAsync(suggester, cancellationToken).ConfigureAwait(false);
 
         var rows = string.Concat(notifications.Zip(responses, (notification, response) => RenderRow(notification, response, zone)));
 

@@ -1,4 +1,3 @@
-using Deed.Application.BankNotifications.Ai;
 using Deed.Application.BankNotifications.Import;
 using Deed.Application.BankNotifications.Responses;
 using Deed.Domain.Entities;
@@ -12,8 +11,7 @@ internal static class BankNotificationExtensions
 {
     internal static BankNotificationResponse ToResponse(
         this BankNotification notification,
-        BankCategorySuggestion? suggestion = null,
-        bool suggestedByAi = false)
+        BankCategorySuggestion? suggestion = null)
         => new(
             notification.Id,
             notification.Kind.ToString(),
@@ -32,7 +30,6 @@ internal static class BankNotificationExtensions
             notification.BalanceAfter,
             suggestion?.Id,
             suggestion?.Name,
-            suggestedByAi,
             notification.ImportStatus == BankImportStatus.Pending ? notification.HeldUntil : null);
 
     internal static IReadOnlyList<BankNotificationResponse> ToResponses(this IEnumerable<BankNotification> notifications)
@@ -76,28 +73,17 @@ internal static class BankNotificationExtensions
     internal static async Task<IReadOnlyList<BankNotificationResponse>> ToResponsesAsync(
         this IEnumerable<BankNotification> notifications,
         IBankCategorySuggester suggester,
-        IAiCategorySuggestion? ai,
         CancellationToken cancellationToken)
     {
         var responses = new List<BankNotificationResponse>();
 
         foreach (var notification in notifications)
         {
-            BankCategorySuggestion? suggestion = null;
-            var byAi = false;
+            var suggestion = notification.ImportStatus == BankImportStatus.Pending
+                ? await suggester.SuggestAsync(notification, cancellationToken).ConfigureAwait(false)
+                : null;
 
-            if (notification.ImportStatus == BankImportStatus.Pending)
-            {
-                suggestion = await suggester.SuggestAsync(notification, cancellationToken).ConfigureAwait(false);
-
-                if (suggestion is null && ai is not null)
-                {
-                    suggestion = await ai.SuggestAsync(notification, cancellationToken).ConfigureAwait(false);
-                    byAi = suggestion is not null;
-                }
-            }
-
-            responses.Add(notification.ToResponse(suggestion, byAi));
+            responses.Add(notification.ToResponse(suggestion));
         }
 
         return responses;

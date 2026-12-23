@@ -30,7 +30,6 @@ import { BankProvider } from '../../../bank/models/bank-provider';
 import { BankAccountService } from '../../../bank/services/bank-account.service';
 import { CapitalService } from '../../../capital/services/capital.service';
 import { formatMoney } from '../../../bank/utils/bank-format';
-import { inputChecked } from '../../../../shared/utils/input-event';
 import { BankConnectionService } from '../../../bank/services/bank-connection.service';
 import { BankRuleService } from '../../../bank/services/bank-rule.service';
 import { BankContactService } from '../../../bank/services/bank-contact.service';
@@ -120,7 +119,6 @@ export class ProfileComponent implements OnInit {
     )
   );
   readonly syncing = signal(false);
-  readonly aiSuggestions = signal(false);
   readonly refreshing = signal(false);
   readonly connectingId = signal<number | null>(null);
   user: User | null;
@@ -171,7 +169,6 @@ export class ProfileComponent implements OnInit {
               emailNotificationsEnabled: settings.emailNotificationsEnabled ?? false,
               bankAlertsEmailEnabled: settings.bankAlertsEmailEnabled ?? false
             });
-            this.aiSuggestions.set(settings.aiCategorySuggestionsEnabled ?? false);
             this.alignTimeZone(settings);
             this.cdr.markForCheck();
           }
@@ -418,24 +415,6 @@ export class ProfileComponent implements OnInit {
       .subscribe({
         next: () => this.popupMessageService.success('Rule removed'),
         error: () => this.popupMessageService.error('The rule could not be removed')
-      });
-  }
-
-  setAiSuggestions(event: Event): void {
-    const enabled = inputChecked(event);
-    const previous = this.aiSuggestions();
-
-    this.aiSuggestions.set(enabled);
-    this.userSettingsService
-      .patch({ aiCategorySuggestionsEnabled: enabled })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () =>
-          this.popupMessageService.success(enabled ? 'AI suggestions turned on' : 'AI suggestions turned off'),
-        error: () => {
-          this.aiSuggestions.set(previous);
-          this.popupMessageService.error('Failed to save the setting');
-        }
       });
   }
 

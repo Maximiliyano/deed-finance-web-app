@@ -39,9 +39,7 @@ export const balanceText = (item: BankNotification): string | null =>
     : null;
 
 export const suggestedCategoryText = (item: BankNotification): string | null =>
-  item.importStatus === 'Pending' && item.suggestedCategoryName
-    ? `Category: ${item.suggestedCategoryName}${item.suggestedByAi ? ' (AI suggestion)' : ''}`
-    : null;
+  item.importStatus === 'Pending' && item.suggestedCategoryName ? `Category: ${item.suggestedCategoryName}` : null;
 
 export const hasClockTime = (isoDate: string): boolean => {
   const date = new Date(isoDate);

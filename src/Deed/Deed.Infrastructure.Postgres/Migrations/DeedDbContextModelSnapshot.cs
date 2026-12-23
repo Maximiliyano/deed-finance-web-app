@@ -964,8 +964,7 @@ namespace Deed.Infrastructure.Postgres.Migrations
                     b.Property<string>("NationalCurrencyCode")
                         .IsRequired()
                         .HasMaxLength(10)
-                        .HasColumnType("character varying(10)")
-                        .HasJsonPropertyName("base_ccy");
+                        .HasColumnType("character varying(10)");
 
                     b.Property<decimal>("Sale")
                         .HasPrecision(18, 4)
@@ -974,8 +973,7 @@ namespace Deed.Infrastructure.Postgres.Migrations
                     b.Property<string>("TargetCurrencyCode")
                         .IsRequired()
                         .HasMaxLength(10)
-                        .HasColumnType("character varying(10)")
-                        .HasJsonPropertyName("ccy");
+                        .HasColumnType("character varying(10)");
 
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -1435,11 +1433,6 @@ namespace Deed.Infrastructure.Postgres.Migrations
                         .HasColumnType("integer");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<bool>("AiCategorySuggestionsEnabled")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false);
 
                     b.Property<string>("BalanceReminderCron")
                         .HasMaxLength(128)

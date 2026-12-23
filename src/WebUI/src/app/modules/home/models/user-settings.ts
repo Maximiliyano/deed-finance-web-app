@@ -14,5 +14,4 @@ export interface UserSettings {
   utilityBillReminderEnabled?: boolean;
   utilityBillReminderCron?: string | null;
   timeZoneId?: string | null;
-  aiCategorySuggestionsEnabled?: boolean;
 }
