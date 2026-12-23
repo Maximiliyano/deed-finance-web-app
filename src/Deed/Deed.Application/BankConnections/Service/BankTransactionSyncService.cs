@@ -41,12 +41,6 @@ public sealed class BankTransactionSyncService(
         return ingested;
     }
 
-    public Task<int> ImportStatementAsync(
-        BankConnection connection,
-        IReadOnlyCollection<BankTransaction> transactions,
-        CancellationToken cancellationToken)
-        => ingestor.IngestStatementAsync(connection, transactions, cancellationToken);
-
     private async Task<int> SyncAsync(
         ActiveBankConnectionsSpecification specification,
         bool force,

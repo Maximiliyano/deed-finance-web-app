@@ -1,3 +1,4 @@
+using Deed.Application.Abstractions;
 using Deed.Application.Categories.Commands.Create;
 using Deed.Application.Categories.Response;
 using Deed.Domain.Entities;
@@ -24,11 +25,8 @@ internal static class CategoryExtensions
         return categories.Select(e => e.ToResponse());
     }
 
-    internal static string? NormalizeIcon(string? icon) =>
-        string.IsNullOrWhiteSpace(icon) ? null : icon.Trim();
-
     internal static string? NormalizeColor(string? color) =>
-        string.IsNullOrWhiteSpace(color) ? null : color.Trim().ToUpperInvariant();
+        color.TrimOrNull()?.ToUpperInvariant();
 
     internal static Category ToEntity(this CreateCategoryCommand command)
     {
@@ -37,7 +35,7 @@ internal static class CategoryExtensions
             Name = command.Name,
             Type = command.Type,
             MonthlyLimit = command.MonthlyLimit,
-            Icon = NormalizeIcon(command.Icon),
+            Icon = command.Icon.TrimOrNull(),
             Color = NormalizeColor(command.Color)
         };
     }

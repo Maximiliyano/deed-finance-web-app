@@ -30,7 +30,7 @@ internal sealed class SoftDeletePurgeService(
         purged += await Expired<BudgetEstimation>(cutoff).ExecuteDeleteAsync(cancellationToken);
         purged += await Expired<Goal>(cutoff).ExecuteDeleteAsync(cancellationToken);
 
-        var billCapitalIds = await context.Set<UtilityBill>().IgnoreQueryFilters()
+        var billCapitalIds = await context.UtilityBills.IgnoreQueryFilters()
             .Select(b => b.CapitalId).Distinct().ToListAsync(cancellationToken);
 
         purged += await Expired<Capital>(cutoff)
@@ -38,7 +38,7 @@ internal sealed class SoftDeletePurgeService(
             .Where(c => !billCapitalIds.Contains(c.Id))
             .ExecuteDeleteAsync(cancellationToken);
 
-        var billCategoryIds = await context.Set<UtilityBill>().IgnoreQueryFilters()
+        var billCategoryIds = await context.UtilityBills.IgnoreQueryFilters()
             .Select(b => b.CategoryId).Distinct().ToListAsync(cancellationToken);
 
         purged += await Expired<Category>(cutoff)

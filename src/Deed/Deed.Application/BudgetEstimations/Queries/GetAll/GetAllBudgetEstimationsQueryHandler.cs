@@ -28,7 +28,7 @@ internal sealed class GetAllBudgetEstimationsQueryHandler(
             .ConfigureAwait(false);
 
         var currency = await userSettingsRepository.GetCurrencyAsync(user.Id, cancellationToken).ConfigureAwait(false);
-        var converter = new CurrencyConverter(await exchangeRateProvider.GetLatestAsync(cancellationToken).ConfigureAwait(false));
+        var converter = await exchangeRateProvider.GetConverterAsync(cancellationToken).ConfigureAwait(false);
         var capitals = await capitalRepository
             .GetAllAsync(new CapitalsByQueryParamsSpecification(user.Id), cancellationToken)
             .ConfigureAwait(false);

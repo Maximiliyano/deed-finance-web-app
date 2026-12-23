@@ -5,8 +5,6 @@ namespace Deed.Application.UserSettings;
 
 internal static class UserSettingsRepositoryExtensions
 {
-    internal const CurrencyType DefaultCurrency = CurrencyType.UAH;
-
     internal static async Task<CurrencyType> GetCurrencyAsync(
         this IUserSettingsRepository repository,
         string userId,
@@ -14,6 +12,16 @@ internal static class UserSettingsRepositoryExtensions
     {
         var settings = await repository.GetAsync(userId, cancellationToken).ConfigureAwait(false);
 
-        return settings is null || settings.Currency == CurrencyType.None ? DefaultCurrency : settings.Currency;
+        return settings.ResolveCurrency();
+    }
+
+    internal static async Task<TimeZoneInfo> GetTimeZoneAsync(
+        this IUserSettingsRepository repository,
+        string userId,
+        CancellationToken cancellationToken)
+    {
+        var settings = await repository.GetAsync(userId, cancellationToken).ConfigureAwait(false);
+
+        return UserTimeZone.Resolve(settings?.TimeZoneId);
     }
 }

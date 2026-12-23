@@ -13,7 +13,6 @@ import { TransferResponse } from '../../../../shared/services/transfer-response'
 import { formatExchangeRate } from '../../../../shared/utils/currency-conversion.util';
 import { SortToolbarComponent } from '../../../../shared/components/sort-toolbar/sort-toolbar.component';
 import { SharedModule } from '../../../../shared/shared.module';
-import { reorderEnabled } from '../../../../shared/utils/reorder-preference';
 import { CapitalPeriodTotals } from '../../../capital/models/capital-period-totals';
 import { CapitalResponse } from '../../../capital/models/capital-response';
 import { CapitalService } from '../../../capital/services/capital.service';
@@ -87,18 +86,13 @@ export class CapitalsPanelComponent implements OnInit {
 
   readonly reorderMode = injectReorderMode();
   readonly canReorder = computed(
-    () =>
-      reorderEnabled() &&
-      this.reorderMode.touch() &&
-      this.capitals().length > 1 &&
-      !this.hasFilters() &&
-      !this.isAnonymous()
+    () => this.reorderMode.touch() && this.capitals().length > 1 && !this.hasFilters() && !this.isAnonymous()
   );
   readonly reordering = computed(() => this.canReorder() && this.reorderMode.active() && this.sortBy() === 'custom');
   readonly dragEnabled = computed(() => this.reorderAllowed() && !this.reorderMode.touch());
 
   private readonly reorderAllowed = computed(
-    () => reorderEnabled() && this.sortBy() === 'custom' && !this.hasFilters() && !this.isAnonymous()
+    () => this.sortBy() === 'custom' && !this.hasFilters() && !this.isAnonymous()
   );
 
   readonly borrowedByCapital = computed(() => borrowedByCapital(this.debts()));

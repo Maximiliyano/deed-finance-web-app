@@ -10,6 +10,5 @@ internal enum StatementColumnRole
     Currency,
     OriginalAmount,
     OriginalCurrency,
-    Balance,
-    BalanceCurrency
+    Balance
 }

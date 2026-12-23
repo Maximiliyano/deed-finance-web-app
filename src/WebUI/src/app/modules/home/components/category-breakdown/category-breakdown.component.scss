@@ -175,6 +175,60 @@
 
 .txn-row {
   grid-column: 1 / -1;
+  gap: var(--space-3);
+  min-height: var(--ctl-h);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--fs-md);
+
+  .txn-date {
+    min-width: 3.5rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .txn-amount {
+    min-width: 5.5rem;
+  }
+
+  .icon-btn {
+    width: 2.25rem;
+    height: 2.25rem;
+    font-size: var(--fs-sm);
+  }
+
+  @include respond-below('sm') {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-block: var(--space-2);
+
+    .txn-date {
+      order: 1;
+      min-width: 0;
+    }
+
+    .txn-amount {
+      order: 2;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .icon-btn,
+    .txn-lock {
+      order: 3;
+    }
+
+    .txn-purpose {
+      order: 4;
+      flex: 1 0 100%;
+      white-space: normal;
+    }
+
+    .txn-capital {
+      order: 5;
+      max-width: 100%;
+    }
+  }
 }
 
 .txn-lock {

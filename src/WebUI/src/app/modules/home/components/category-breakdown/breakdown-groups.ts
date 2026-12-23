@@ -1,4 +1,5 @@
 import { BreakdownGroup } from './breakdown-group';
+import { ItemOrder } from './item-order';
 
 export function withPercentages(groups: BreakdownGroup[]): BreakdownGroup[] {
   const total = groups.reduce((sum, group) => sum + group.total, 0);
@@ -18,6 +19,18 @@ export function filterGroupsByCapital(groups: BreakdownGroup[], capitalIds: Read
     .filter(group => group.count > 0);
 
   return withPercentages(filtered);
+}
+
+export function sortGroupItems(groups: BreakdownGroup[], order: ItemOrder): BreakdownGroup[] {
+  const direction = order === 'oldest' ? 1 : -1;
+
+  return groups.map(group => ({
+    ...group,
+    items: [...group.items].sort(
+      (a, b) =>
+        direction * (new Date(a.paymentDate).getTime() - new Date(b.paymentDate).getTime()) || direction * (a.id - b.id)
+    )
+  }));
 }
 
 export function orderGroups(groups: BreakdownGroup[], keys: readonly (string | number)[]): BreakdownGroup[] {

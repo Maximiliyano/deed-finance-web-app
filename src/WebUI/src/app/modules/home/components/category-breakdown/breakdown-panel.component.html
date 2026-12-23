@@ -62,6 +62,31 @@
   @if (s.groups().length > 1) {
     <app-sort-toolbar [options]="s.sortOptions" [value]="s.sortBy()" (changed)="s.sort($event)" />
   }
+  @if (s.groups().length > 0) {
+    <div class="item-order">
+      <span class="item-order-label">Transactions</span>
+      <div class="segmented item-order-switch" role="group" aria-label="Order of transactions inside a category">
+        <button
+          type="button"
+          class="segmented-btn"
+          [class.active]="s.itemOrder() === 'oldest'"
+          [attr.aria-pressed]="s.itemOrder() === 'oldest'"
+          (click)="s.setItemOrder('oldest')"
+        >
+          <i class="fas fa-arrow-down-1-9" aria-hidden="true"></i> Oldest first
+        </button>
+        <button
+          type="button"
+          class="segmented-btn"
+          [class.active]="s.itemOrder() === 'newest'"
+          [attr.aria-pressed]="s.itemOrder() === 'newest'"
+          (click)="s.setItemOrder('newest')"
+        >
+          <i class="fas fa-arrow-up-9-1" aria-hidden="true"></i> Newest first
+        </button>
+      </div>
+    </div>
+  }
   <app-panel-state
     [loading]="s.loading()"
     [empty]="s.groups().length === 0"

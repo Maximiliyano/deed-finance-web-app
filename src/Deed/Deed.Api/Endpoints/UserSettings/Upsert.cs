@@ -1,5 +1,6 @@
 using Deed.Api.Extensions;
 using Deed.Application.UserSettings.Commands.Upsert;
+using Deed.Application.UserSettings.Requests;
 using Deed.Domain.Results;
 using MediatR;
 

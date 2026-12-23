@@ -117,11 +117,7 @@ internal sealed class ReapplyBankContactsCommandHandler(
     private async Task<int?> GiftCategoryAsync(
         BankTransactionDirection direction,
         CancellationToken cancellationToken)
-    {
-        var categories = await suggester.CategoriesAsync(direction, cancellationToken).ConfigureAwait(false);
-
-        return BankCategoryResolver.ResolveConcept(direction, categories, BankCategoryConcept.Gifts)?.Id;
-    }
+        => (await suggester.ResolveConceptAsync(direction, BankCategoryConcept.Gifts, cancellationToken).ConfigureAwait(false))?.Id;
 
     private static BankContactReapplyItemResponse ToItem(
         BankReapplyAction action,

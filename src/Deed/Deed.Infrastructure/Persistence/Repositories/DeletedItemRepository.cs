@@ -69,24 +69,24 @@ internal sealed class DeletedItemRepository(IDeedDbContext context) : IDeletedIt
         string createdBy,
         CancellationToken cancellationToken = default)
     {
-        var expenses = await context.Set<Expense>().IgnoreQueryFilters().AsTracking()
+        var expenses = await context.Expenses.IgnoreQueryFilters().AsTracking()
             .Include(e => e.Category)
             .Where(e => e.CapitalId == capitalId && e.CreatedBy == createdBy && e.IsDeleted && e.DeletedAt == deletedAt)
             .ToListAsync(cancellationToken);
 
-        var incomes = await context.Set<Income>().IgnoreQueryFilters().AsTracking()
+        var incomes = await context.Incomes.IgnoreQueryFilters().AsTracking()
             .Include(i => i.Category)
             .Where(i => i.CapitalId == capitalId && i.CreatedBy == createdBy && i.IsDeleted && i.DeletedAt == deletedAt)
             .ToListAsync(cancellationToken);
 
-        var transfers = await context.Set<Transfer>().IgnoreQueryFilters().AsTracking()
+        var transfers = await context.Transfers.IgnoreQueryFilters().AsTracking()
             .Include(t => t.SourceCapital)
             .Include(t => t.DestinationCapital)
             .Where(t => (t.SourceCapitalId == capitalId || t.DestinationCapitalId == capitalId)
                 && t.CreatedBy == createdBy && t.IsDeleted && t.DeletedAt == deletedAt)
             .ToListAsync(cancellationToken);
 
-        var bills = await context.Set<UtilityBill>().IgnoreQueryFilters().AsTracking()
+        var bills = await context.UtilityBills.IgnoreQueryFilters().AsTracking()
             .Include(b => b.Category)
             .Where(b => b.CapitalId == capitalId && b.CreatedBy == createdBy && b.IsDeleted && b.DeletedAt == deletedAt)
             .ToListAsync(cancellationToken);

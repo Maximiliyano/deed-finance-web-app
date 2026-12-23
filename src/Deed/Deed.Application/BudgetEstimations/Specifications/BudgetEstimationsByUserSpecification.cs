@@ -5,6 +5,11 @@ namespace Deed.Application.BudgetEstimations.Specifications;
 
 internal sealed class BudgetEstimationsByUserSpecification : BaseSpecification<BudgetEstimation>
 {
+    public BudgetEstimationsByUserSpecification(string createdBy)
+        : base(e => e.CreatedBy == createdBy)
+    {
+    }
+
     public BudgetEstimationsByUserSpecification(
         DateTime periodStart,
         DateTime periodEnd,

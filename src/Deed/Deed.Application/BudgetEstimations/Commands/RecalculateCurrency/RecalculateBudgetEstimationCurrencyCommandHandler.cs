@@ -42,7 +42,7 @@ internal sealed class RecalculateBudgetEstimationCurrencyCommandHandler(
             return Result.Success(0);
         }
 
-        var converter = new CurrencyConverter(await exchangeRateProvider.GetLatestAsync(cancellationToken).ConfigureAwait(false));
+        var converter = await exchangeRateProvider.GetConverterAsync(cancellationToken).ConfigureAwait(false);
         var converted = new List<(BudgetEstimation Estimation, decimal Amount)>(estimations.Count);
 
         foreach (var estimation in estimations)

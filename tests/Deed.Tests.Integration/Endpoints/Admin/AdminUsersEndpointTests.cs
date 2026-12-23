@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Deed.Application.AdminUsers.Responses;
 using Deed.Application.Auth;
+using Deed.Domain.Constants;
 using Deed.Domain.Entities;
 using Deed.Infrastructure.Persistence;
 using Deed.Tests.Integration.Infrastructure;
@@ -166,7 +167,7 @@ public sealed class AdminUsersEndpointTests(DeedApiFactory factory)
         await ApiHelpers.CreateCapitalAsync(target, "UAH", 10m);
         HttpClient nonAdmin = ClientFor(NewUserId("intruder"), actingAs: targetId);
         HttpClient unknownTarget = ClientFor(adminId, admin: true, actingAs: NewUserId("nobody"));
-        HttpClient systemTarget = ClientFor(adminId, admin: true, actingAs: AuthConstants.DefaultUserName);
+        HttpClient systemTarget = ClientFor(adminId, admin: true, actingAs: SystemUser.Name);
 
         // Act
         HttpResponseMessage asNonAdmin = await nonAdmin.PostAsJsonAsync("/api/capitals/all", new { });

@@ -18,10 +18,7 @@ internal sealed class GetIncomesQueryHandler(
     {
         ArgumentException.ThrowIfNullOrEmpty(user.Id);
 
-        var incomes = (await incomeRepository.GetAllAsync(new IncomesByQuerySpecification(user.Id, ToOffset(query.PeriodStart), ToOffset(query.PeriodEnd)), cancellationToken).ConfigureAwait(false)).ToResponses();
+        var incomes = (await incomeRepository.GetAllAsync(new IncomesByQuerySpecification(user.Id, query.PeriodStart?.ToUtcOffset(), query.PeriodEnd?.ToUtcOffset()), cancellationToken).ConfigureAwait(false)).ToResponses();
         return Result.Success(incomes);
     }
-
-    private static DateTimeOffset? ToOffset(DateTime? value) =>
-        value?.ToUtcOffset();
 }

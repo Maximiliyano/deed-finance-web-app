@@ -47,7 +47,7 @@ public sealed class BankTransactionImporterTests
             .DecideAsync(Arg.Any<BankConnection>(), Arg.Any<BankNotification>(), Arg.Any<CancellationToken>())
             .Returns(BankAutomationDecision.Continue);
 
-        _sut = new BankTransactionImporter(_capitals, _expenses, _incomes, _suggester, _transfers, _debts, _rules, _categories, _automation);
+        _sut = new BankTransactionImporter(_capitals, new BankCountedRecords(_expenses, _incomes), _suggester, _transfers, _debts, _rules, _categories, _automation);
     }
 
     [Fact]

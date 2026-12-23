@@ -30,7 +30,6 @@ import { BankProvider } from '../../../bank/models/bank-provider';
 import { BankAccountService } from '../../../bank/services/bank-account.service';
 import { CapitalService } from '../../../capital/services/capital.service';
 import { formatMoney } from '../../../bank/utils/bank-format';
-import { reorderEnabled, setReorderEnabled } from '../../../../shared/utils/reorder-preference';
 import { inputChecked } from '../../../../shared/utils/input-event';
 import { BankConnectionService } from '../../../bank/services/bank-connection.service';
 import { BankRuleService } from '../../../bank/services/bank-rule.service';
@@ -121,7 +120,6 @@ export class ProfileComponent implements OnInit {
     )
   );
   readonly syncing = signal(false);
-  readonly reorderOn = reorderEnabled;
   readonly aiSuggestions = signal(false);
   readonly refreshing = signal(false);
   readonly connectingId = signal<number | null>(null);
@@ -421,10 +419,6 @@ export class ProfileComponent implements OnInit {
         next: () => this.popupMessageService.success('Rule removed'),
         error: () => this.popupMessageService.error('The rule could not be removed')
       });
-  }
-
-  setReorder(event: Event): void {
-    setReorderEnabled(inputChecked(event));
   }
 
   setAiSuggestions(event: Event): void {

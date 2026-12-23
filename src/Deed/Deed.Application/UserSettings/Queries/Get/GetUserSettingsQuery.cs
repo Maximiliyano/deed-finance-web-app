@@ -4,5 +4,5 @@ using Deed.Application.UserSettings.Responses;
 namespace Deed.Application.UserSettings.Queries.Get;
 
 public sealed record GetUserSettingsQuery(
-    string Name
+    string UserId
 ) : IQuery<UserSettingsResponse?>;

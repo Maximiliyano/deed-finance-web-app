@@ -9,15 +9,5 @@ public sealed class ReminderDigestJobSetup(
     : IConfigureOptions<QuartzOptions>
 {
     public void Configure(QuartzOptions options)
-    {
-        var jobKey = JobKey.Create(nameof(ReminderDigestJob));
-
-        options
-            .AddJob<ReminderDigestJob>(jobBuilder => jobBuilder
-            .WithIdentity(jobKey));
-
-        options.AddTrigger(trigger => trigger
-            .ForJob(jobKey)
-            .WithCronSchedule(settings.Value.CronReminderCheckSchedule));
-    }
+        => options.AddCronJob<ReminderDigestJob>(settings.Value.CronReminderCheckSchedule);
 }

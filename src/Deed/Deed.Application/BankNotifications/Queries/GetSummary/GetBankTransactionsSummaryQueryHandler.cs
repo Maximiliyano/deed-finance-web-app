@@ -27,8 +27,7 @@ internal sealed class GetBankTransactionsSummaryQueryHandler(
         CancellationToken cancellationToken)
     {
         var period = Enum.TryParse<BankSummaryPeriod>(query.Period, true, out var parsed) ? parsed : BankSummaryPeriod.Month;
-        var settings = await userSettingsRepository.GetAsync(user.Id, cancellationToken).ConfigureAwait(false);
-        var zone = UserTimeZone.Resolve(settings?.TimeZoneId);
+        var zone = await userSettingsRepository.GetTimeZoneAsync(user.Id, cancellationToken).ConfigureAwait(false);
         var to = query.To ?? dateTimeProvider.UtcNow;
         var from = query.From ?? DefaultFrom(period, to, zone);
 

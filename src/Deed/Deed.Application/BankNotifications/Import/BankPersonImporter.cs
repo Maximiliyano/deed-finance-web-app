@@ -1,6 +1,5 @@
 using Deed.Application.Abstractions.Settings;
 using Deed.Application.BankContacts;
-using Deed.Application.Capitals.Specifications;
 using Deed.Application.Debts.Specifications;
 using Deed.Domain.Enums;
 using Deed.Domain.Errors;
@@ -15,7 +14,7 @@ namespace Deed.Application.BankNotifications.Import;
 internal sealed class BankPersonImporter(
     IDebtRepository debtRepository,
     ICapitalRepository capitalRepository,
-    BankCountedRecordRemover recordRemover,
+    BankCountedRecords records,
     IBankDebtImporter debtImporter,
     IBankCategorySuggester suggester,
     IOptions<BankPairingSettings> settings)
@@ -63,7 +62,7 @@ internal sealed class BankPersonImporter(
         CancellationToken cancellationToken)
     {
         var capital = await capitalRepository
-            .GetAsync(new CapitalByIdSpecification(connection.CapitalId!.Value, notification.CreatedBy, tracking: true), cancellationToken)
+            .GetTrackedAsync(connection.CapitalId!.Value, notification.CreatedBy, cancellationToken)
             .ConfigureAwait(false);
 
         if (capital is null)
@@ -71,31 +70,23 @@ internal sealed class BankPersonImporter(
             return BankAutomationDecision.Stop(Result.Failure(DomainErrors.General.NotFound("capital")));
         }
 
-        var incoming = notification.Direction == BankTransactionDirection.Incoming;
-
-        if (!Enum.TryParse<CurrencyType>(notification.Currency, true, out var currency) || currency != capital.Currency)
+        if (notification.CapitalConflict(capital) is { } conflict)
         {
-            return BankAutomationDecision.Stop(Result.Failure(DomainErrors.Bank.CurrencyMismatch));
-        }
-
-        if (!incoming && capital.OnlyForSavings)
-        {
-            return BankAutomationDecision.Stop(Result.Failure(DomainErrors.Capital.ForSavingsOnly));
+            return BankAutomationDecision.Stop(Result.Failure(conflict));
         }
 
         if (notification.ImportStatus == BankImportStatus.Imported
-            && !await recordRemover.RemoveAsync(notification, capital, incoming, cancellationToken).ConfigureAwait(false))
+            && !await records.RemoveAsync(notification, capital, cancellationToken).ConfigureAwait(false))
         {
             return BankAutomationDecision.Stop(Result.Failure(DomainErrors.Bank.NotConvertible));
         }
 
-        capital.Balance += incoming ? notification.Amount : -notification.Amount;
+        notification.ApplyTo(capital);
 
         debt.IsPaid = true;
         debt.RepaidByExternalId = notification.ExternalId;
 
-        notification.ImportStatus = BankImportStatus.Imported;
-        notification.HeldUntil = null;
+        notification.MarkImported();
 
         Log.Information("Bank transaction {ExternalId} of {User} closed debt {DebtId}", notification.ExternalId, notification.CreatedBy, debt.Id);
 
@@ -119,8 +110,7 @@ internal sealed class BankPersonImporter(
         BankNotification notification,
         CancellationToken cancellationToken)
     {
-        var categories = await suggester.CategoriesAsync(notification.Direction, cancellationToken).ConfigureAwait(false);
-        var gift = BankCategoryResolver.ResolveConcept(notification.Direction, categories, BankCategoryConcept.Gifts);
+        var gift = await suggester.ResolveConceptAsync(notification.Direction, BankCategoryConcept.Gifts, cancellationToken).ConfigureAwait(false);
 
         return gift is null ? BankAutomationDecision.Continue : BankAutomationDecision.WithCategory(gift.Id);
     }

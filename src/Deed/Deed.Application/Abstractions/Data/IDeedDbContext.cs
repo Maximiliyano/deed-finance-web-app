@@ -19,14 +19,13 @@ public interface IDeedDbContext
 
     DbSet<UtilityBill> UtilityBills { get; }
 
+    DbSet<BudgetEstimation> BudgetEstimations { get; }
+
     DbSet<BankConnection> BankConnections { get; }
 
     DbSet<BankRule> BankRules { get; }
 
     DbSet<BankContact> BankContacts { get; }
-
-    DbSet<BankContactIdentifier> BankContactIdentifiers { get; }
-
 
     DbSet<Domain.Entities.UserSettings> UserSettings { get; }
 

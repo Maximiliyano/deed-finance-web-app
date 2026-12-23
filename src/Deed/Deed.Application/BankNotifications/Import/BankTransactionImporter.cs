@@ -1,4 +1,3 @@
-using Deed.Application.Capitals.Specifications;
 using Deed.Application.Categories.Specifications;
 using Deed.Domain.Entities;
 using Deed.Domain.Enums;
@@ -11,8 +10,7 @@ namespace Deed.Application.BankNotifications.Import;
 
 internal sealed class BankTransactionImporter(
     ICapitalRepository capitalRepository,
-    IExpenseRepository expenseRepository,
-    IIncomeRepository incomeRepository,
+    BankCountedRecords records,
     IBankCategorySuggester suggester,
     IBankTransferImporter transferImporter,
     IBankDebtImporter debtImporter,
@@ -21,8 +19,6 @@ internal sealed class BankTransactionImporter(
     IBankAutomation automation)
     : IBankTransactionImporter
 {
-    private const int MaxPurposeLength = 255;
-
     private readonly Dictionary<string, IReadOnlyList<BankRule>> _rules = [];
     private readonly Dictionary<int, CategoryType?> _categoryTypes = [];
 
@@ -44,25 +40,16 @@ internal sealed class BankTransactionImporter(
             return Result.Failure(DomainErrors.Bank.CapitalNotLinked);
         }
 
-        var capital = await capitalRepository
-            .GetAsync(new CapitalByIdSpecification(capitalId, notification.CreatedBy, tracking: true), cancellationToken)
-            .ConfigureAwait(false);
+        var capital = await capitalRepository.GetTrackedAsync(capitalId, notification.CreatedBy, cancellationToken).ConfigureAwait(false);
 
         if (capital is null)
         {
             return Result.Failure(DomainErrors.General.NotFound(nameof(capital)));
         }
 
-        if (!Enum.TryParse<CurrencyType>(notification.Currency, true, out var currency) || currency != capital.Currency)
+        if (notification.CapitalConflict(capital) is { } conflict)
         {
-            return Result.Failure(DomainErrors.Bank.CurrencyMismatch);
-        }
-
-        var outgoing = notification.Direction == BankTransactionDirection.Outgoing;
-
-        if (outgoing && capital.OnlyForSavings)
-        {
-            return Result.Failure(DomainErrors.Capital.ForSavingsOnly);
+            return Result.Failure(conflict);
         }
 
         if (categoryId is null && !notification.SkipAutomation)
@@ -81,7 +68,7 @@ internal sealed class BankTransactionImporter(
 
         if (rule is { Action: BankRuleAction.Category })
         {
-            if (rule.CategoryId is { } ruleCategory && await IsUsableCategoryAsync(ruleCategory, outgoing, cancellationToken).ConfigureAwait(false))
+            if (rule.CategoryId is { } ruleCategory && await IsUsableCategoryAsync(ruleCategory, notification.Direction, cancellationToken).ConfigureAwait(false))
             {
                 categoryId = ruleCategory;
             }
@@ -104,12 +91,7 @@ internal sealed class BankTransactionImporter(
                 return transferred;
             }
 
-            Log.Warning(
-                "Transfer rule '{Counterparty}' could not be applied to {ExternalId} of {User}: {Reason}",
-                rule.Counterparty,
-                notification.ExternalId,
-                notification.CreatedBy,
-                transferred.Errors.FirstOrDefault()?.Code);
+            LogRuleFailure("Transfer", rule, notification, transferred);
         }
         else if (rule is { Action: BankRuleAction.Debt })
         {
@@ -122,66 +104,45 @@ internal sealed class BankTransactionImporter(
                 return recorded;
             }
 
-            Log.Warning(
-                "Debt rule '{Counterparty}' could not be applied to {ExternalId} of {User}: {Reason}",
-                rule.Counterparty,
-                notification.ExternalId,
-                notification.CreatedBy,
-                recorded.Errors.FirstOrDefault()?.Code);
+            LogRuleFailure("Debt", rule, notification, recorded);
         }
 
-        var resolvedCategoryId = categoryId
-            ?? (await suggester.SuggestAsync(notification, cancellationToken).ConfigureAwait(false))?.Id
-            ?? (outgoing ? connection.ExpenseCategoryId : connection.IncomeCategoryId)
-            ?? (await suggester.FallbackAsync(notification, cancellationToken).ConfigureAwait(false))?.Id;
+        var resolvedCategoryId = categoryId ?? await suggester.ResolveAsync(connection, notification, cancellationToken).ConfigureAwait(false);
 
         if (resolvedCategoryId is null)
         {
             return Result.Failure(DomainErrors.Bank.CategoryRequired);
         }
 
-        var purpose = BuildPurpose(notification);
-
-        if (outgoing)
-        {
-            expenseRepository.Create(new Expense
-            {
-                Amount = notification.Amount,
-                PaymentDate = notification.OccurredAt,
-                CategoryId = resolvedCategoryId.Value,
-                CapitalId = capital.Id,
-                Purpose = purpose,
-                BankExternalId = notification.ExternalId,
-                CreatedBy = notification.CreatedBy
-            });
-
-            capital.Balance -= notification.Amount;
-        }
-        else
-        {
-            incomeRepository.Create(new Income
-            {
-                Amount = notification.Amount,
-                PaymentDate = notification.OccurredAt,
-                CategoryId = resolvedCategoryId.Value,
-                CapitalId = capital.Id,
-                Purpose = purpose,
-                BankExternalId = notification.ExternalId,
-                CreatedBy = notification.CreatedBy
-            });
-
-            capital.Balance += notification.Amount;
-        }
-
-        notification.ImportStatus = BankImportStatus.Imported;
-        notification.HeldUntil = null;
+        records.Create(notification, capital.Id, resolvedCategoryId.Value);
+        notification.ApplyTo(capital);
+        notification.MarkImported();
 
         return Result.Success();
     }
 
+    internal static bool Mentions(
+        BankNotification notification,
+        string text)
+        => notification.Counterparty?.Contains(text, StringComparison.OrdinalIgnoreCase) == true
+            || notification.Purpose?.Contains(text, StringComparison.OrdinalIgnoreCase) == true;
+
+    private static void LogRuleFailure(
+        string kind,
+        BankRule rule,
+        BankNotification notification,
+        Result failure)
+        => Log.Warning(
+            "{Kind} rule '{Counterparty}' could not be applied to {ExternalId} of {User}: {Reason}",
+            kind,
+            rule.Counterparty,
+            notification.ExternalId,
+            notification.CreatedBy,
+            failure.Errors.FirstOrDefault()?.Code);
+
     private async Task<bool> IsUsableCategoryAsync(
         int id,
-        bool outgoing,
+        BankTransactionDirection direction,
         CancellationToken cancellationToken)
     {
         if (!_categoryTypes.TryGetValue(id, out var type))
@@ -190,7 +151,7 @@ internal sealed class BankTransactionImporter(
             _categoryTypes[id] = type;
         }
 
-        return type == (outgoing ? CategoryType.Expenses : CategoryType.Incomes);
+        return type == direction.ToCategoryType();
     }
 
     private async Task<BankRule?> FindRuleAsync(
@@ -207,27 +168,5 @@ internal sealed class BankTransactionImporter(
             .Where(r => r.Direction == notification.Direction && Mentions(notification, r.Counterparty))
             .OrderByDescending(r => r.Counterparty.Length)
             .FirstOrDefault();
-    }
-
-    internal static bool Mentions(
-        BankNotification notification,
-        string text)
-        => notification.Counterparty?.Contains(text, StringComparison.OrdinalIgnoreCase) == true
-            || notification.Purpose?.Contains(text, StringComparison.OrdinalIgnoreCase) == true;
-
-    internal static string? BuildPurpose(BankNotification notification)
-    {
-        var parts = new[] { notification.Counterparty, notification.Purpose }
-            .Where(p => !string.IsNullOrWhiteSpace(p))
-            .Select(p => p!.Trim());
-
-        var text = string.Join(" - ", parts);
-
-        if (text.Length == 0)
-        {
-            return null;
-        }
-
-        return text.Length <= MaxPurposeLength ? text : text[..MaxPurposeLength];
     }
 }

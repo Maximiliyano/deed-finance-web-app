@@ -34,7 +34,7 @@ public static class DependencyInjection
         {
             services.AddSettings(configuration);
 
-            services.AddAuth();
+            services.AddAuth(configuration);
 
             services.AddMediatrDependencies();
 
@@ -64,7 +64,6 @@ public static class DependencyInjection
             services.AddScoped<IMonobankWebhookRegistrar, MonobankWebhookRegistrar>();
 
             services.AddScoped<IBankCategorySuggester, BankCategorySuggester>();
-            services.Configure<AnthropicSettings>(configuration.GetRequiredSection(nameof(AnthropicSettings)));
             services.AddHttpClient<ICategoryClassifier, AnthropicCategoryClassifier>((provider, client) =>
             {
                 var settings = provider.GetRequiredService<IOptions<AnthropicSettings>>().Value;
@@ -75,7 +74,8 @@ public static class DependencyInjection
             services.AddScoped<IAiCategorySuggestion, AiCategorySuggestion>();
             services.AddScoped<BankRuleManager>();
 
-            services.AddScoped<BankCountedRecordRemover>();
+            services.AddScoped<BankCountedRecords>();
+            services.AddScoped<BankNotificationConverter>();
             services.AddScoped<IBankTransferImporter, BankTransferImporter>();
             services.AddScoped<IBankDebtImporter, BankDebtImporter>();
             services.AddScoped<IBankOwnTransferImporter, BankOwnTransferImporter>();
@@ -111,11 +111,12 @@ public static class DependencyInjection
             return services;
         }
 
-        private void AddAuth()
+        private void AddAuth(IConfiguration configuration)
         {
             services.AddScoped<IUser, User>();
 
-            AuthSettings authSettings = services.BuildServiceProvider().GetRequiredService<IOptions<AuthSettings>>().Value;
+            var authSettings = configuration.GetRequiredSection(nameof(AuthSettings)).Get<AuthSettings>()
+                ?? throw new InvalidOperationException($"{nameof(AuthSettings)} could not be read.");
 
             services.AddAuthentication(options =>
                 {
@@ -216,6 +217,8 @@ public static class DependencyInjection
             services.Configure<MonobankWebhookSettings>(configuration.GetRequiredSection(nameof(MonobankWebhookSettings)));
 
             services.Configure<SoftDeleteSettings>(configuration.GetRequiredSection(nameof(SoftDeleteSettings)));
+
+            services.Configure<AnthropicSettings>(configuration.GetRequiredSection(nameof(AnthropicSettings)));
 
             services.Configure<BankPairingSettings>(configuration.GetRequiredSection(nameof(BankPairingSettings)));
 

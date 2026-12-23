@@ -21,13 +21,13 @@ internal sealed class UpsertUserSettingsCommandValidator : AbstractValidator<Ups
             .WithError(ValidationErrors.General.InvalidTheme);
 
         RuleFor(c => c.BalanceReminderCron)
-            .MaximumLength(128);
+            .MaximumLength(MaxCronLength);
 
         RuleFor(c => c.ExpenseReminderCron)
-            .MaximumLength(128);
+            .MaximumLength(MaxCronLength);
 
         RuleFor(c => c.DebtReminderCron)
-            .MaximumLength(128);
+            .MaximumLength(MaxCronLength);
 
         RuleFor(c => c.TimeZoneId)
             .MaximumLength(UserTimeZone.MaxLength)

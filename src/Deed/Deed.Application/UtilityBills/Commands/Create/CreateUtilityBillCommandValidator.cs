@@ -33,7 +33,7 @@ internal sealed class CreateUtilityBillCommandValidator : AbstractValidator<Crea
             .MaximumLength(ValidationConstants.MaxLengthUnit);
 
         RuleFor(c => c.Currency)
-            .Must(c => Enum.TryParse<CurrencyType>(c, out var pc) && !pc.Equals(CurrencyType.None))
+            .MustBeSupportedCurrency()
             .WithError(ValidationErrors.General.InvalidCurrencyType);
 
         RuleFor(c => c.DueDayOfMonth)

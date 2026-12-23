@@ -23,7 +23,6 @@
 
 .dashboard {
   --links-h: 3rem;
-  overflow-x: clip;
   padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
 
   @include respond-to('md') {

@@ -46,7 +46,7 @@ public sealed class BankOwnTransferImporterTests
             _notifications,
             _capitals,
             _transfers,
-            new BankCountedRecordRemover(_expenses, _incomes),
+            new BankCountedRecords(_expenses, _incomes),
             _clock,
             settings);
     }

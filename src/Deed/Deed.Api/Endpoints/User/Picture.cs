@@ -36,7 +36,7 @@ internal sealed class Picture : IEndpoint
             }
 
             var data = picture.Data.ToArray();
-            var tag = $"\"{Convert.ToHexString(SHA256.HashData(data))[..16]}\"";
+            var tag = $"\"{Convert.ToHexString(SHA256.HashData(data))[..VersionLength]}\"";
 
             response.Headers.CacheControl = "private, no-cache";
             response.Headers.Vary = HeaderNames.Cookie;

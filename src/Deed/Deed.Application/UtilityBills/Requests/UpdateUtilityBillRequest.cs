@@ -1,6 +1,6 @@
-namespace Deed.Api.Endpoints.UtilityBills;
+namespace Deed.Application.UtilityBills.Requests;
 
-internal sealed record CreateUtilityBillRequest(
+public sealed record UpdateUtilityBillRequest(
     string Name,
     decimal EstimatedAmount,
     string Currency,

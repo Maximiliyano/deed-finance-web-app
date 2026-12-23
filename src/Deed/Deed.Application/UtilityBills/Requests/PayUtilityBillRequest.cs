@@ -1,6 +1,6 @@
-namespace Deed.Api.Endpoints.UtilityBills;
+namespace Deed.Application.UtilityBills.Requests;
 
-internal sealed record PayUtilityBillRequest(
+public sealed record PayUtilityBillRequest(
     decimal Amount,
     DateTimeOffset? PaymentDate,
     decimal? MeterReading = null,

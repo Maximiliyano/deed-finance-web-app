@@ -14,7 +14,6 @@ internal sealed class ConnectMonobankCommandHandler(
     : ICommandHandler<ConnectMonobankCommand>
 {
     private const string DefaultLabel = "Monobank";
-    private const int HistoryDays = 30;
     private const int MaxIbanLength = 34;
 
     public async Task<Result> Handle(
@@ -33,7 +32,7 @@ internal sealed class ConnectMonobankCommandHandler(
         var now = dateTimeProvider.UtcNow;
 
         var check = await bank
-            .GetTransactionsAsync(token, accountId, now.AddDays(-HistoryDays), now, cancellationToken)
+            .GetTransactionsAsync(token, accountId, now.AddDays(-BankConnectionConnector.RecentHistoryDays), now, cancellationToken)
             .ConfigureAwait(false);
 
         if (!check.IsSuccess && !check.Errors.Contains(DomainErrors.Bank.RateLimited))
@@ -53,7 +52,7 @@ internal sealed class ConnectMonobankCommandHandler(
                 command.Label,
                 command.Currency,
                 history,
-                check.IsSuccess ? now.AddDays(-HistoryDays) : now,
+                check.IsSuccess ? now.AddDays(-BankConnectionConnector.RecentHistoryDays) : now,
                 command.GenerateCapital,
                 command.Balance),
             cancellationToken).ConfigureAwait(false);

@@ -7,9 +7,7 @@ using Serilog;
 
 namespace Deed.Api.Middlewares;
 
-internal sealed class GlobalExceptionHandler(
-    IProblemDetailsService problemDetailsService
-) : IExceptionHandler
+internal sealed class GlobalExceptionHandler : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext,
@@ -24,16 +22,9 @@ internal sealed class GlobalExceptionHandler(
 
         Log.Error(exception, "Unhandled exception occured");
 
-        var error = ParseException(exception);
-        var statusCode = error.Type.GetStatusCode();
-
-        httpContext.Response.StatusCode = statusCode;
-
-        await problemDetailsService.WriteAsync(new()
-        {
-            HttpContext = httpContext,
-            Exception = exception,
-        });
+        await ResultExtensions
+            .ToProblemDetails([ParseException(exception)])
+            .ExecuteAsync(httpContext);
 
         return true;
     }

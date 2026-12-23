@@ -1,3 +1,4 @@
+using Deed.Application.Abstractions;
 using Deed.Application.Abstractions.Messaging;
 using Deed.Application.Auth;
 using Deed.Application.Capitals.Specifications;
@@ -54,7 +55,7 @@ internal sealed class UpdateDebtCommandHandler(
         debt.Recipient = command.Recipient?.Trim() ?? debt.Recipient;
         debt.BorrowedAt = command.BorrowedAt ?? debt.BorrowedAt;
         debt.DeadlineAt = command.DeadlineAt;
-        debt.Note = NormalizeNote(command.Note);
+        debt.Note = command.Note.TrimOrNull();
         debt.IsPaid = command.IsPaid ?? debt.IsPaid;
 
         if (becomingPaid && command.PayFromCapitalId.HasValue)
@@ -113,8 +114,6 @@ internal sealed class UpdateDebtCommandHandler(
         (command.Recipient is null || command.Recipient.Trim().Equals(debt.Recipient, StringComparison.OrdinalIgnoreCase)) &&
         (command.BorrowedAt is null || command.BorrowedAt == debt.BorrowedAt) &&
         command.DeadlineAt == debt.DeadlineAt &&
-        NormalizeNote(command.Note) == debt.Note &&
+        command.Note.TrimOrNull() == debt.Note &&
         (command.IsPaid is null || command.IsPaid == debt.IsPaid);
-
-    private static string? NormalizeNote(string? note) => string.IsNullOrWhiteSpace(note) ? null : note.Trim();
 }

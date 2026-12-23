@@ -3,11 +3,11 @@ using Deed.Domain.Entities;
 
 namespace Deed.Application.Tags.Specifications;
 
-internal sealed class ExpenseTagsByQuerySpefication
+internal sealed class ExpenseTagsByQuerySpecification
     : BaseSpecification<ExpenseTag>
 {
 #pragma warning disable CA1304, CA1311, CA1862
-    public ExpenseTagsByQuerySpefication(
+    public ExpenseTagsByQuerySpecification(
         string? term,
         string createdBy)
         : base(et => et.Expense.CreatedBy == createdBy

@@ -17,7 +17,7 @@ internal sealed class GetAllCapitalsQueryHandler(
         CancellationToken cancellationToken)
     {
         var summaries = await repository
-            .GetSummariesAsync(new CapitalsByQueryParamsSpecification(user?.Id, query.SearchTerm, query.SortBy, query.SortDirection, query.FilterBy), cancellationToken)
+            .GetSummariesAsync(new CapitalsByQueryParamsSpecification(user.Id, query.SearchTerm, query.SortBy, query.SortDirection, query.FilterBy), cancellationToken)
             .ConfigureAwait(false);
 
         return Result.Success(SortByTotals(summaries.ToResponses(), query.SortBy, query.SortDirection));

@@ -33,6 +33,6 @@ internal sealed class GetAllUtilityBillsQueryHandler(
                 .ConfigureAwait(false);
         }
 
-        return Result.Success(bills.ToResponses(previousReadings: previousReadings));
+        return Result.Success(bills.ToResponses(previousReadings));
     }
 }

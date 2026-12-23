@@ -1,5 +1,6 @@
 using Deed.Api.Extensions;
 using Deed.Application.Goals.Commands.Update;
+using Deed.Application.Goals.Requests;
 using Deed.Domain.Results;
 using MediatR;
 

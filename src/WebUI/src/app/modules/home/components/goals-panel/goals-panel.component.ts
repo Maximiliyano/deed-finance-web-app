@@ -10,7 +10,6 @@ import { SortOption } from '../../../../shared/components/sort-toolbar/sort-opti
 import { PopupMessageService } from '../../../../shared/services/popup-message.service';
 import { SectionLoadingService } from '../../../../shared/services/section-loading.service';
 import { SharedModule } from '../../../../shared/shared.module';
-import { reorderEnabled } from '../../../../shared/utils/reorder-preference';
 import { BudgetEstimationService } from '../../services/budget-estimation.service';
 import { Goal } from '../../models/goal.model';
 import { DashboardStore } from '../../services/dashboard-store.service';
@@ -74,7 +73,7 @@ export class GoalsPanelComponent implements OnInit {
   });
 
   readonly canReorder = computed(
-    () => reorderEnabled() && this.sortBy() === 'custom' && !this.store.isAnonymous() && this.goals().length > 1
+    () => this.sortBy() === 'custom' && !this.store.isAnonymous() && this.goals().length > 1
   );
   readonly reordering = computed(() => this.reorder.active() && this.canReorder());
 

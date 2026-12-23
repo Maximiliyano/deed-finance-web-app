@@ -10,7 +10,6 @@ import { SortOption } from '../../../../shared/components/sort-toolbar/sort-opti
 import { PopupMessageService } from '../../../../shared/services/popup-message.service';
 import { SectionLoadingService } from '../../../../shared/services/section-loading.service';
 import { SharedModule } from '../../../../shared/shared.module';
-import { reorderEnabled } from '../../../../shared/utils/reorder-preference';
 import { Debt } from '../../models/debt';
 import { DebtForm } from '../../models/debt-form';
 import { CreateDebtRequest } from '../../models/debt-request-create';
@@ -77,7 +76,7 @@ export class DebtsPanelComponent implements OnInit {
   });
 
   readonly canReorder = computed(
-    () => reorderEnabled() && this.sortBy() === 'custom' && !this.store.isAnonymous() && this.debts().length > 1
+    () => this.sortBy() === 'custom' && !this.store.isAnonymous() && this.debts().length > 1
   );
   readonly reordering = computed(() => this.reorder.active() && this.canReorder());
 

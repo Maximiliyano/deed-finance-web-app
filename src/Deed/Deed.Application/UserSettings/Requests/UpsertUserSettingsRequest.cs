@@ -1,8 +1,8 @@
 using Deed.Domain.Enums;
 
-namespace Deed.Api.Endpoints.UserSettings;
+namespace Deed.Application.UserSettings.Requests;
 
-internal sealed record UpsertUserSettingsRequest(
+public sealed record UpsertUserSettingsRequest(
     string Currency,
     bool BalanceReminderEnabled,
     string? BalanceReminderCron,

@@ -1,6 +1,6 @@
-namespace Deed.Api.Endpoints.Goals;
+namespace Deed.Application.Goals.Requests;
 
-internal sealed record UpdateGoalRequest(
+public sealed record UpdateGoalRequest(
     string Title,
     decimal TargetAmount,
     string Currency,

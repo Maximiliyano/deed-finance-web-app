@@ -18,7 +18,7 @@ internal sealed class GetExpensesByCategoryHandler(
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNullOrEmpty(user.Id);
-        var expenses = await repository.GetAllAsync(new ExpenseByQueriesSpecification(user.Id, query.CapitalId, ToOffset(query.PeriodStart), ToOffset(query.PeriodEnd)), cancellationToken).ConfigureAwait(false);
+        var expenses = await repository.GetAllAsync(new ExpenseByQueriesSpecification(user.Id, query.CapitalId, query.PeriodStart?.ToUtcOffset(), query.PeriodEnd?.ToUtcOffset()), cancellationToken).ConfigureAwait(false);
 
         if (!expenses.Any())
         {
@@ -55,7 +55,4 @@ internal sealed class GetExpensesByCategoryHandler(
 
         return Result.Success(grouped);
     }
-
-    private static DateTimeOffset? ToOffset(DateTime? value) =>
-        value?.ToUtcOffset();
 }

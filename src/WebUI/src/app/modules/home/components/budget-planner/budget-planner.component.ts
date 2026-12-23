@@ -12,7 +12,6 @@ import {
 import { SwipeRowDirective } from '../../../../shared/directives/swipe-row.directive';
 import { SectionLoadingService } from '../../../../shared/services/section-loading.service';
 import { SharedModule } from '../../../../shared/shared.module';
-import { reorderEnabled } from '../../../../shared/utils/reorder-preference';
 import { BudgetEstimation } from '../../models/budget-estimation';
 import { BudgetEstimationService } from '../../services/budget-estimation.service';
 import { DashboardStore } from '../../services/dashboard-store.service';
@@ -62,8 +61,7 @@ export class BudgetPlannerComponent implements OnInit {
 
   protected readonly sortedEstimations = computed(() => sortEstimations(this.estimations(), this.sortBy()));
   protected readonly canReorder = computed(
-    () =>
-      reorderEnabled() && this.sortBy() === 'custom' && !this.store.isAnonymous() && this.sortedEstimations().length > 1
+    () => this.sortBy() === 'custom' && !this.store.isAnonymous() && this.sortedEstimations().length > 1
   );
   protected readonly reordering = computed(() => this.reorder.active() && this.canReorder());
   protected readonly isProfitable = computed(() => this.store.profit() >= 0);

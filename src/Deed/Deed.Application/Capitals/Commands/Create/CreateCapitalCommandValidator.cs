@@ -2,7 +2,6 @@ using Deed.Application.Capitals.Specifications;
 using Deed.Application.Abstractions;
 using Deed.Application.Auth;
 using Deed.Domain.Constants;
-using Deed.Domain.Enums;
 using Deed.Domain.Errors;
 using Deed.Domain.Repositories;
 using FluentValidation;
@@ -27,7 +26,7 @@ internal sealed class CreateCapitalCommandValidator : AbstractValidator<CreateCa
             .WithError(ValidationErrors.General.AmountMustBeGreaterThanZero);
 
         RuleFor(c => c.Currency)
-            .Must(c => Enum.TryParse<CurrencyType>(c, out var pc) && !pc.Equals(CurrencyType.None))
+            .MustBeSupportedCurrency()
             .WithError(DomainErrors.General.InvalidCurrency);
     }
 }

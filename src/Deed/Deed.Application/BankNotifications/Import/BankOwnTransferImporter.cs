@@ -1,7 +1,6 @@
 using Deed.Application.Abstractions.Settings;
 using Deed.Application.BankConnections.Specifications;
 using Deed.Application.BankNotifications.Specifications;
-using Deed.Application.Capitals.Specifications;
 using Deed.Domain.Entities;
 using Deed.Domain.Enums;
 using Deed.Domain.Errors;
@@ -18,7 +17,7 @@ internal sealed class BankOwnTransferImporter(
     IBankNotificationRepository notificationRepository,
     ICapitalRepository capitalRepository,
     ITransferRepository transferRepository,
-    BankCountedRecordRemover recordRemover,
+    BankCountedRecords records,
     IDateTimeProvider dateTimeProvider,
     IOptions<BankPairingSettings> settings)
     : IBankOwnTransferImporter
@@ -75,9 +74,7 @@ internal sealed class BankOwnTransferImporter(
             var candidateConnection = others.First(c => c.Id == candidate.BankConnectionId);
 
             if (candidate.ImportStatus == BankImportStatus.Imported
-                && !await recordRemover
-                    .CanRemoveAsync(candidate, candidateConnection.CapitalId!.Value, candidate.Direction == BankTransactionDirection.Incoming, cancellationToken)
-                    .ConfigureAwait(false))
+                && !await records.CanRemoveAsync(candidate, candidateConnection.CapitalId!.Value, cancellationToken).ConfigureAwait(false))
             {
                 continue;
             }
@@ -158,28 +155,27 @@ internal sealed class BankOwnTransferImporter(
         var sourceConnection = outgoing ? connection : candidateConnection;
         var destinationConnection = outgoing ? candidateConnection : connection;
 
-        var source = await LoadCapitalAsync(sourceConnection.CapitalId!.Value, notification.CreatedBy, cancellationToken).ConfigureAwait(false);
-        var destination = await LoadCapitalAsync(destinationConnection.CapitalId!.Value, notification.CreatedBy, cancellationToken).ConfigureAwait(false);
+        var source = await capitalRepository.GetTrackedAsync(sourceConnection.CapitalId!.Value, notification.CreatedBy, cancellationToken).ConfigureAwait(false);
+        var destination = await capitalRepository.GetTrackedAsync(destinationConnection.CapitalId!.Value, notification.CreatedBy, cancellationToken).ConfigureAwait(false);
 
         if (source is null
             || destination is null
             || source.Id == destination.Id
             || source.OnlyForSavings
-            || !Enum.TryParse<CurrencyType>(notification.Currency, true, out var currency)
-            || source.Currency != currency
-            || destination.Currency != currency)
+            || !notification.IsInCurrencyOf(source)
+            || !notification.IsInCurrencyOf(destination))
         {
             return null;
         }
 
         if (sourceNotification.ImportStatus == BankImportStatus.Imported
-            && !await recordRemover.RemoveAsync(sourceNotification, source, false, cancellationToken).ConfigureAwait(false))
+            && !await records.RemoveAsync(sourceNotification, source, cancellationToken).ConfigureAwait(false))
         {
             return null;
         }
 
         if (destinationNotification.ImportStatus == BankImportStatus.Imported
-            && !await recordRemover.RemoveAsync(destinationNotification, destination, true, cancellationToken).ConfigureAwait(false))
+            && !await records.RemoveAsync(destinationNotification, destination, cancellationToken).ConfigureAwait(false))
         {
             return null;
         }
@@ -198,11 +194,8 @@ internal sealed class BankOwnTransferImporter(
             CreatedBy = notification.CreatedBy
         });
 
-        foreach (var side in new[] { notification, candidate })
-        {
-            side.ImportStatus = BankImportStatus.Imported;
-            side.HeldUntil = null;
-        }
+        notification.MarkImported();
+        candidate.MarkImported();
 
         Log.Information(
             "Bank transactions {First} and {Second} of {User} recorded as one transfer between own accounts",
@@ -212,14 +205,6 @@ internal sealed class BankOwnTransferImporter(
 
         return Result.Success();
     }
-
-    private async Task<Capital?> LoadCapitalAsync(
-        int id,
-        string createdBy,
-        CancellationToken cancellationToken)
-        => await capitalRepository
-            .GetAsync(new CapitalByIdSpecification(id, createdBy, tracking: true), cancellationToken)
-            .ConfigureAwait(false);
 
     private async Task<IReadOnlyList<BankConnection>> ConnectionsAsync(
         string createdBy,

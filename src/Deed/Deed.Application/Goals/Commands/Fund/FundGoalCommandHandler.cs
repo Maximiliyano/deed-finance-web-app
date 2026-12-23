@@ -1,5 +1,6 @@
 using Deed.Application.Abstractions.Messaging;
 using Deed.Application.Auth;
+using Deed.Application.Capitals;
 using Deed.Application.Capitals.Specifications;
 using Deed.Application.Goals.Specifications;
 using Deed.Domain.Errors;
@@ -38,14 +39,9 @@ internal sealed class FundGoalCommandHandler(
             return Result.Failure(DomainErrors.General.NotFound("capital"));
         }
 
-        if (capital.IsManaged)
+        if (capital.GetSpendingBlock() is { } block)
         {
-            return Result.Failure(DomainErrors.Capital.Managed);
-        }
-
-        if (capital.OnlyForSavings)
-        {
-            return Result.Failure(DomainErrors.Capital.ForSavingsOnly);
+            return Result.Failure(block);
         }
 
         capital.Balance -= command.Amount;

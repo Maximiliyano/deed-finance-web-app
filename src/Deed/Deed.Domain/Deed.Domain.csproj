@@ -7,11 +7,4 @@
         <LangVersion>latestmajor</LangVersion>
     </PropertyGroup>
 
-    <ItemGroup>
-    </ItemGroup>
-
-    <ItemGroup>
-      <PackageReference Update="SonarAnalyzer.CSharp" Version="10.15.0.120848" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
-    </ItemGroup>
-
 </Project>

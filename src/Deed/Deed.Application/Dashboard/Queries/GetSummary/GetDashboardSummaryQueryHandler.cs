@@ -23,7 +23,7 @@ internal sealed class GetDashboardSummaryQueryHandler(
     IExchangeRateProvider exchangeRateProvider)
     : IQueryHandler<GetDashboardSummaryQuery, DashboardSummaryResponse>
 {
-    private const CurrencyType DefaultCurrency = UserSettingsRepositoryExtensions.DefaultCurrency;
+    private const CurrencyType DefaultCurrency = UserSettingsExtensions.DefaultCurrency;
 
     public async Task<Result<DashboardSummaryResponse>> Handle(
         GetDashboardSummaryQuery query,
@@ -32,15 +32,15 @@ internal sealed class GetDashboardSummaryQueryHandler(
         ArgumentException.ThrowIfNullOrEmpty(user.Id);
 
         var currency = await ResolveCurrencyAsync(query.Currency, cancellationToken).ConfigureAwait(false);
-        var converter = new CurrencyConverter(await exchangeRateProvider.GetLatestAsync(cancellationToken).ConfigureAwait(false));
+        var converter = await exchangeRateProvider.GetConverterAsync(cancellationToken).ConfigureAwait(false);
 
         var capitals = await capitalRepository
             .GetAllAsync(new CapitalsByQueryParamsSpecification(user.Id), cancellationToken)
             .ConfigureAwait(false);
 
         var capitalIds = query.CapitalIds is { Count: > 0 } ? query.CapitalIds : null;
-        var periodStart = ToUtc(query.PeriodStart);
-        var periodEnd = ToUtc(query.PeriodEnd);
+        var periodStart = query.PeriodStart?.ToUtcOffset();
+        var periodEnd = query.PeriodEnd?.ToUtcOffset();
 
         var incomes = await incomeRepository
             .GetTotalsByCategoryAsync(user.Id, capitalIds, periodStart, periodEnd, cancellationToken)
@@ -85,9 +85,6 @@ internal sealed class GetDashboardSummaryQueryHandler(
 
         return [.. estimations.Where(e => !e.IsCancelled && (capitalIds is null || e.CapitalId.HasValue && capitalIds.Contains(e.CapitalId.Value)))];
     }
-
-    private static DateTimeOffset? ToUtc(DateTime? value) =>
-        value?.ToUtcOffset();
 
     private async Task<CurrencyType> ResolveCurrencyAsync(
         string? requested,

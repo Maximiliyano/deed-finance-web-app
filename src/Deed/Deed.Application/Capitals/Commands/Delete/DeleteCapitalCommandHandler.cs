@@ -1,6 +1,7 @@
 using Deed.Application.Abstractions.Messaging;
 using Deed.Application.Auth;
 using Deed.Application.Capitals.Specifications;
+using Deed.Application.Transfers;
 using Deed.Domain.Entities;
 using Deed.Domain.Errors;
 using Deed.Domain.Repositories;
@@ -67,14 +68,14 @@ internal sealed class DeleteCapitalCommandHandler(
     {
         var references = await repository.GetReferencesAsync(capital.Id, cancellationToken).ConfigureAwait(false);
 
-        if (references.Transfers.Any(t => OtherSide(capital, t)?.IsManaged == true))
+        if (references.Transfers.Any(t => t.OtherSide(capital)?.IsManaged == true))
         {
             return Result.Failure(DomainErrors.Capital.Managed);
         }
 
         foreach (var transfer in references.Transfers)
         {
-            if (OtherSide(capital, transfer) is { } other)
+            if (transfer.OtherSide(capital) is { } other)
             {
                 other.Balance += transfer.SourceCapitalId == capital.Id ? -transfer.DestinationAmount : transfer.Amount;
             }
@@ -115,9 +116,4 @@ internal sealed class DeleteCapitalCommandHandler(
 
         return Result.Success();
     }
-
-    private static Capital? OtherSide(
-        Capital capital,
-        Transfer transfer)
-        => transfer.SourceCapitalId == capital.Id ? transfer.DestinationCapital : transfer.SourceCapital;
 }

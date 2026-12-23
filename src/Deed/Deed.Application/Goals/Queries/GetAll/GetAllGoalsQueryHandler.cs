@@ -25,7 +25,7 @@ internal sealed class GetAllGoalsQueryHandler(
             .ConfigureAwait(false);
 
         var currency = await userSettingsRepository.GetCurrencyAsync(user.Id, cancellationToken).ConfigureAwait(false);
-        var converter = new CurrencyConverter(await exchangeRateProvider.GetLatestAsync(cancellationToken).ConfigureAwait(false));
+        var converter = await exchangeRateProvider.GetConverterAsync(cancellationToken).ConfigureAwait(false);
 
         return Result.Success(goals.ToResponses(converter, currency));
     }

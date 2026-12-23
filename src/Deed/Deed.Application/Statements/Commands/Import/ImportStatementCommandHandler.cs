@@ -1,5 +1,6 @@
 using Deed.Application.Abstractions.Messaging;
 using Deed.Application.Auth;
+using Deed.Application.BankNotifications;
 using Deed.Application.Capitals.Specifications;
 using Deed.Application.Expenses.Specifications;
 using Deed.Application.Incomes.Specifications;
@@ -25,7 +26,6 @@ internal sealed class ImportStatementCommandHandler(
     : ICommandHandler<ImportStatementCommand, StatementImportResponse>
 {
     private const int DuplicateWindowDays = 2;
-    private const int MaxPurposeLength = 255;
 
     public async Task<Result<StatementImportResponse>> Handle(
         ImportStatementCommand command,
@@ -365,11 +365,6 @@ internal sealed class ImportStatementCommandHandler(
             text = $"{text} ({Math.Abs(original):0.##} {currency})".Trim();
         }
 
-        if (text.Length == 0)
-        {
-            return null;
-        }
-
-        return text.Length <= MaxPurposeLength ? text : text[..MaxPurposeLength];
+        return BankText.Clip(text, BankText.MaxPurposeLength);
     }
 }

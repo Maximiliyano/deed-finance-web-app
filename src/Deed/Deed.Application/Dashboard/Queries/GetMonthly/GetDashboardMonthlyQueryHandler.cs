@@ -18,8 +18,6 @@ internal sealed class GetDashboardMonthlyQueryHandler(
     IExchangeRateProvider exchangeRateProvider)
     : IQueryHandler<GetDashboardMonthlyQuery, DashboardMonthlyResponse>
 {
-    private const CurrencyType DefaultCurrency = CurrencyType.UAH;
-
     public async Task<Result<DashboardMonthlyResponse>> Handle(
         GetDashboardMonthlyQuery query,
         CancellationToken cancellationToken)
@@ -29,7 +27,7 @@ internal sealed class GetDashboardMonthlyQueryHandler(
         var settings = await userSettingsRepository.GetAsync(user.Id, cancellationToken).ConfigureAwait(false);
         var currency = ResolveCurrency(query.Currency, settings);
         var zone = UserTimeZone.Resolve(settings?.TimeZoneId);
-        var converter = new CurrencyConverter(await exchangeRateProvider.GetLatestAsync(cancellationToken).ConfigureAwait(false));
+        var converter = await exchangeRateProvider.GetConverterAsync(cancellationToken).ConfigureAwait(false);
 
         var capitalIds = query.CapitalIds is { Count: > 0 } ? query.CapitalIds : null;
         var periodStart = query.PeriodStart.ToUtcOffset();
@@ -115,6 +113,6 @@ internal sealed class GetDashboardMonthlyQueryHandler(
             return Enum.Parse<CurrencyType>(requested);
         }
 
-        return settings is null || settings.Currency == CurrencyType.None ? DefaultCurrency : settings.Currency;
+        return settings.ResolveCurrency();
     }
 }

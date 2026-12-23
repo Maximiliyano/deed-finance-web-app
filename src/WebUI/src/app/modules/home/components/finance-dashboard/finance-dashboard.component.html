@@ -118,7 +118,7 @@
   </div>
 }
 
-<div class="period-dock" [class.open]="periodOpen()">
+<div #dock class="period-dock" [class.open]="periodOpen()" [class.stuck]="stuck()">
   <div class="period-compact">
     @if (store.planFilter() !== 'custom') {
       <button type="button" class="icon-btn period-step" aria-label="Previous period" (click)="store.shiftPeriod(-1)">
@@ -158,4 +158,30 @@
       }
     </app-period-bar>
   </div>
+
+  @if (stuck() && store.summary(); as stuckSummary) {
+    @let net = profit();
+    <div class="dock-summary" aria-hidden="true">
+      <div class="dock-term">
+        <span class="dock-term-label">Income</span>
+        <span class="dock-term-value text-success">{{
+          stuckSummary.totalIncome | currencySymbol: store.userCurrency()
+        }}</span>
+      </div>
+      <div class="dock-term">
+        <span class="dock-term-label">Expenses</span>
+        <span class="dock-term-value text-danger">{{
+          stuckSummary.totalExpense | currencySymbol: store.userCurrency()
+        }}</span>
+      </div>
+      <div class="dock-term">
+        <span class="dock-term-label">{{
+          net.amount > 0 ? 'Surplus' : net.amount < 0 ? 'Deficit' : 'Break-even'
+        }}</span>
+        <span class="dock-term-value" [class.text-success]="net.amount > 0" [class.text-danger]="net.amount < 0">{{
+          net.amount | currencySymbol: store.userCurrency()
+        }}</span>
+      </div>
+    </div>
+  }
 </div>

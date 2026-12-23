@@ -1,7 +1,6 @@
 using Deed.Application.Abstractions.Messaging;
 using Deed.Application.Auth;
 using Deed.Application.Capitals.Specifications;
-using Deed.Domain.Errors;
 using Deed.Domain.Repositories;
 using Deed.Domain.Results;
 using Serilog;
@@ -18,15 +17,9 @@ internal sealed class CreateCapitalCommandHandler(
         CreateCapitalCommand command,
         CancellationToken cancellationToken)
     {
-        if (!user.IsAuthenticated)
+        if (await user.CheckAnonymousLimitAsync(() => repository.CountAsync(new UserCreatedCapitalsSpecification(user.Id), cancellationToken)) is { } limit)
         {
-            var count = await repository.CountAsync(
-                new UserCreatedCapitalsSpecification(user.Id), cancellationToken).ConfigureAwait(false);
-            
-            if (count >= AuthConstants.EntityLimit)
-            {
-                return Result.Failure<int>(DomainErrors.Anonymous.LimitReached);
-            }
+            return Result.Failure<int>(limit);
         }
 
         var capital = command.ToEntity();

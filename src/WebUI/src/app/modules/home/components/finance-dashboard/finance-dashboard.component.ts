@@ -1,4 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+  viewChild
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { animationFrameScheduler, auditTime, fromEvent } from 'rxjs';
 import { CURRENCY_DEFAULT } from '../../../../core/types/currency-type';
 import { SharedModule } from '../../../../shared/shared.module';
 import { DashboardStore } from '../../services/dashboard-store.service';
@@ -18,6 +30,10 @@ export class FinanceDashboardComponent {
   protected readonly store = inject(DashboardStore);
   protected readonly defaultCurrency = CURRENCY_DEFAULT;
   protected readonly periodOpen = signal(false);
+  protected readonly stuck = signal(false);
+
+  private readonly dock = viewChild<ElementRef<HTMLElement>>('dock');
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly periodLabel = computed(() => {
     const start = this.store.period().periodStart;
@@ -46,4 +62,24 @@ export class FinanceDashboardComponent {
       inDefaultCurrency: summary.totalIncomeInDefaultCurrency - summary.totalExpenseInDefaultCurrency
     };
   });
+
+  constructor() {
+    afterNextRender(() => {
+      this.updateStuck();
+
+      fromEvent(window, 'scroll', { passive: true })
+        .pipe(auditTime(0, animationFrameScheduler), takeUntilDestroyed(this.destroyRef))
+        .subscribe(() => this.updateStuck());
+    });
+  }
+
+  private updateStuck(): void {
+    const dock = this.dock()?.nativeElement;
+
+    if (!dock) return;
+
+    const stickyTop = parseFloat(getComputedStyle(dock).top) || 0;
+
+    this.stuck.set(dock.getBoundingClientRect().top <= stickyTop + 1);
+  }
 }

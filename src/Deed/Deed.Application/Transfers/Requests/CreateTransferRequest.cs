@@ -1,6 +1,6 @@
-namespace Deed.Api.Endpoints.Transfers;
+namespace Deed.Application.Transfers.Requests;
 
-internal sealed record UpdateTransferRequest(
+public sealed record CreateTransferRequest(
     int SourceCapitalId,
     int DestinationCapitalId,
     decimal Amount,
