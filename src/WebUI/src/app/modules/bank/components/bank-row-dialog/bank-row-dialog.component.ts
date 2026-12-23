@@ -12,6 +12,7 @@ import { BankRuleService } from '../../services/bank-rule.service';
 import { formatMoney } from '../../utils/bank-format';
 import { BankRowDialogData } from './bank-row-dialog-data';
 import { Mode } from './mode';
+import { apiErrorMessage } from '../../../../shared/utils/api-error';
 
 @Component({
   selector: 'app-bank-row-dialog',
@@ -132,7 +133,7 @@ export class BankRowDialogComponent {
       },
       error: (response: HttpErrorResponse) => {
         this.submitting.set(false);
-        this.error.set(response.error?.errors?.[0]?.message ?? 'Could not record this transaction.');
+        this.error.set(apiErrorMessage(response, 'Could not record this transaction.'));
       }
     });
   }

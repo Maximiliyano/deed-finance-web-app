@@ -44,9 +44,9 @@
           @for (est of items; track est.id) {
             <div
               class="bp-bar-seg"
-              [style.flex-grow]="convertUserCurrency(est.budgetAmount, est.budgetCurrency)"
+              [style.flex-grow]="est.budgetAmountInUserCurrency"
               [style.background-color]="barColors[$index % barColors.length]"
-              [title]="est.description + ' — ' + budgetPercent(est.budgetAmount, est.budgetCurrency) + '%'"
+              [title]="est.description + ' — ' + est.percentOfCapital + '%'"
             ></div>
           }
           @if (store.profit() > 0) {
@@ -110,7 +110,7 @@
                     {{ est.budgetAmount | currencySymbol: est.budgetCurrency }}
                     @if (est.budgetCurrency !== store.userCurrency()) {
                       <span class="bp-item-converted">{{
-                        convertUserCurrency(est.budgetAmount, est.budgetCurrency) | currencySymbol: store.userCurrency()
+                        est.budgetAmountInUserCurrency | currencySymbol: store.userCurrency()
                       }}</span>
                     }
                   </span>
@@ -163,14 +163,14 @@
                   ><i class="fas fa-calendar-day"></i> {{ est.plannedFor | date: 'dd MMM yyyy' }}</span
                 >
                 @if (store.totalCapital() > 0) {
-                  <span class="bp-item-pct">{{ budgetPercent(est.budgetAmount, est.budgetCurrency) }}% of capital</span>
+                  <span class="bp-item-pct">{{ est.percentOfCapital }}% of capital</span>
                 }
                 @if (est.capitalName) {
                   <span class="bp-item-capital">
                     {{ est.capitalName }}
-                    @if (capitalLeft(est); as left) {
-                      <span class="bp-left" [class]="left.amount < 0 ? 'text-danger' : 'text-success'">
-                        ({{ left.amount | currencySymbol: left.currency }} left)
+                    @if (est.capitalLeft !== null && est.capitalCurrency; as currency) {
+                      <span class="bp-left" [class]="est.capitalLeft < 0 ? 'text-danger' : 'text-success'">
+                        ({{ est.capitalLeft | currencySymbol: currency }} left)
                       </span>
                     }
                   </span>

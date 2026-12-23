@@ -31,6 +31,7 @@ import { BankAccountService } from '../../../bank/services/bank-account.service'
 import { CapitalService } from '../../../capital/services/capital.service';
 import { formatMoney } from '../../../bank/utils/bank-format';
 import { reorderEnabled, setReorderEnabled } from '../../../../shared/utils/reorder-preference';
+import { inputChecked } from '../../../../shared/utils/input-event';
 import { BankConnectionService } from '../../../bank/services/bank-connection.service';
 import { BankRuleService } from '../../../bank/services/bank-rule.service';
 import { BankContactService } from '../../../bank/services/bank-contact.service';
@@ -422,11 +423,12 @@ export class ProfileComponent implements OnInit {
       });
   }
 
-  setReorder(enabled: boolean): void {
-    setReorderEnabled(enabled);
+  setReorder(event: Event): void {
+    setReorderEnabled(inputChecked(event));
   }
 
-  setAiSuggestions(enabled: boolean): void {
+  setAiSuggestions(event: Event): void {
+    const enabled = inputChecked(event);
     const previous = this.aiSuggestions();
 
     this.aiSuggestions.set(enabled);

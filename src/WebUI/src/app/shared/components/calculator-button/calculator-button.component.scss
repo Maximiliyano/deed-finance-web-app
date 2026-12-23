@@ -1,3 +1,5 @@
+@use '../../../../assets/scss/mixins.scss' as *;
+
 .calc-open {
   display: inline-flex;
   align-items: center;
@@ -19,6 +21,11 @@
   &:hover {
     background: var(--surface-2);
     color: var(--primary);
+  }
+
+  @include touch {
+    width: var(--touch);
+    height: var(--touch);
   }
 
   &:focus-visible {

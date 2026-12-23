@@ -52,11 +52,7 @@ export class ExpenseService {
     const previous = this.state$.value;
     this.state$.next(
       previous
-        .map(cat => {
-          const expenses = cat.expenses.filter((e: ExpenseResponse) => e.id !== id);
-          const categorySum = expenses.reduce((s, e) => s + e.amount, 0);
-          return { ...cat, expenses, categorySum };
-        })
+        .map(cat => ({ ...cat, expenses: cat.expenses.filter((e: ExpenseResponse) => e.id !== id) }))
         .filter(cat => cat.expenses.length > 0)
     );
     return this.http.delete<void>(`${this.baseUrl}/${id}`).pipe(

@@ -1,0 +1,7 @@
+@use './panel-head' as *;
+
+:host {
+  display: contents;
+}
+
+@include panel-head;

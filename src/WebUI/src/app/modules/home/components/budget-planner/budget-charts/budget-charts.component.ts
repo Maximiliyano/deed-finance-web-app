@@ -28,6 +28,8 @@ import { ChartStyle } from './chart-style';
 import { ChartTab } from './chart-tab';
 import { MonthColumn } from './month-column';
 import { MonthDetail } from './month-detail';
+import { MonthSection } from './month-section';
+import { readStorage, writeStorage } from '../../../../../shared/utils/safe-storage';
 
 const STYLE_KEY = 'deed-chart-style';
 const PALETTE_SIZE = 8;
@@ -55,22 +57,12 @@ const barHeight = (value: number, peak: number): number =>
   value > 0 ? Math.max(MIN_BAR_PERCENT, (value / peak) * 100) : 0;
 
 const readStyle = (): ChartStyle => {
-  try {
-    const stored = localStorage.getItem(STYLE_KEY) as ChartStyle | null;
+  const stored = readStorage(STYLE_KEY) as ChartStyle | null;
 
-    return stored && STYLES.includes(stored) ? stored : 'donut';
-  } catch {
-    return 'donut';
-  }
+  return stored && STYLES.includes(stored) ? stored : 'donut';
 };
 
-const writeStyle = (style: ChartStyle): void => {
-  try {
-    localStorage.setItem(STYLE_KEY, style);
-  } catch {
-    return;
-  }
-};
+const writeStyle = (style: ChartStyle): void => writeStorage(STYLE_KEY, style);
 
 @Component({
   selector: 'app-budget-charts',
@@ -194,14 +186,17 @@ export class BudgetChartsComponent {
   protected readonly monthly = computed(() => (this.store.planFilter() === 'year' ? this.store.chartMonthly() : null));
   protected readonly monthlyMode = computed(() => this.chartStyle() === 'columns' && this.monthly() !== null);
 
-  private readonly colorByName = computed(
-    () => new Map(this.breakdown().items.map(item => [item.name, item.color] as const))
+  private readonly incomeColors = computed(
+    () => new Map(this.incomeItems().map(item => [item.name, item.color] as const))
+  );
+  private readonly expenseColors = computed(
+    () => new Map(this.expenseItems().map(item => [item.name, item.color] as const))
   );
 
   protected readonly monthColumns = computed<MonthColumn[]>(() => {
     const months = this.monthly()?.months ?? [];
     const tab = this.chartTab();
-    const colors = this.colorByName();
+    const colors = tab === 'incomes' ? this.incomeColors() : this.expenseColors();
     const totalOf = (income: number, expense: number): number =>
       tab === 'general' ? 0 : tab === 'incomes' ? income : expense;
     const peak = Math.max(
@@ -241,26 +236,43 @@ export class BudgetChartsComponent {
   });
 
   protected readonly monthDetail = computed<MonthDetail | null>(() => {
+    if (!this.monthlyMode()) return null;
+
+    const months = this.monthly()?.months ?? [];
     const number = this.selectedMonth();
-    const month = this.monthly()?.months.find(entry => entry.month === number);
-
-    if (!month || !this.monthlyMode()) return null;
-
+    const month = months.find(entry => entry.month === number);
     const tab = this.chartTab();
-    const colors = this.colorByName();
-    const categories = tab === 'incomes' ? month.incomesByCategory : tab === 'expenses' ? month.expensesByCategory : [];
+
+    if (!month) {
+      if (tab !== 'general') return null;
+
+      return {
+        title: `Year ${months[0]?.year ?? ''}`.trim(),
+        income: this.store.filteredIncome(),
+        expense: this.store.filteredLoss(),
+        sections: [
+          this.section('Incomes by category', 'text-success', this.incomeItems()),
+          this.section('Expenses by category', 'text-danger', this.expenseItems())
+        ]
+      };
+    }
+
+    const incomes = this.section(
+      'Incomes by category',
+      'text-success',
+      this.monthItems(month.incomesByCategory, this.incomeColors())
+    );
+    const expenses = this.section(
+      'Expenses by category',
+      'text-danger',
+      this.monthItems(month.expensesByCategory, this.expenseColors())
+    );
 
     return {
       title: `${MONTH_NAMES[month.month - 1]} ${month.year}`,
       income: month.income,
       expense: month.expense,
-      items: categories.map(category => ({
-        name: category.name,
-        amount: category.amount,
-        pct: category.percentage,
-        color: colors.get(category.name) ?? NEUTRAL_COLOR,
-        categoryId: category.categoryId
-      }))
+      sections: tab === 'general' ? [incomes, expenses] : tab === 'incomes' ? [incomes] : [expenses]
     };
   });
 
@@ -385,6 +397,20 @@ export class BudgetChartsComponent {
 
   protected duplicateTransaction(item: BreakdownItem): void {
     this.actions.duplicate(this.kind(), item);
+  }
+
+  private section(title: string, tone: string, items: ChartItem[]): MonthSection {
+    return { title, tone, items: [...items].sort((a, b) => b.amount - a.amount) };
+  }
+
+  private monthItems(categories: CategoryAmount[], colors: ReadonlyMap<string, string>): ChartItem[] {
+    return categories.map(category => ({
+      name: category.name,
+      amount: category.amount,
+      pct: category.percentage,
+      color: colors.get(category.name) ?? NEUTRAL_COLOR,
+      categoryId: category.categoryId
+    }));
   }
 
   private trim(value: number): string {

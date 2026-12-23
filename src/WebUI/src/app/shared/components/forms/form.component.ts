@@ -5,8 +5,6 @@ import { FormField } from './models/form-field';
 import { FormButton } from './models/form-button';
 
 import { FormErrorComponent } from './form-error/form-error.component';
-import { DatePickerComponent } from '../date-picker/date-picker.component';
-import { SelectiveInputComponent } from '../inputs/selective-input.component/selective-input.component';
 import { NumericInputDirective } from '../../directives/numeric-input.directive';
 import { CalculatorButtonComponent } from '../calculator-button/calculator-button.component';
 import { ColorPickerComponent } from '../icon-picker/color-picker.component';
@@ -18,8 +16,6 @@ import { IconPickerComponent } from '../icon-picker/icon-picker.component';
   imports: [
     ReactiveFormsModule,
     FormErrorComponent,
-    DatePickerComponent,
-    SelectiveInputComponent,
     NumericInputDirective,
     CalculatorButtonComponent,
     IconPickerComponent,

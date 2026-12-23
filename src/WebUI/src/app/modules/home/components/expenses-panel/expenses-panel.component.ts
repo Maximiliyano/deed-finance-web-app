@@ -1,229 +1,55 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { moveItemInArray } from '@angular/cdk/drag-drop';
-import { catchError, of, switchMap } from 'rxjs';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { Observable } from 'rxjs';
 import { CategoryType } from '../../../../core/types/category-type';
-import { PanelStateComponent } from '../../../../shared/components/panel-state/panel-state.component';
-import {
-  AMOUNT_SORT_OPTIONS,
-  SortToolbarComponent
-} from '../../../../shared/components/sort-toolbar/sort-toolbar.component';
-import { AmountSort } from '../../../../shared/components/sort-toolbar/amount-sort';
-import { SectionLoadingService } from '../../../../shared/services/section-loading.service';
-import { SharedModule } from '../../../../shared/shared.module';
-import { reorderEnabled } from '../../../../shared/utils/reorder-preference';
-import { CategoryResponse } from '../../../category/models/category-model';
-import { CategoryService } from '../../../category/services/category.service';
-import { ExpenseCategoryResponse } from '../../../expense/models/expense-category-response';
 import { ExpenseService } from '../../../expense/services/expense.service';
 import { PeriodFilter } from '../../models/period-filter';
-import { DashboardStore } from '../../services/dashboard-store.service';
-import { CategoryBreakdownComponent } from '../category-breakdown/category-breakdown.component';
-import { BreakdownGroup } from '../category-breakdown/breakdown-group';
-import { BreakdownItem } from '../category-breakdown/breakdown-item';
-import { ReorderEvent } from '../category-breakdown/reorder-event';
-import { BreakdownSearch, searchGroups, sortGroups } from '../category-breakdown/breakdown-search';
-import { injectReorderMode } from '../category-breakdown/reorder-mode';
-import { QuickAddService } from '../../services/quick-add.service';
-import { TransactionActionsService } from '../../services/transaction-actions.service';
+import { QueryTimeRange } from '../../models/query-time-range';
+import { QuickKind } from '../../services/quick-kind';
+import { BreakdownPanelBase } from '../category-breakdown/breakdown-panel-base';
+import { BreakdownPanelComponent } from '../category-breakdown/breakdown-panel.component';
+import { BreakdownPanelConfig } from '../category-breakdown/breakdown-panel-config';
+import { groupExpenses } from './expense-groups';
 
 const LIMIT_MONTHS: Partial<Record<PeriodFilter, number>> = { month: 1, year: 12 };
 
 @Component({
   selector: 'app-expenses-panel',
-  templateUrl: './expenses-panel.component.html',
-  styleUrl: './expenses-panel.component.scss',
+  template: '<app-breakdown-panel [state]="this" [config]="config" />',
   standalone: true,
-  imports: [SharedModule, CategoryBreakdownComponent, SortToolbarComponent, PanelStateComponent],
+  imports: [BreakdownPanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class ExpensesPanelComponent implements OnInit {
+export class ExpensesPanelComponent extends BreakdownPanelBase {
   private readonly expenseService = inject(ExpenseService);
-  private readonly categoryService = inject(CategoryService);
-  private readonly sectionLoading = inject(SectionLoadingService);
-  protected readonly store = inject(DashboardStore);
-  private readonly quickAdd = inject(QuickAddService);
-  private readonly actions = inject(TransactionActionsService);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly expenses = toSignal(this.expenseService.expenses$, { initialValue: [] });
+  private readonly limitMonths = computed(() => LIMIT_MONTHS[this.store.plan.filter()] ?? 0);
 
-  protected readonly sortOptions = AMOUNT_SORT_OPTIONS;
-  protected readonly userCurrency = this.store.userCurrency;
-  protected readonly capitalNames = computed<ReadonlyMap<number, string>>(
-    () => new Map(this.store.capitals().map(capital => [capital.id, capital.name]))
-  );
-  protected readonly isAnonymous = this.store.isAnonymous;
-
-  protected readonly period = this.store.plan;
-  protected readonly sortBy = signal<AmountSort>('default');
-  protected readonly search = new BreakdownSearch();
-  private readonly categories = signal<CategoryResponse[]>([]);
-  private readonly expenses = signal<ExpenseCategoryResponse[]>([]);
-  private readonly loaded = signal(false);
-  private readonly requestPending = toSignal(this.sectionLoading.isLoading$('expenses'), { initialValue: false });
-
-  protected readonly loading = computed(() => !this.loaded() || this.requestPending());
-  private readonly visibleExpenses = computed<ExpenseCategoryResponse[]>(() => {
-    const ids = this.store.selectedCapitalIds();
-    if (ids.size === 0) return this.expenses();
-
-    const filtered = this.expenses()
-      .map(category => {
-        const items = category.expenses.filter(expense => ids.has(expense.capitalId));
-
-        return { ...category, expenses: items, categorySum: items.reduce((sum, expense) => sum + expense.amount, 0) };
-      })
-      .filter(category => category.expenses.length > 0);
-
-    const total = filtered.reduce((sum, category) => sum + category.categorySum, 0);
-
-    return filtered.map(category => ({
-      ...category,
-      percentage: total > 0 ? (category.categorySum / total) * 100 : 0
-    }));
-  });
-
-  protected readonly reorderable = computed(
-    () => reorderEnabled() && this.sortBy() === 'custom' && !this.isAnonymous() && !this.search.active()
-  );
-  protected readonly reorderMode = injectReorderMode();
-  protected readonly canReorder = computed(
-    () =>
-      reorderEnabled() &&
-      this.reorderMode.touch() &&
-      !this.isAnonymous() &&
-      !this.search.active() &&
-      this.groups().length > 1
-  );
-  protected readonly reordering = computed(
-    () => this.canReorder() && this.reorderMode.active() && this.sortBy() === 'custom'
-  );
-  private readonly limitMonths = computed(() => LIMIT_MONTHS[this.period.filter()] ?? 0);
-
-  protected readonly allGroups = computed<BreakdownGroup[]>(() =>
-    this.visibleExpenses().map(category => ({
-      key: category.categoryId,
-      name: category.name,
-      icon: category.icon,
-      color: category.color,
-      count: category.expenses.length,
-      total: category.categorySum,
-      percentage: category.percentage,
-      limit: this.limitFor(category.monthlyLimit),
-      items: category.expenses.map(expense => ({ ...expense, categoryId: category.categoryId }))
-    }))
-  );
-  protected readonly groups = computed<BreakdownGroup[]>(() => {
-    const found = searchGroups(this.allGroups(), this.search.term());
-
-    return this.search.active() ? sortGroups(found, this.sortBy()) : found;
-  });
-  protected readonly total = computed(() => this.groups().reduce((sum, group) => sum + group.total, 0));
-  protected readonly allCount = computed(() => this.allGroups().reduce((sum, group) => sum + group.count, 0));
-  protected readonly matchCount = computed(() => this.groups().reduce((sum, group) => sum + group.count, 0));
+  protected readonly config: BreakdownPanelConfig = {
+    id: 'expenses',
+    title: 'Expenses',
+    tone: 'danger',
+    headIcon: 'fa-arrow-trend-down',
+    emptyIcon: 'fa-money-bill-wave',
+    emptyTitle: 'No expenses this period',
+    entity: 'expense',
+    percentFormat: '1.0-2'
+  };
+  protected readonly kind: QuickKind = 'expense';
+  protected readonly categoryType = CategoryType.Expenses;
+  protected readonly source = computed(() => groupExpenses(this.expenses(), this.limitMonths()));
 
   constructor() {
-    toObservable(this.period.range)
-      .pipe(
-        switchMap(range => {
-          this.expenseService.setRange(range);
-          return this.expenseService.load().pipe(catchError(() => of([])));
-        }),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe(() => this.loaded.set(true));
+    super('expenses');
   }
 
-  ngOnInit(): void {
-    this.expenseService.expenses$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(data => this.expenses.set(this.applySort(data)));
+  protected loadRange(range: QueryTimeRange): Observable<unknown> {
+    this.expenseService.setRange(range);
 
-    this.categoryService.categories$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(data => this.categories.set(data.filter(category => category.type === CategoryType.Expenses)));
-
-    this.categoryService
-      .load()
-      .pipe(
-        catchError(() => of([])),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe();
+    return this.expenseService.load();
   }
 
-  private limitFor(monthlyLimit: number): number | null {
-    const months = this.limitMonths();
-
-    return monthlyLimit > 0 && months > 0 ? monthlyLimit * months : null;
-  }
-
-  protected sort(by: string): void {
-    this.sortBy.set(by as AmountSort);
-    this.expenses.set(this.applySort(this.expenseService.current));
-  }
-
-  protected toggleReorder(): void {
-    const start = !this.reordering();
-
-    if (start) this.sort('custom');
-    this.reorderMode.set(start);
-  }
-
-  protected reorder(event: ReorderEvent): void {
-    if (event.previousIndex === event.currentIndex) return;
-
-    const groups = this.groups();
-    const from = this.expenses().findIndex(category => category.categoryId === groups[event.previousIndex]?.key);
-    const to = this.expenses().findIndex(category => category.categoryId === groups[event.currentIndex]?.key);
-    if (from < 0 || to < 0) return;
-
-    const moved = [...this.expenses()];
-    moveItemInArray(moved, from, to);
-    this.expenses.set(moved);
-  }
-
-  protected addExpense(): void {
-    void this.quickAdd.addTransaction('expense');
-  }
-
-  protected async manageCategories(): Promise<void> {
-    if (await this.quickAdd.manageCategories('expense')) {
-      this.expenseService
-        .load()
-        .pipe(
-          catchError(() => of([])),
-          takeUntilDestroyed(this.destroyRef)
-        )
-        .subscribe();
-    }
-  }
-
-  protected duplicateExpense(item: BreakdownItem): void {
-    this.actions.duplicate('expense', item);
-  }
-
-  protected editExpense(item: BreakdownItem): void {
-    this.actions.edit('expense', item, this.categories());
-  }
-
-  protected deleteExpense(id: number): void {
-    this.actions.remove('expense', id);
-  }
-
-  private applySort(data: ExpenseCategoryResponse[]): ExpenseCategoryResponse[] {
-    const sorted = [...data];
-
-    switch (this.sortBy()) {
-      case 'amount-desc':
-        return sorted.sort((a, b) => b.categorySum - a.categorySum);
-      case 'amount-asc':
-        return sorted.sort((a, b) => a.categorySum - b.categorySum);
-      case 'name':
-        return sorted.sort((a, b) => a.name.localeCompare(b.name));
-      case 'default':
-        return sorted.sort((a, b) => b.percentage - a.percentage);
-      default:
-        return sorted;
-    }
+  protected reload(): Observable<unknown> {
+    return this.expenseService.load();
   }
 }

@@ -207,6 +207,7 @@
 
   @include touch {
     min-height: var(--touch);
+    padding-inline-end: var(--touch);
   }
 }
 
@@ -227,8 +228,8 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-3);
-  height: var(--tx-row-h);
-  padding: 0 var(--space-4);
+  min-height: var(--tx-row-h);
+  padding: var(--space-2) var(--space-4);
   border-bottom: 1px solid var(--border);
 
   &:last-child {
@@ -236,8 +237,7 @@
   }
 
   @include respond-below('sm') {
-    gap: var(--space-3);
-    padding: 0 var(--space-3);
+    padding: var(--space-2) var(--space-3);
 
     .tx-purpose,
     .tx-category,
@@ -322,6 +322,14 @@
   flex-direction: column;
   align-items: flex-end;
   gap: var(--space-1);
+  min-width: 0;
+  max-width: 11rem;
+  text-align: right;
+
+  .badge {
+    text-align: right;
+    text-wrap: balance;
+  }
 }
 
 .tx-amount {
@@ -433,6 +441,7 @@
 .tx-banner-text {
   flex: 1;
   min-width: 0;
+  text-wrap: balance;
 }
 
 .tx-banner-pct {
@@ -442,6 +451,7 @@
 
 .tx-banner-meta {
   font-size: var(--fs-xs);
+  text-wrap: pretty;
 }
 
 .tx-banner .progress-bar {

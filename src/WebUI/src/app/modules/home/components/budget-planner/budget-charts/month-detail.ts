@@ -1,8 +1,8 @@
-import { ChartItem } from './chart-item';
+import { MonthSection } from './month-section';
 
 export interface MonthDetail {
   title: string;
   income: number;
   expense: number;
-  items: ChartItem[];
+  sections: MonthSection[];
 }

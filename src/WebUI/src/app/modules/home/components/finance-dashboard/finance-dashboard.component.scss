@@ -18,6 +18,7 @@
   }
 
   @include respond-to('md') {
+    margin-block-start: calc(var(--space-6) * -1);
     margin-inline: 0;
     background: transparent;
     border-block: none;
@@ -30,6 +31,7 @@
   align-items: center;
   gap: var(--space-1);
   padding: var(--space-2) var(--space-3);
+  padding-inline: max(var(--space-3), env(safe-area-inset-left)) max(var(--space-3), env(safe-area-inset-right));
 
   @include respond-to('md') {
     display: none;
@@ -89,13 +91,19 @@
 .period-panel {
   display: none;
   flex-direction: column;
+  max-height: calc(100dvh - var(--header-h) - var(--links-h) - 9rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   border-top: 1px solid var(--border);
 
   @include respond-to('md') {
     display: flex;
+    max-height: none;
+    overflow-y: visible;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    border-top: none;
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
     box-shadow: var(--shadow);
     overflow: hidden;
   }
@@ -141,10 +149,8 @@ app-period-bar {
   }
 
   @include respond-to('md') {
-    margin-top: calc(var(--space-6) * -1);
-    border-top: none;
-    border-top-left-radius: 0;
-    border-top-right-radius: 0;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
   }
 }
 
@@ -159,19 +165,39 @@ app-period-bar {
   gap: var(--space-1);
   min-width: 0;
   padding: var(--space-4) var(--space-5);
+
+  @include respond-below('s') {
+    padding: var(--space-3) var(--space-4);
+  }
 }
 
 .ledger-period-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
   min-width: 0;
 }
 
+.ledger-period-head .ledger-label {
+  flex: 1 1 9rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
 .ledger-view {
   flex: 0 0 auto;
   flex-wrap: nowrap;
+
+  @include respond-below('sm') {
+    flex: 1 1 100%;
+
+    .segmented-btn {
+      flex: 1;
+    }
+  }
 }
 
 .ledger-lead {
@@ -262,7 +288,12 @@ app-period-bar {
   width: 100%;
   font-size: var(--fs-xs);
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
   color: var(--text-muted);
+
+  @include respond-below('sm') {
+    text-align: right;
+  }
 }
 
 .ledger-empty {

@@ -56,15 +56,8 @@
           }
         }
 
-        @if (field.selectiveInput) {
-          <app-selective-input [formControlName]="field.controlName" [suggestions]="field.selectiveInput.data" />
-        }
-
         @if (field.select) {
           <select class="input" [formControlName]="field.controlName">
-            @if (field.select.optionCaption) {
-              <option value="">{{ field.select.optionCaption }}</option>
-            }
             @for (option of field.select.options; track option.value) {
               <option [value]="option.value">{{ option.key }}</option>
             }
@@ -77,17 +70,6 @@
 
         @if (field.iconPicker) {
           <app-icon-picker [formControlName]="field.controlName" />
-        }
-
-        @if (field.dateTimePicker) {
-          <app-date-picker
-            [formControlName]="field.controlName"
-            [restrictFuture]="field.dateTimePicker.restrictFuture ?? false"
-          />
-        }
-
-        @if (field.textArea) {
-          <textarea class="input textarea" [formControlName]="field.controlName"></textarea>
         }
 
         <app-form-error [form]="form" [controlName]="field.controlName" />

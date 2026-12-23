@@ -1,5 +1,6 @@
 .form-hint {
   margin: 0;
+  text-wrap: pretty;
 }
 
 .form-optional {
@@ -11,5 +12,6 @@
   display: flex;
   align-items: flex-start;
   gap: var(--space-2);
+  min-height: var(--ctl-h);
   font-size: var(--fs-sm);
 }

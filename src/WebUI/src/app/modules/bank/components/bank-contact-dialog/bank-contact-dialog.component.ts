@@ -11,6 +11,7 @@ import { BankContactKind } from '../../models/bank-contact-kind';
 import { BankContactService } from '../../services/bank-contact.service';
 import { BankContactDialogData } from './bank-contact-dialog-data';
 import { IdentifierOption } from './identifier-option';
+import { apiErrorMessage } from '../../../../shared/utils/api-error';
 
 const OPTIONS: IdentifierOption[] = [
   { value: 'Card', label: 'Card', placeholder: 'Last 4 digits or the full number' },
@@ -122,7 +123,7 @@ export class BankContactDialogComponent {
       next: () => this.dialogRef.close(true),
       error: (response: HttpErrorResponse) => {
         this.submitting.set(false);
-        this.error.set(response.error?.errors?.[0]?.message ?? response.error?.title ?? 'Could not save.');
+        this.error.set(apiErrorMessage(response, response.error?.title ?? 'Could not save.'));
       }
     });
   }

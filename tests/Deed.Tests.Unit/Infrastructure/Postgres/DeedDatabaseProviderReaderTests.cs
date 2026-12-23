@@ -42,7 +42,7 @@ public sealed class DeedDatabaseProviderReaderTests
     }
 
     [Fact]
-    public void AppSettingsFile_DefinesAKnownDatabaseProvider()
+    public void AppSettingsFile_DeclaresTheDatabaseProviderKeyAndLeavesTheValueToTheEnvironment()
     {
         // Arrange
         var configuration = new ConfigurationBuilder()
@@ -51,10 +51,11 @@ public sealed class DeedDatabaseProviderReaderTests
             .Build();
 
         // Act
-        var provider = DeedDatabaseProviderReader.Read(configuration);
+        var section = configuration.GetSection("DatabaseProvider");
 
         // Assert
-        provider.Should().Be(DatabaseProvider.SqlServer);
+        section.Exists().Should().BeTrue();
+        section.Value.Should().BeEmpty();
     }
 
     private static IConfiguration Build(string? value)

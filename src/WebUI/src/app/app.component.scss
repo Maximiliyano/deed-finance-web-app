@@ -1,3 +1,5 @@
+@use '../assets/scss/mixins.scss' as *;
+
 .wrapper {
   display: flex;
   flex-direction: column;
@@ -45,7 +47,7 @@
     background: var(--primary-hover);
   }
 
-  @media (max-width: 767.98px) {
+  @include respond-below('md') {
     display: none;
   }
 
@@ -74,7 +76,7 @@
   box-shadow: var(--shadow-lg);
   transform: translateX(-50%);
 
-  @media (max-width: 767.98px) {
+  @include respond-below('md') {
     bottom: calc(var(--dock-h, env(safe-area-inset-bottom)) + 0.5rem);
   }
 }

@@ -11,6 +11,7 @@ import { CapitalService } from '../../../capital/services/capital.service';
 import { BankCapitalGeneration } from '../../models/bank-capital-generation';
 import { BankConnection } from '../../models/bank-connection';
 import { BankConnectionService } from '../../services/bank-connection.service';
+import { apiErrorMessage } from '../../../../shared/utils/api-error';
 
 @Component({
   selector: 'app-bank-connection-settings-dialog',
@@ -79,7 +80,7 @@ export class BankConnectionSettingsDialogComponent implements OnInit {
         },
         error: (response: HttpErrorResponse) => {
           this.generating.set(false);
-          this.error.set(response.error?.errors?.[0]?.message ?? 'Could not create the capital.');
+          this.error.set(apiErrorMessage(response, 'Could not create the capital.'));
         }
       });
   }
@@ -129,7 +130,7 @@ export class BankConnectionSettingsDialogComponent implements OnInit {
         },
         error: (response: HttpErrorResponse) => {
           this.submitting.set(false);
-          this.error.set(response.error?.errors?.[0]?.message ?? 'Could not save the changes.');
+          this.error.set(apiErrorMessage(response, 'Could not save the changes.'));
         }
       });
   }

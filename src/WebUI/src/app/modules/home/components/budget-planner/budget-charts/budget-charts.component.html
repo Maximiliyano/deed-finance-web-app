@@ -151,15 +151,16 @@
             </div>
           </ng-template>
 
-          <ng-template #ranked let-list>
+          <ng-template #ranked let-list let-readonly="readonly">
             <ul class="bp-ranked">
               @for (item of list; track item.name) {
                 <li>
                   <button
                     type="button"
                     class="bp-ranked-row"
-                    [class.is-selected]="selected() === item.name"
-                    [attr.aria-pressed]="selected() === item.name"
+                    [disabled]="readonly"
+                    [class.is-selected]="!readonly && selected() === item.name"
+                    [attr.aria-pressed]="readonly ? null : selected() === item.name"
                     (click)="select(item)"
                   >
                     <span class="bp-ranked-name">{{ item.name }}</span>
@@ -243,12 +244,8 @@
                       >
                         <span class="bp-month-plot">
                           @if (chartTab() === 'general') {
-                            <span class="bp-month-bar bar-income" [style.height.%]="col.incomeHeight">
-                              <span class="bp-month-amount">{{ compact(col.income) }}</span>
-                            </span>
-                            <span class="bp-month-bar bar-expense" [style.height.%]="col.expenseHeight">
-                              <span class="bp-month-amount">{{ compact(col.expense) }}</span>
-                            </span>
+                            <span class="bp-month-bar bar-income" [style.height.%]="col.incomeHeight"></span>
+                            <span class="bp-month-bar bar-expense" [style.height.%]="col.expenseHeight"></span>
                           } @else {
                             <span class="bp-month-bar bp-month-stack" [style.height.%]="col.height">
                               <span class="bp-month-amount">{{ compact(col.total) }}</span>
@@ -264,6 +261,12 @@
                           }
                         </span>
                         <span class="bp-month-label">{{ col.label }}</span>
+                        @if (chartTab() === 'general') {
+                          <span class="bp-month-values">
+                            <span class="text-success">{{ compact(col.income) || '–' }}</span>
+                            <span class="text-danger">{{ compact(col.expense) || '–' }}</span>
+                          </span>
+                        }
                       </button>
                     </li>
                   }
@@ -290,8 +293,18 @@
                         >Net {{ month.income - month.expense | currencySymbol: store.chartCurrency() }}</span
                       >
                     </div>
-                    @if (month.items.length > 0) {
-                      <ng-container *ngTemplateOutlet="ranked; context: { $implicit: month.items }" />
+                    @for (section of month.sections; track section.title) {
+                      @if (section.items.length > 0) {
+                        <div class="bp-month-section">
+                          <span class="bp-month-section-title" [class]="section.tone">{{ section.title }}</span>
+                          <ng-container
+                            *ngTemplateOutlet="
+                              ranked;
+                              context: { $implicit: section.items, readonly: chartTab() === 'general' }
+                            "
+                          />
+                        </div>
+                      }
                     }
                   </div>
                 }

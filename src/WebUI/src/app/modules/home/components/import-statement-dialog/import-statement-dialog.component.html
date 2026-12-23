@@ -30,152 +30,26 @@
   }
 
   @for (state of cards(); track state.card.card; let index = $index) {
-    <section class="card-block" [class.is-skipped]="state.mode === 'skip'">
-      <header class="card-head">
-        <strong>{{ state.card.card }}</strong>
-        <span class="badge">{{ state.card.currency ?? '—' }}</span>
-        <span class="form-hint">{{ state.card.rows.length }} rows, {{ newCount(state) }} new</span>
-      </header>
-
-      <div class="segmented" role="group" [attr.aria-label]="'Destination of ' + state.card.card">
-        <button
-          type="button"
-          class="segmented-btn"
-          [class.active]="state.mode === 'existing'"
-          [attr.aria-pressed]="state.mode === 'existing'"
-          [disabled]="capitals.length === 0"
-          (click)="setMode(index, 'existing')"
-        >
-          Update capital
-        </button>
-        <button
-          type="button"
-          class="segmented-btn"
-          [class.active]="state.mode === 'new'"
-          [attr.aria-pressed]="state.mode === 'new'"
-          (click)="setMode(index, 'new')"
-        >
-          Create capital
-        </button>
-        <button
-          type="button"
-          class="segmented-btn"
-          [class.active]="state.mode === 'skip'"
-          [attr.aria-pressed]="state.mode === 'skip'"
-          (click)="setMode(index, 'skip')"
-        >
-          Skip
-        </button>
-      </div>
-
-      @if (state.mode === 'existing') {
-        <div class="form-group">
-          <label class="form-label" [attr.for]="'capital-' + index">Capital to update</label>
-          <select class="input" [id]="'capital-' + index" (change)="setCapital(index, $any($event.target).value)">
-            <option value="" disabled [selected]="state.capitalId === null">Select capital</option>
-            @for (capital of capitalsFor(state); track capital.id) {
-              <option [value]="capital.id" [selected]="capital.id === state.capitalId">
-                {{ capital.name }} ({{ capital.currency }})
-              </option>
-            }
-          </select>
-        </div>
-      } @else if (state.mode === 'new') {
-        <div class="form-group">
-          <label class="form-label" [attr.for]="'name-' + index">Name of the new capital</label>
-          <input
-            class="input"
-            type="text"
-            maxlength="64"
-            [id]="'name-' + index"
-            [value]="state.newName"
-            (input)="setName(index, $any($event.target).value)"
-          />
-        </div>
-      }
-
-      @if (state.mode !== 'skip') {
-        <div class="form-group">
-          <label class="form-label" [attr.for]="'balance-' + index">Balance</label>
-          <select class="input" [id]="'balance-' + index" (change)="setBalanceMode(index, $any($event.target).value)">
-            <option value="Leave" [selected]="state.balanceMode === 'Leave'">
-              {{ state.mode === 'new' ? 'Start from 0' : 'Leave it alone' }}
-            </option>
-            <option value="Apply" [selected]="state.balanceMode === 'Apply'">
-              Add the imported transactions to it
-            </option>
-            <option
-              value="SetClosing"
-              [selected]="state.balanceMode === 'SetClosing'"
-              [disabled]="state.card.closingBalance === null"
-            >
-              Set it to the statement's rest
-              @if (state.card.closingBalance !== null) {
-                ({{ state.card.closingBalance | number: '1.2-2' }} {{ state.card.currency }})
-              } @else {
-                (not found in this file)
-              }
-            </option>
-          </select>
-        </div>
-
-        <div class="toolbar-actions">
-          <button type="button" class="btn btn-secondary btn-sm" (click)="selectAllNew(index)">All new</button>
-          <button type="button" class="btn btn-secondary btn-sm" (click)="selectNone(index)">None</button>
-          <span class="form-hint">{{ chosenCount(state) }} selected</span>
-        </div>
-
-        <div class="table-wrap statement-table">
-          <table class="table table-stack">
-            <thead>
-              <tr>
-                <th></th>
-                <th>Date</th>
-                <th>Description</th>
-                <th>Amount</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of state.card.rows; track row.id) {
-                <tr [class.row-paid]="!selectable(row)">
-                  <td>
-                    <input
-                      type="checkbox"
-                      class="checkbox"
-                      [attr.aria-label]="'Import ' + row.description"
-                      [checked]="selected().has(row.id)"
-                      [disabled]="!selectable(row)"
-                      (change)="toggle(row, $any($event.target).checked)"
-                    />
-                  </td>
-                  <td data-label="Date">{{ row.date | date: 'dd MMM yyyy' }}</td>
-                  <td data-label="Description">
-                    {{ row.description || '—' }}
-                    @if (row.category) {
-                      <span class="row-category">{{ row.category }}</span>
-                    }
-                  </td>
-                  <td data-label="Amount" [class.text-danger]="row.amount < 0">
-                    {{ row.amount | number: '1.2-2' }} {{ row.currency }}
-                  </td>
-                  <td data-label="Status">
-                    <span class="badge" [class.badge-warning]="row.status !== 'New'">{{ label(row.status) }}</span>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      }
-    </section>
+    <app-import-statement-card
+      [state]="state"
+      [index]="index"
+      [capitals]="capitals"
+      [selected]="selected()"
+      (modeChange)="setMode(index, $event)"
+      (capitalChange)="setCapital(index, $event)"
+      (nameChange)="setName(index, $event)"
+      (balanceModeChange)="setBalanceMode(index, $event)"
+      (selectNew)="selectAllNew(index)"
+      (selectNone)="selectNone(index)"
+      (rowToggle)="toggle($event)"
+    />
   }
 
   @if (cards().length > 0) {
     @if (needsIncomeCategory()) {
       <div class="form-group">
         <label for="income-category" class="form-label">Category for incomes without a matching one</label>
-        <select id="income-category" class="input" (change)="setIncomeCategory($any($event.target).value)">
+        <select id="income-category" class="input" (change)="setIncomeCategory($event)">
           <option value="" disabled [selected]="incomeCategoryId() === null">Select category</option>
           @for (category of incomeCategories(); track category.id) {
             <option [value]="category.id" [selected]="category.id === incomeCategoryId()">{{ category.name }}</option>
@@ -187,7 +61,7 @@
     @if (needsExpenseCategory()) {
       <div class="form-group">
         <label for="expense-category" class="form-label">Category for expenses without a matching one</label>
-        <select id="expense-category" class="input" (change)="setExpenseCategory($any($event.target).value)">
+        <select id="expense-category" class="input" (change)="setExpenseCategory($event)">
           <option value="" disabled [selected]="expenseCategoryId() === null">Select category</option>
           @for (category of expenseCategories(); track category.id) {
             <option [value]="category.id" [selected]="category.id === expenseCategoryId()">{{ category.name }}</option>

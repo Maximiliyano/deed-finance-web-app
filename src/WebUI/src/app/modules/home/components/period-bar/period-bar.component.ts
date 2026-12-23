@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { SharedModule } from '../../../../shared/shared.module';
+import { inputValue } from '../../../../shared/utils/input-event';
 import { PeriodState } from '../../models/period-state';
 import { PeriodFilter } from '../../models/period-filter';
 
@@ -53,15 +54,17 @@ export class PeriodBarComponent {
     return state.date().toLocaleDateString(undefined, options);
   });
 
-  protected onDayChange(value: string): void {
-    const date = this.parseDate(value);
+  protected onDayChange(event: Event): void {
+    const date = this.parseDate(inputValue(event));
 
     if (date) {
       this.state().setDate(date);
     }
   }
 
-  protected onMonthChange(value: string): void {
+  protected onMonthChange(event: Event): void {
+    const value = inputValue(event);
+
     if (!value) return;
 
     const [year, month] = value.split('-').map(Number);
@@ -71,8 +74,8 @@ export class PeriodBarComponent {
     this.state().setDate(new Date(year, month - 1, 1));
   }
 
-  protected onYearChange(value: string | number): void {
-    const year = typeof value === 'string' ? Number(value) : value;
+  protected onYearChange(event: Event): void {
+    const year = Number(inputValue(event));
 
     if (!Number.isFinite(year) || year < 1900 || year > 2100) return;
 
@@ -81,16 +84,16 @@ export class PeriodBarComponent {
     this.state().setDate(date);
   }
 
-  protected onFromChange(value: string): void {
-    const date = this.parseDate(value);
+  protected onFromChange(event: Event): void {
+    const date = this.parseDate(inputValue(event));
 
     if (date) {
       this.state().setCustomFrom(date);
     }
   }
 
-  protected onToChange(value: string): void {
-    const date = this.parseDate(value);
+  protected onToChange(event: Event): void {
+    const date = this.parseDate(inputValue(event));
 
     if (date) {
       this.state().setCustomTo(date);

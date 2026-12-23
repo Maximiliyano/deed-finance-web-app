@@ -25,25 +25,13 @@ import { PeriodState } from '../models/period-state';
 import { BudgetEstimationService } from './budget-estimation.service';
 import { DashboardService } from './dashboard.service';
 import { UserSettingsService } from './user-settings.service';
-import { PlanFilter } from './plan-filter';
+import { readStorage, writeStorage } from '../../../shared/utils/safe-storage';
 
 const CHARTS_KEY = 'deed-dashboard-charts';
 
-const readChartsVisible = (): boolean => {
-  try {
-    return localStorage.getItem(CHARTS_KEY) === '1';
-  } catch {
-    return false;
-  }
-};
+const readChartsVisible = (): boolean => readStorage(CHARTS_KEY) === '1';
 
-const writeChartsVisible = (visible: boolean): void => {
-  try {
-    localStorage.setItem(CHARTS_KEY, visible ? '1' : '0');
-  } catch {
-    return;
-  }
-};
+const writeChartsVisible = (visible: boolean): void => writeStorage(CHARTS_KEY, visible ? '1' : '0');
 
 @Injectable({ providedIn: 'root' })
 export class DashboardStore {
@@ -155,10 +143,6 @@ export class DashboardStore {
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe(monthly => this.chartMonthly.set(monthly));
-  }
-
-  setPlanFilter(filter: PlanFilter): void {
-    this.plan.setFilter(filter);
   }
 
   setDate(date: Date): void {

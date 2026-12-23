@@ -60,10 +60,12 @@
             @for (user of users(); track user.userId) {
               <tr>
                 <td class="admin-user">
-                  <span class="admin-user-name">{{ user.email ?? user.userId }}</span>
-                  @if (user.email) {
-                    <span class="admin-user-id">{{ user.userId }}</span>
-                  }
+                  <div class="admin-user-text">
+                    <span class="admin-user-name">{{ user.email ?? user.userId }}</span>
+                    @if (user.email) {
+                      <span class="admin-user-id">{{ user.userId }}</span>
+                    }
+                  </div>
                 </td>
                 <td data-label="Capitals">{{ user.counts.capitals }}</td>
                 <td data-label="Expenses">{{ user.counts.expenses }}</td>

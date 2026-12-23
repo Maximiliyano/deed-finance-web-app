@@ -24,6 +24,15 @@ export const formatMoney = (amount: number, currency: string): string => {
 export const bankTypeLabel = (item: BankNotification): string =>
   BANK_TYPE_LABELS[item.type] || (item.direction === 'Incoming' ? 'Incoming' : 'Outgoing');
 
+export const signedMoney = (item: BankNotification): string =>
+  `${item.direction === 'Incoming' ? '+' : '-'}${formatMoney(item.amount, item.currency ?? '')}`;
+
+export const canRecordBankRowAs = (item: BankNotification): boolean =>
+  item.kind === 'Transaction' &&
+  item.direction !== 'None' &&
+  item.type !== 'Exchange' &&
+  (item.importStatus === 'Imported' || item.importStatus === 'Pending');
+
 export const balanceText = (item: BankNotification): string | null =>
   item.kind === 'Transaction' && item.balanceAfter != null
     ? `Balance: ${formatMoney(item.balanceAfter, item.currency ?? '')}`

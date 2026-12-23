@@ -5,7 +5,7 @@
       <button type="button" class="btn btn-secondary btn-sm tx-check" [disabled]="busy()" (click)="refresh()">
         <i class="fas fa-rotate" [class.fa-spin]="busy()"></i> Check now
       </button>
-      @if (provider()) {
+      @if (store.provider()) {
         <div class="tx-menu">
           <button
             type="button"
@@ -27,7 +27,7 @@
     </div>
   </div>
 
-  @if (!provider()) {
+  @if (!store.provider()) {
     <div class="card">
       <div class="empty-state">
         <i class="fas fa-building-columns empty-icon"></i>
@@ -37,42 +37,42 @@
     </div>
   } @else {
     <div class="segmented scroll-row tx-banks" role="tablist" aria-label="Bank">
-      @for (option of providers(); track option.value) {
+      @for (option of store.providers(); track option.value) {
         <button
           type="button"
           class="segmented-btn"
           role="tab"
           [id]="'bank-tab-' + option.value"
           aria-controls="bank-panel"
-          [class.active]="provider() === option.value"
-          [attr.aria-selected]="provider() === option.value"
-          (click)="setProvider(option.value)"
+          [class.active]="store.provider() === option.value"
+          [attr.aria-selected]="store.provider() === option.value"
+          (click)="store.setProvider(option.value)"
         >
           {{ option.label }}
-          <span class="tx-count">{{ accountCount(option.value) }}</span>
+          <span class="tx-count">{{ store.accountCount(option.value) }}</span>
         </button>
       }
     </div>
 
-    <div id="bank-panel" class="tx-panel" role="tabpanel" [attr.aria-labelledby]="'bank-tab-' + provider()">
-      @if (accountOptions().length > 1) {
+    <div id="bank-panel" class="tx-panel" role="tabpanel" [attr.aria-labelledby]="'bank-tab-' + store.provider()">
+      @if (store.accountOptions().length > 1) {
         <div class="scroll-row tx-chips" role="group" aria-label="Account">
           <button
             type="button"
             class="tx-chip"
-            [class.active]="accountId() === null"
-            [attr.aria-pressed]="accountId() === null"
-            (click)="setAccount(null)"
+            [class.active]="store.accountId() === null"
+            [attr.aria-pressed]="store.accountId() === null"
+            (click)="store.setAccount(null)"
           >
             All accounts
           </button>
-          @for (connection of accountOptions(); track connection.id) {
+          @for (connection of store.accountOptions(); track connection.id) {
             <button
               type="button"
               class="tx-chip"
-              [class.active]="accountId() === connection.id"
-              [attr.aria-pressed]="accountId() === connection.id"
-              (click)="setAccount(connection.id)"
+              [class.active]="store.accountId() === connection.id"
+              [attr.aria-pressed]="store.accountId() === connection.id"
+              (click)="store.setAccount(connection.id)"
             >
               {{ connection.label }}
               <span class="tx-chip-id">{{ last4(connection) }}</span>
@@ -81,24 +81,24 @@
         </div>
       }
 
-      @if (currencies().length > 1) {
+      @if (store.currencies().length > 1) {
         <div class="segmented scroll-row tx-currencies" role="group" aria-label="Currency">
           <button
             type="button"
             class="segmented-btn"
-            [class.active]="currencyKey() === 'all'"
-            [attr.aria-pressed]="currencyKey() === 'all'"
-            (click)="setCurrency('all')"
+            [class.active]="store.currencyKey() === 'all'"
+            [attr.aria-pressed]="store.currencyKey() === 'all'"
+            (click)="store.setCurrency('all')"
           >
             All currencies
           </button>
-          @for (code of currencies(); track code) {
+          @for (code of store.currencies(); track code) {
             <button
               type="button"
               class="segmented-btn"
-              [class.active]="currencyKey() === code"
-              [attr.aria-pressed]="currencyKey() === code"
-              (click)="setCurrency(code)"
+              [class.active]="store.currencyKey() === code"
+              [attr.aria-pressed]="store.currencyKey() === code"
+              (click)="store.setCurrency(code)"
             >
               {{ code }}
             </button>
@@ -106,12 +106,12 @@
         </div>
       }
 
-      @if (backfilling().length > 0) {
+      @if (progress.backfilling().length > 0) {
         <div class="tx-banner" role="status" animate.enter="tx-enter" animate.leave="tx-leave">
           <div class="tx-banner-head">
             <i class="fas fa-spinner fa-spin" aria-hidden="true"></i>
             <span class="tx-banner-text">Importing older transactions</span>
-            <span class="tx-banner-pct">{{ backfillProgress() }}%</span>
+            <span class="tx-banner-pct">{{ progress.percent() }}%</span>
             <button type="button" class="btn btn-ghost btn-sm" [disabled]="busy()" (click)="cancelImport()">
               Cancel
             </button>
@@ -122,24 +122,24 @@
             aria-label="History import progress"
             aria-valuemin="0"
             aria-valuemax="100"
-            [attr.aria-valuenow]="backfillProgress()"
+            [attr.aria-valuenow]="progress.percent()"
           >
-            <div class="progress-bar" [style.width.%]="backfillProgress()"></div>
+            <div class="progress-bar" [style.width.%]="progress.percent()"></div>
           </div>
-          @if (backfillCursor(); as cursor) {
+          @if (progress.cursor(); as cursor) {
             <span class="tx-banner-meta">
-              Now at {{ cursor | date: 'dd MMM yyyy' }}, going back to {{ backfillFrom() | date: 'dd MMM yyyy' }}.
-              @if (eta(); as left) {
+              Now at {{ cursor | date: 'dd MMM yyyy' }}, going back to {{ progress.from() | date: 'dd MMM yyyy' }}.
+              @if (progress.eta(); as left) {
                 {{ left }}.
               }
             </span>
           }
         </div>
-      } @else if (finished()) {
+      } @else if (progress.finished()) {
         <div
           class="tx-banner"
-          [class.tx-banner-done]="!stopped()"
-          [class.tx-banner-stopped]="stopped()"
+          [class.tx-banner-done]="!progress.stopped()"
+          [class.tx-banner-stopped]="progress.stopped()"
           role="status"
           animate.enter="tx-enter"
           animate.leave="tx-leave"
@@ -147,29 +147,29 @@
           <div class="tx-banner-head">
             <i
               class="fas"
-              [class.fa-circle-check]="!stopped()"
-              [class.fa-triangle-exclamation]="stopped()"
+              [class.fa-circle-check]="!progress.stopped()"
+              [class.fa-triangle-exclamation]="progress.stopped()"
               aria-hidden="true"
             ></i>
             <span class="tx-banner-text">{{
-              stopped() ? 'Import stopped. Reconnect your bank in the profile.' : 'History imported'
+              progress.stopped() ? 'Import stopped. Reconnect your bank in the profile.' : 'History imported'
             }}</span>
           </div>
         </div>
       }
 
       <app-bank-summary
-        [connectionId]="accountId()"
-        [provider]="provider()"
-        [currency]="currency()"
-        [version]="version()"
-        (currenciesChange)="onCurrencies($event)"
+        [connectionId]="store.accountId()"
+        [provider]="store.provider()"
+        [currency]="store.currency()"
+        [version]="progress.version()"
+        (currenciesChange)="store.currencies.set($event)"
       />
 
       <app-collapsible heading="Transactions" icon="fa-list" storageKey="deed-bank-transactions">
-        <span actions class="tx-total">{{ total() }}</span>
+        <span actions class="tx-total">{{ store.total() }}</span>
 
-        <app-period-bar [state]="period" [allowAll]="true" />
+        <app-period-bar [state]="store.period" [allowAll]="true" />
 
         <div class="tx-filters-bar">
           <div class="tx-search">
@@ -183,31 +183,38 @@
               maxlength="100"
               placeholder="Search name, details or amount"
               aria-label="Search transactions"
-              [value]="search()"
-              (input)="onSearch($any($event.target).value)"
+              [value]="store.search()"
+              (input)="onSearchInput($event)"
             />
-            @if (search()) {
-              <button type="button" class="icon-btn tx-search-clear" aria-label="Clear search" (click)="clearSearch()">
+            @if (store.search()) {
+              <button
+                type="button"
+                class="icon-btn tx-search-clear"
+                aria-label="Clear search"
+                (click)="store.clearSearch()"
+              >
                 <i class="fas fa-xmark" aria-hidden="true"></i>
               </button>
             }
           </div>
-          <select class="input tx-type" aria-label="Transaction type" (change)="setType($any($event.target).value)">
+          <select class="input tx-type" aria-label="Transaction type" (change)="onTypeChange($event)">
             @for (option of typeOptions; track option.value) {
-              <option [value]="option.value" [selected]="typeFilter() === option.value">{{ option.label }}</option>
+              <option [value]="option.value" [selected]="store.typeFilter() === option.value">
+                {{ option.label }}
+              </option>
             }
           </select>
         </div>
 
         <app-panel-state
-          [loading]="loading() && !data()"
-          [empty]="!loading() && items().length === 0"
-          [icon]="narrowed() ? 'fa-magnifying-glass' : 'fa-building-columns'"
-          [title]="emptyTitle()"
-          [hint]="emptyHint()"
+          [loading]="store.loading() && !store.data()"
+          [empty]="!store.loading() && store.items().length === 0"
+          [icon]="store.narrowed() ? 'fa-magnifying-glass' : 'fa-building-columns'"
+          [title]="store.emptyTitle()"
+          [hint]="store.emptyHint()"
         >
-          <ul class="tx-list" [style.--tx-rows]="reservedRows()" [attr.aria-busy]="loading()">
-            @for (item of items(); track item.id) {
+          <ul class="tx-list" [style.--tx-rows]="store.reservedRows()" [attr.aria-busy]="store.loading()">
+            @for (item of store.items(); track item.id) {
               <li class="tx-item" [id]="'tx-' + item.id" [class.tx-highlight]="item.id === highlightId()">
                 <span
                   class="tx-icon"
@@ -230,7 +237,7 @@
                     @if (hasTime(item)) {
                       · {{ item.occurredAt | date: 'HH:mm' }}
                     }
-                    @if (showAccount() && item.accountLabel) {
+                    @if (store.showAccount() && item.accountLabel) {
                       · {{ item.accountLabel }}
                     }
                   </span>
@@ -277,24 +284,24 @@
           </ul>
         </app-panel-state>
 
-        @if (total() > 0) {
+        @if (store.total() > 0) {
           <div class="tx-pager">
             <label class="tx-size">
               <span>Show</span>
-              <select class="input" (change)="setPageSize($any($event.target).value)">
+              <select class="input" (change)="onPageSizeChange($event)">
                 @for (size of pageSizes; track size) {
-                  <option [value]="size" [selected]="pageSize() === size">{{ size }}</option>
+                  <option [value]="size" [selected]="store.pageSize() === size">{{ size }}</option>
                 }
               </select>
             </label>
-            <span class="tx-range">{{ rangeStart() }}–{{ rangeEnd() }} of {{ total() }}</span>
+            <span class="tx-range">{{ store.rangeStart() }}–{{ store.rangeEnd() }} of {{ store.total() }}</span>
             <div class="tx-nav">
               <button
                 type="button"
                 class="icon-btn"
                 aria-label="Previous page"
-                [disabled]="page() <= 1 || loading()"
-                (click)="goTo(page() - 1)"
+                [disabled]="store.page() <= 1 || store.loading()"
+                (click)="store.goTo(store.page() - 1)"
               >
                 <i class="fas fa-chevron-left"></i>
               </button>
@@ -302,8 +309,8 @@
                 type="button"
                 class="icon-btn"
                 aria-label="Next page"
-                [disabled]="page() >= totalPages() || loading()"
-                (click)="goTo(page() + 1)"
+                [disabled]="store.page() >= store.totalPages() || store.loading()"
+                (click)="store.goTo(store.page() + 1)"
               >
                 <i class="fas fa-chevron-right"></i>
               </button>

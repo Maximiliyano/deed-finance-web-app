@@ -2,11 +2,13 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder } from '@angular/forms';
+import { toInputDateString, todayDateString } from '../../../../core/utils/date';
 import { DialogRef } from '../../../../shared/components/dialogs/models/dialog-ref';
 import { SharedModule } from '../../../../shared/shared.module';
 import { BankHistoryImportResponse } from '../../models/bank-history-import-response';
 import { BankConnectionService } from '../../services/bank-connection.service';
 import { Preset } from './preset';
+import { apiErrorMessage } from '../../../../shared/utils/api-error';
 
 const MAX_YEARS = 10;
 
@@ -19,9 +21,6 @@ const PRESETS: { value: Preset; label: string }[] = [
   { value: 'all', label: 'All time' },
   { value: 'custom', label: 'Custom period' }
 ];
-
-const toInputDate = (date: Date): string =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
 const monthsAgo = (months: number): Date => {
   const date = new Date();
@@ -44,13 +43,13 @@ export class ImportHistoryDialogComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly presets = PRESETS;
-  protected readonly today = toInputDate(new Date());
-  protected readonly earliest = toInputDate(monthsAgo(MAX_YEARS * 12));
+  protected readonly today = todayDateString();
+  protected readonly earliest = toInputDateString(monthsAgo(MAX_YEARS * 12))!;
 
   protected readonly form = this.fb.nonNullable.group({
     preset: ['3m' as Preset],
-    from: [toInputDate(monthsAgo(3))],
-    to: [toInputDate(new Date())]
+    from: [toInputDateString(monthsAgo(3))!],
+    to: [todayDateString()]
   });
 
   protected readonly submitting = signal(false);
@@ -81,7 +80,7 @@ export class ImportHistoryDialogComponent {
         next: result => this.dialogRef.close(result),
         error: (response: HttpErrorResponse) => {
           this.submitting.set(false);
-          this.error.set(response.error?.errors?.[0]?.message ?? 'Could not import the history.');
+          this.error.set(apiErrorMessage(response, 'Could not import the history.'));
         }
       });
   }

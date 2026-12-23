@@ -5,6 +5,7 @@ using Deed.Application.BudgetEstimations.Specifications;
 using Deed.Application.Capitals.Specifications;
 using Deed.Application.Dashboard.Responses;
 using Deed.Application.Exchanges;
+using Deed.Application.UserSettings;
 using Deed.Domain.Entities;
 using Deed.Domain.Enums;
 using Deed.Domain.Repositories;
@@ -22,7 +23,7 @@ internal sealed class GetDashboardSummaryQueryHandler(
     IExchangeRateProvider exchangeRateProvider)
     : IQueryHandler<GetDashboardSummaryQuery, DashboardSummaryResponse>
 {
-    private const CurrencyType DefaultCurrency = CurrencyType.UAH;
+    private const CurrencyType DefaultCurrency = UserSettingsRepositoryExtensions.DefaultCurrency;
 
     public async Task<Result<DashboardSummaryResponse>> Handle(
         GetDashboardSummaryQuery query,
@@ -51,14 +52,13 @@ internal sealed class GetDashboardSummaryQueryHandler(
 
         var budgets = await GetBudgetsAsync(query, capitalIds, cancellationToken).ConfigureAwait(false);
 
-        var includedCapitals = capitals.Where(c => c.IncludeInTotal).ToList();
         var incomesByCategory = DashboardAggregation.ByCategory(incomes, converter, currency);
         var expensesByCategory = DashboardAggregation.ByCategory(expenses, converter, currency);
 
         return new DashboardSummaryResponse(
             currency.ToString(),
-            includedCapitals.Sum(c => converter.Convert(c.Balance, c.Currency, currency)),
-            includedCapitals.Sum(c => converter.Convert(c.Balance, c.Currency, DefaultCurrency)),
+            DashboardAggregation.TotalCapital(capitals, converter, currency),
+            DashboardAggregation.TotalCapital(capitals, converter, DefaultCurrency),
             incomes.Sum(i => converter.Convert(i.Total, i.Currency, currency)),
             incomes.Sum(i => converter.Convert(i.Total, i.Currency, DefaultCurrency)),
             expenses.Sum(e => converter.Convert(e.Total, e.Currency, currency)),
@@ -98,8 +98,6 @@ internal sealed class GetDashboardSummaryQueryHandler(
             return Enum.Parse<CurrencyType>(requested);
         }
 
-        var settings = await userSettingsRepository.GetAsync(user.Id, cancellationToken).ConfigureAwait(false);
-
-        return settings is null || settings.Currency == CurrencyType.None ? DefaultCurrency : settings.Currency;
+        return await userSettingsRepository.GetCurrencyAsync(user.Id, cancellationToken).ConfigureAwait(false);
     }
 }

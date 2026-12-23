@@ -65,7 +65,7 @@
             type="checkbox"
             class="checkbox"
             [checked]="reorderOn()"
-            (change)="setReorder($any($event.target).checked)"
+            (change)="setReorder($event)"
           />
         </label>
       </div>
@@ -339,7 +339,7 @@
               type="checkbox"
               class="checkbox"
               [checked]="aiSuggestions()"
-              (change)="setAiSuggestions($any($event.target).checked)"
+              (change)="setAiSuggestions($event)"
             />
           </label>
         }
