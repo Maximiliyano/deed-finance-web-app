@@ -22,7 +22,7 @@ namespace Deed.Tests.Integration.Infrastructure;
 public sealed class DeedApiFactory : WebApplicationFactory<Api.Program>, IAsyncLifetime
 {
     public const string TestUser = "integration-test-user";
-    private const string TestDbName = "DeedDB_IntegrationTests";
+    private const string TestDbName = "deed_integration_tests";
 
     private string _connectionString = string.Empty;
 
@@ -36,14 +36,15 @@ public sealed class DeedApiFactory : WebApplicationFactory<Api.Program>, IAsyncL
         {
             string testDir = Path.GetDirectoryName(typeof(DeedApiFactory).Assembly.Location)!;
             config.SetBasePath(testDir)
-                .AddJsonFile("appsettings.Testing.json", false);
+                .AddJsonFile("appsettings.Testing.json", false)
+                .AddEnvironmentVariables();
         });
 
         builder.ConfigureTestServices(services =>
         {
             ServiceProvider sp = services.BuildServiceProvider();
             IConfiguration config = sp.GetRequiredService<IConfiguration>();
-            string baseConn = TestDatabaseConnection.Resolve(config.GetValue<string>("DatabaseConnection"));
+            string baseConn = config.GetValue<string>("DatabaseConnection") ?? string.Empty;
 
             _connectionString = ReplaceDatabase(baseConn, TestDbName);
 
@@ -92,6 +93,14 @@ public sealed class DeedApiFactory : WebApplicationFactory<Api.Program>, IAsyncL
         });
     }
 
+    public new HttpClient CreateClient()
+    {
+        HttpClient client = CreateDefaultClient(new ServerErrorBodyHandler());
+        client.BaseAddress = new Uri("http://localhost");
+
+        return client;
+    }
+
     public async Task InitializeAsync()
     {
         using IServiceScope scope = Services.CreateScope();
@@ -105,8 +114,8 @@ public sealed class DeedApiFactory : WebApplicationFactory<Api.Program>, IAsyncL
         {
             throw new InvalidOperationException(
                 $"Cannot reach the integration test PostgreSQL ({TestDatabaseConnection.Describe(_connectionString)}). " +
-                $"Start it with 'docker compose up -d deed.postgres' (port 8003) and put POSTGRES_PASSWORD in the repo-root .env, " +
-                $"or set {TestDatabaseConnection.OverrideVariable} to a full Npgsql connection string. The role needs CREATEDB.",
+                $"Create the role and database with 'scripts/setup-database.ps1 -ForTests' (or start 'docker compose up -d deed.postgres' on port 8003) " +
+                $"so that DatabaseConnection in tests/Deed.Tests.Integration/appsettings.Testing.json works. The role needs CREATEDB.",
                 exception);
         }
     }

@@ -119,7 +119,7 @@ Start only the infrastructure (`docker compose up -d deed.postgres deed.redis`) 
 
 ```bash
 cd src/Deed/Deed.Api
-dotnet user-secrets set DatabaseConnection "Host=localhost;Port=8003;Database=DeedDB;Username=<POSTGRES_USER>;Password=<POSTGRES_PASSWORD>"
+dotnet user-secrets set DatabaseConnection "Host=localhost;Port=8003;Database=deed;Username=<POSTGRES_USER>;Password=<POSTGRES_PASSWORD>"
 dotnet run --launch-profile http
 ```
 
@@ -223,7 +223,7 @@ Reminders require `EmailNotificationsEnabled`, an e-mail address and a working `
 ## Testing
 
 - **Unit tests** (`tests/Deed.Tests.Unit`): one test class per handler/validator/job, `Arrange / Act / Assert` comments, `NSubstitute` mocks for all dependencies, `FluentAssertions`. Run with `dotnet test tests/Deed.Tests.Unit`. This is what CI runs.
-- **Integration tests** (`tests/Deed.Tests.Integration`): boot the real API through `WebApplicationFactory` with a fake auth handler (user `integration-test-user`), Quartz and health checks removed, and a throwaway `DeedDB_IntegrationTests` database that is dropped, migrated and dropped again by the fixture. They need PostgreSQL on `localhost:8003` (`docker compose up -d deed.postgres`); the connection comes from `DEED_TEST_CONNECTION`, else from `POSTGRES_USER`/`POSTGRES_PASSWORD`/`POSTGRES_PORT`/`POSTGRES_DB` in the repo-root `.env`, else from `appsettings.Testing.json`, and the role needs `CREATEDB`. The CI job `postgres-tests` runs the provider tests.
+- **Integration tests** (`tests/Deed.Tests.Integration`): boot the real API through `WebApplicationFactory` with a fake auth handler (user `integration-test-user`), Quartz and health checks removed, and a throwaway `deed_integration_tests` database that is dropped, migrated and dropped again by the fixture. They need PostgreSQL on `localhost:8003` (`docker compose up -d deed.postgres`); the connection is `DatabaseConnection` in `tests/Deed.Tests.Integration/appsettings.Testing.json` (user `deed`, password `deed`; the `DatabaseConnection` environment variable overrides it) and the role needs `CREATEDB` (`scripts/setup-database.ps1 -ForTests` prepares it). A 5xx answer fails the test with the response body, and outside Production the problem details carry the exception type and message. The CI job `postgres-tests` runs the provider tests.
 - **Frontend:** Karma/Jasmine is configured (`ng test`), but no spec files exist yet. `ng lint` runs ESLint with the Angular rules.
 
 ## CI/CD and hosting
@@ -275,21 +275,27 @@ PostgreSQL specifics (model rules in `Deed.Infrastructure/Persistence/Postgres`,
 
 <h3>Local PostgreSQL</h3>
 
+One command creates the role and database, enables `citext` and applies the migrations (`psql` and `dotnet-ef` are needed; run it again at any time, it only creates what is missing):
+
+```powershell
+./scripts/setup-database.ps1 -Port 5432 -AdminPassword '<postgres superuser password>'   # a PostgreSQL installed on the host
+./scripts/setup-database.ps1 -AdminUser deed -AdminPassword '<POSTGRES_PASSWORD>'               # the docker compose container on 8003
+```
 ```bash
 # Docker (matches docker-compose, host port POSTGRES_PORT=8003, user POSTGRES_USER=deed, password from .env)
 docker compose up -d deed.postgres
 # Connection string:
-#   Host=localhost;Port=8003;Database=DeedDB;Username=deed;Password=<POSTGRES_PASSWORD>
+#   Host=localhost;Port=8003;Database=deed;Username=deed;Password=<POSTGRES_PASSWORD>
 ```
 
-Rider / DataGrip: add a PostgreSQL data source with host `localhost`, port `8003`, the user and password from `.env` and database `DeedDB`, and tick "Show all databases" if the list only shows `postgres`. If port 8003 is not open, the container is not running (`docker compose ps`). A PostgreSQL installed on the host listens on 5432 and does not contain `DeedDB` unless you create it. The Docker volume keeps the user and password of its first start: after changing them in `.env`, run `docker compose down -v` (this deletes the local data).
+Rider / DataGrip: add a PostgreSQL data source with host `localhost`, port `8003`, the user and password from `.env` and database `deed`, and tick "Show all databases" if the list only shows `postgres`. If port 8003 is not open, the container is not running (`docker compose ps`). A PostgreSQL installed on the host listens on 5432 and does not contain `deed` unless you create it. The Docker volume keeps the user and password of its first start: after changing them in `.env`, run `docker compose down -v` (this deletes the local data).
 
-Without Docker on Windows: `winget install PostgreSQL.PostgreSQL.17` (installs the server, `psql` and pgAdmin; `citext` ships with it), create the database (`psql -U postgres -c "CREATE DATABASE \"DeedDB\";"`) and use `Host=localhost; Port=5432; Database=DeedDB; Username=postgres; Password=<yours>`.
+Without Docker on Windows: `winget install PostgreSQL.PostgreSQL.17` (installs the server, `psql` and pgAdmin; `citext` ships with it), create the database (`psql -U postgres -c "CREATE DATABASE \"deed\";"`) and use `Host=localhost; Port=5432; Database=deed; Username=postgres; Password=<yours>`.
 
 Run the API on it (Development applies the migrations on startup):
 
 ```powershell
-$env:DatabaseConnection = 'Host=localhost;Port=8003;Database=DeedDB;Username=<user>;Password=<password>'
+$env:DatabaseConnection = 'Host=localhost;Port=8003;Database=deed;Username=<user>;Password=<password>'
 dotnet run --project src/Deed/Deed.Api
 ```
 
@@ -336,7 +342,7 @@ Checked against the providers' pricing pages in December 2026, re-check before s
 
 Use `SSL Mode=Require` in the hosted connection string and create the database in the region closest to the API VM.
 
-Integration tests: `dotnet test tests/Deed.Tests.Integration` (connection from `DEED_TEST_CONNECTION`, else the repo-root `.env`, else `appsettings.Testing.json`). The CI job `postgres-tests` runs `DatabaseProviderBehaviourTests` and `ProviderParityEndpointTests` on a PostgreSQL 17 service. The default `docker compose up -d --build` already runs the API on PostgreSQL (port 8000). The PostgreSQL image must be Debian-based with a UTF-8 locale (`postgres:17`), because `citext` and `ToUpper()` need Unicode case mapping for Cyrillic names.
+Integration tests: `dotnet test tests/Deed.Tests.Integration` (connection from `appsettings.Testing.json`, overridable with the `DatabaseConnection` environment variable). The CI job `postgres-tests` runs `DatabaseProviderBehaviourTests` and `ProviderParityEndpointTests` on a PostgreSQL 17 service. The default `docker compose up -d --build` already runs the API on PostgreSQL (port 8000). The PostgreSQL image must be Debian-based with a UTF-8 locale (`postgres:17`), because `citext` and `ToUpper()` need Unicode case mapping for Cyrillic names.
 
 <h2>Project overview</h2>
 
@@ -362,5 +368,5 @@ Integration tests: `dotnet test tests/Deed.Tests.Integration` (connection from `
 ## Known limitations
 
 - There is a single compose setup at the repo root (`docker-compose.yml`, `docker-compose.dcproj`, `.env.example`); Visual Studio uses the same files through `Deed.slnx`. Secrets live only in the git-ignored `.env`, user secrets or the environment.
-- The test projects still read their connection strings from `tests/Deed.Tests.Integration/appsettings.Testing.json`; override them with `DEED_TEST_CONNECTION`.
+- The integration tests read their connection string from `tests/Deed.Tests.Integration/appsettings.Testing.json`; override it with the `DatabaseConnection` environment variable.
 - `SECURITY.md` describes how to report vulnerabilities.

@@ -9,6 +9,9 @@ public static partial class DomainErrors
         public static Error Exception
             => Error.Failure(nameof(Exception), "An unexpected error occurred.");
 
+        public static Error InvalidRequest
+            => Error.BadRequest(nameof(InvalidRequest), "The request could not be read. Check the field names and value types.");
+
         public static Error NotFound(string name)
             => Error.NotFound(nameof(NotFound), $"The specified {name} was not found.");
 

@@ -45,13 +45,13 @@ jobs:
       postgres:
         image: postgres:17
         env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: Passw0rd.
-          POSTGRES_DB: DeedDB
+          POSTGRES_USER: deed
+          POSTGRES_PASSWORD: deed
+          POSTGRES_DB: deed
         ports:
           - 8003:5432
         options: >-
-          --health-cmd "pg_isready -U postgres -d DeedDB"
+          --health-cmd "pg_isready -U deed -d deed"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10

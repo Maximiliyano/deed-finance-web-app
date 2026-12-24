@@ -7,7 +7,7 @@ public static partial class DomainErrors
     public static class Capital
     {
         public static Error ForSavingsOnly
-            => Error.BadRequest(nameof(ForSavingsOnly), "Capital is only for savings.");
+            => Error.BadRequest("Capital.ForSavingsOnly", "Capital is only for savings.");
 
         public static Error ReferenceExists
             => Error.Conflict("Capital.ReferenceExists", "Capital cannot be deleted because it has related references.");

@@ -24,7 +24,7 @@ services:
         condition: service_healthy
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
-      DatabaseConnection: ${DATABASE_CONNECTION:-Host=deed.postgres;Port=5432;Database=${POSTGRES_DB:-DeedDB};Username=${POSTGRES_USER:-deed};Password=${POSTGRES_PASSWORD}}
+      DatabaseConnection: ${DATABASE_CONNECTION:-Host=deed.postgres;Port=5432;Database=${POSTGRES_DB:-deed};Username=${POSTGRES_USER:-deed};Password=${POSTGRES_PASSWORD}}
       MigrateOnStartup: ${MIGRATE_ON_STARTUP:-true}
       ConnectionStrings__Redis: deed.redis:6379
       WebUrlSettings__UIUrl: ${UI_URL:-http://localhost:4200}
@@ -58,7 +58,7 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-deed}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
-      POSTGRES_DB: ${POSTGRES_DB:-DeedDB}
+      POSTGRES_DB: ${POSTGRES_DB:-deed}
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s
@@ -93,7 +93,7 @@ services:
         condition: service_healthy
     environment:
       POSTGRES_HOST: deed.postgres
-      POSTGRES_DB: ${POSTGRES_DB:-DeedDB}
+      POSTGRES_DB: ${POSTGRES_DB:-deed}
       POSTGRES_USER: ${POSTGRES_USER:-deed}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       SCHEDULE: "@daily"
