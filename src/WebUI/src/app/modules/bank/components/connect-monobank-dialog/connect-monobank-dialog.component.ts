@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
+import { HintComponent } from '../../../../shared/components/hint/hint.component';
 import { SharedModule } from '../../../../shared/shared.module';
 import { apiErrorMessage } from '../../../../shared/utils/api-error';
 import { MonobankAccount } from '../../models/monobank-account';
@@ -15,7 +16,7 @@ const DEFAULT_LABEL = 'Monobank';
   templateUrl: './connect-monobank-dialog.component.html',
   styleUrl: '../../styles/connect-dialog.scss',
   standalone: true,
-  imports: [SharedModule],
+  imports: [SharedModule, HintComponent],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ConnectMonobankDialogComponent extends ConnectBankDialogBase<MonobankAccount> {

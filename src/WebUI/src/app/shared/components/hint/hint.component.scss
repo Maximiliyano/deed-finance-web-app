@@ -1,0 +1,61 @@
+@use '../../../../assets/scss/mixins.scss' as *;
+
+:host {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.hint-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--fs-md);
+  cursor: pointer;
+  transition:
+    color var(--t),
+    background var(--t);
+
+  &:hover,
+  &.active {
+    color: var(--primary);
+    background: var(--surface-2);
+  }
+
+  @include touch {
+    width: var(--touch);
+    height: var(--touch);
+    margin: calc((var(--touch) - 1.5rem) / -2);
+  }
+}
+
+.hint-popover {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  z-index: 5;
+  width: max-content;
+  max-width: min(20rem, calc(100vw - 3rem));
+  padding: var(--space-3);
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  box-shadow: var(--shadow-lg);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  text-align: left;
+  text-wrap: pretty;
+  transform: translateX(var(--hint-shift, 0px));
+}

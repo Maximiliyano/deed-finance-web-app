@@ -5,6 +5,7 @@ import { FormBuilder, Validators } from '@angular/forms';
 import { DIALOG_DATA } from '../../../../shared/components/dialogs/models/dialog-consts';
 import { DialogRef } from '../../../../shared/components/dialogs/models/dialog-ref';
 import { PopupMessageService } from '../../../../shared/services/popup-message.service';
+import { HintComponent } from '../../../../shared/components/hint/hint.component';
 import { SharedModule } from '../../../../shared/shared.module';
 import { CapitalResponse } from '../../../capital/models/capital-response';
 import { CapitalService } from '../../../capital/services/capital.service';
@@ -18,7 +19,7 @@ import { apiErrorMessage } from '../../../../shared/utils/api-error';
   templateUrl: './bank-connection-settings-dialog.component.html',
   styleUrl: './bank-connection-settings-dialog.component.scss',
   standalone: true,
-  imports: [SharedModule],
+  imports: [SharedModule, HintComponent],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class BankConnectionSettingsDialogComponent implements OnInit {

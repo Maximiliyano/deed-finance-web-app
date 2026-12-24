@@ -15,6 +15,7 @@ import { FormBuilder, Validators } from '@angular/forms';
 import { CategoryType } from '../../../../core/types/category-type';
 import { DIALOG_DATA } from '../../../../shared/components/dialogs/models/dialog-consts';
 import { DialogRef } from '../../../../shared/components/dialogs/models/dialog-ref';
+import { HintComponent } from '../../../../shared/components/hint/hint.component';
 import { SharedModule } from '../../../../shared/shared.module';
 import { Debt } from '../../../home/models/debt';
 import { DebtService } from '../../../home/services/debt.service';
@@ -31,7 +32,7 @@ import { apiErrorMessage } from '../../../../shared/utils/api-error';
   templateUrl: './bank-row-dialog.component.html',
   styleUrl: './bank-row-dialog.component.scss',
   standalone: true,
-  imports: [SharedModule],
+  imports: [SharedModule, HintComponent],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class BankRowDialogComponent {

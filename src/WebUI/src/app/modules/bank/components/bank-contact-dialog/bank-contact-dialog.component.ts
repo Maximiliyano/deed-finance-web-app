@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
 import { DIALOG_DATA } from '../../../../shared/components/dialogs/models/dialog-consts';
 import { DialogRef } from '../../../../shared/components/dialogs/models/dialog-ref';
+import { HintComponent } from '../../../../shared/components/hint/hint.component';
 import { SharedModule } from '../../../../shared/shared.module';
 import { BankContactIdentifier } from '../../models/bank-contact-identifier';
 import { BankContactIdentifierType } from '../../models/bank-contact-identifier-type';
@@ -32,7 +33,7 @@ const KINDS: { value: BankContactKind; label: string; hint: string }[] = [
   templateUrl: './bank-contact-dialog.component.html',
   styleUrl: './bank-contact-dialog.component.scss',
   standalone: true,
-  imports: [SharedModule],
+  imports: [SharedModule, HintComponent],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class BankContactDialogComponent {

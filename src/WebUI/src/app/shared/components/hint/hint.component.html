@@ -1,0 +1,16 @@
+<button
+  type="button"
+  class="hint-btn"
+  [class.active]="open()"
+  [attr.aria-label]="label()"
+  [attr.aria-expanded]="open()"
+  [attr.aria-controls]="id"
+  (click)="toggle()"
+>
+  <i class="fas fa-circle-question" aria-hidden="true"></i>
+</button>
+@if (open()) {
+  <div #popover class="hint-popover" role="note" [id]="id">
+    <ng-content />
+  </div>
+}

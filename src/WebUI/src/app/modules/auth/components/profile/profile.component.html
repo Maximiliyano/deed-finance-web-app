@@ -143,15 +143,16 @@
             </div>
           </div>
         } @empty {
-          <p class="toggle-hint">
-            Connect Privat24 Business or Monobank to get a notification about every top-up, withdrawal and transfer.
-            Link a capital to add them to your expenses and incomes after you confirm, or automatically.
-          </p>
+          <p class="toggle-hint">No bank connected yet.</p>
         }
         @if (availableAccounts().length > 0) {
           <div class="bank-available">
-            <span class="bank-add-title">Available accounts</span>
-            <p class="toggle-hint">Found in your Privat24 profile. Connect an account to track its transactions.</p>
+            <span class="with-hint">
+              <span class="bank-add-title">Available accounts</span>
+              <app-hint label="About available accounts">
+                Found in your Privat24 profile. Connect an account to track its transactions.
+              </app-hint>
+            </span>
             @for (account of availableAccounts(); track account.id) {
               <div class="bank-row">
                 <span class="bank-icon"><i class="fas fa-building-columns"></i></span>
@@ -184,11 +185,13 @@
 
         @if (connectedProviders().length > 0) {
           <div class="bank-rules">
-            <span class="bank-add-title">People and own accounts</span>
-            <p class="toggle-hint">
-              Save your own cards and phone so a move between your accounts is recorded once as a transfer, and the
-              people you lend to, borrow from or give gifts to so those payments are recognised.
-            </p>
+            <span class="with-hint">
+              <span class="bank-add-title">People and own accounts</span>
+              <app-hint label="About people and own accounts">
+                Save your own cards and phone so a move between your accounts is recorded once as a transfer, and the
+                people you lend to, borrow from or give gifts to so those payments are recognised.
+              </app-hint>
+            </span>
 
             <div class="bank-row">
               <span class="bank-icon"><i class="fas fa-wallet"></i></span>
@@ -281,11 +284,13 @@
           }
 
           <div class="bank-add">
-            <span class="bank-add-title">Disconnect a whole bank</span>
-            <p class="toggle-hint">
-              Removes every account of the bank, its token and the imported transactions. To unlink a single account use
-              the unlink button on its row, to just hide it use the eye button. Your capitals always stay.
-            </p>
+            <span class="with-hint">
+              <span class="bank-add-title">Disconnect a whole bank</span>
+              <app-hint label="About disconnecting a bank">
+                Removes every account of the bank, its token and the imported transactions. To unlink a single account
+                use the unlink button on its row, to just hide it use the eye button. Your capitals always stay.
+              </app-hint>
+            </span>
             <div class="bank-add-options">
               @for (option of connectedProviders(); track option.value) {
                 <button type="button" class="btn btn-secondary btn-sm text-danger" (click)="disconnectProvider(option)">
@@ -297,7 +302,13 @@
         }
 
         <div class="bank-add">
-          <span class="bank-add-title">Add a bank</span>
+          <span class="with-hint">
+            <span class="bank-add-title">Add a bank</span>
+            <app-hint label="About connecting a bank">
+              Connect Privat24 Business or Monobank to get a notification about every top-up, withdrawal and transfer.
+              Link a capital to add them to your expenses and incomes after you confirm, or automatically.
+            </app-hint>
+          </span>
           <div class="bank-add-options">
             <button type="button" class="btn btn-secondary" (click)="connectPrivat()">
               <i class="fas fa-plus"></i> Privat24 Business

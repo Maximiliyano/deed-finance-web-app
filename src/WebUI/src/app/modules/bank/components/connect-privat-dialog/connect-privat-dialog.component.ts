@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/c
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Validators } from '@angular/forms';
 import { Observable, concatMap, from, toArray } from 'rxjs';
+import { HintComponent } from '../../../../shared/components/hint/hint.component';
 import { SharedModule } from '../../../../shared/shared.module';
 import { apiErrorMessage } from '../../../../shared/utils/api-error';
 import { PrivatAccount } from '../../models/privat-account';
@@ -15,7 +16,7 @@ const DEFAULT_LABEL = 'Business';
   templateUrl: './connect-privat-dialog.component.html',
   styleUrl: '../../styles/connect-dialog.scss',
   standalone: true,
-  imports: [SharedModule],
+  imports: [SharedModule, HintComponent],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ConnectPrivatDialogComponent extends ConnectBankDialogBase<PrivatAccount> {

@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder } from '@angular/forms';
 import { toInputDateString, todayDateString } from '../../../../core/utils/date';
 import { DialogRef } from '../../../../shared/components/dialogs/models/dialog-ref';
+import { HintComponent } from '../../../../shared/components/hint/hint.component';
 import { SharedModule } from '../../../../shared/shared.module';
 import { BankHistoryImportResponse } from '../../models/bank-history-import-response';
 import { BankConnectionService } from '../../services/bank-connection.service';
@@ -33,7 +34,7 @@ const monthsAgo = (months: number): Date => {
   templateUrl: './import-history-dialog.component.html',
   styleUrl: './import-history-dialog.component.scss',
   standalone: true,
-  imports: [SharedModule],
+  imports: [SharedModule, HintComponent],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ImportHistoryDialogComponent {

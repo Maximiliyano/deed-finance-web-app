@@ -14,6 +14,7 @@ import { map, merge, switchMap } from 'rxjs';
 import { AuthService } from '../../services/auth-service';
 
 import { SharedModule } from '../../../../shared/shared.module';
+import { HintComponent } from '../../../../shared/components/hint/hint.component';
 import { ScheduleFieldComponent } from '../../../../shared/components/schedule-field/schedule-field.component';
 import { DialogService } from '../../../../shared/components/dialogs/services/dialog.service';
 import { DialogRef } from '../../../../shared/components/dialogs/models/dialog-ref';
@@ -74,7 +75,7 @@ const REMINDERS = [
   templateUrl: './profile.component.html',
   standalone: true,
   styleUrl: './profile.component.scss',
-  imports: [SharedModule, ScheduleFieldComponent],
+  imports: [SharedModule, ScheduleFieldComponent, HintComponent],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ProfileComponent implements OnInit {
