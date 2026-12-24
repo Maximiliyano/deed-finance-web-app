@@ -17,6 +17,8 @@ COPY src/Deed/ src/Deed/
 RUN RID=$([ "$TARGETARCH" = "arm64" ] && echo linux-arm64 || echo linux-x64) && dotnet publish src/Deed/Deed.Api/Deed.Api.csproj -c Release -r $RID --self-contained false -o /app/publish /p:UseAppHost=false /p:PublishReadyToRun=true --no-restore
 
 FROM base AS final
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends libgssapi-krb5-2 && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /app/publish .
 ENV ASPNETCORE_URLS=http://+:8080

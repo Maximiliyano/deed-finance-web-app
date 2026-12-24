@@ -26,6 +26,8 @@ public sealed class DeedApiFactory : WebApplicationFactory<Api.Program>, IAsyncL
 
     private string _connectionString = string.Empty;
 
+    static DeedApiFactory() => TestEnvironmentDefaults.Apply();
+
     internal string ConnectionString => _connectionString;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -37,6 +39,7 @@ public sealed class DeedApiFactory : WebApplicationFactory<Api.Program>, IAsyncL
             string testDir = Path.GetDirectoryName(typeof(DeedApiFactory).Assembly.Location)!;
             config.SetBasePath(testDir)
                 .AddJsonFile("appsettings.Testing.json", false)
+                .AddInMemoryCollection(DotEnvConnection())
                 .AddEnvironmentVariables();
         });
 
@@ -114,8 +117,8 @@ public sealed class DeedApiFactory : WebApplicationFactory<Api.Program>, IAsyncL
         {
             throw new InvalidOperationException(
                 $"Cannot reach the integration test PostgreSQL ({TestDatabaseConnection.Describe(_connectionString)}). " +
-                $"Create the role and database with 'scripts/setup-database.ps1 -ForTests' (or start 'docker compose up -d deed.postgres' on port 8003) " +
-                $"so that DatabaseConnection in tests/Deed.Tests.Integration/appsettings.Testing.json works. The role needs CREATEDB.",
+                $"Start it with 'docker compose up -d deed.postgres' (the POSTGRES_* values of the repository .env are used) or set the DatabaseConnection environment variable. " +
+                $"The role needs CREATEDB; after changing POSTGRES_PASSWORD in .env run 'docker compose down -v' because the volume keeps the first password.",
                 exception);
         }
     }
@@ -126,6 +129,15 @@ public sealed class DeedApiFactory : WebApplicationFactory<Api.Program>, IAsyncL
         DeedDbContext db = scope.ServiceProvider.GetRequiredService<DeedDbContext>();
         await db.Database.EnsureDeletedAsync();
         await base.DisposeAsync();
+    }
+
+    private static Dictionary<string, string?> DotEnvConnection()
+    {
+        var connection = TestDatabaseConnection.FromDotEnv();
+
+        return connection is null
+            ? []
+            : new Dictionary<string, string?> { ["DatabaseConnection"] = connection };
     }
 
     private static bool HasNpgsqlCause(Exception exception)
