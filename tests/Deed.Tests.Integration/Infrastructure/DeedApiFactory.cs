@@ -58,9 +58,9 @@ public sealed class DeedApiFactory : WebApplicationFactory<Api.Program>, IAsyncL
                 d.ServiceType.FullName?.Contains("IUnitOfWork") == true ||
                 d.ServiceType.FullName?.Contains("HealthCheck") == true ||
                 d.ImplementationType?.FullName?.Contains("HealthCheck") == true ||
-                (d.ServiceType != typeof(ICronExpressionValidator) &&
-                    (d.ServiceType.FullName?.Contains("Quartz") == true ||
-                        d.ImplementationType?.FullName?.Contains("Quartz") == true))
+                d.ServiceType != typeof(ICronExpressionValidator) &&
+                (d.ServiceType.FullName?.Contains("Quartz") == true ||
+                 d.ImplementationType?.FullName?.Contains("Quartz") == true)
             ).ToList();
             foreach (ServiceDescriptor d in toRemove)
             {
