@@ -3,8 +3,6 @@ using Deed.Application.Auth;
 using Deed.Application.BankNotifications.Specifications;
 using Deed.Application.Capitals.Specifications;
 using Deed.Application.Transfers.Specifications;
-using Deed.Domain.Entities;
-using Deed.Domain.Enums;
 using Deed.Domain.Errors;
 using Deed.Domain.Repositories;
 using Deed.Domain.Results;

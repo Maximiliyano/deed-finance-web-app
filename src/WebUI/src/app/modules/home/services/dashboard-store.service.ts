@@ -18,13 +18,20 @@ import { AuthService } from '../../auth/services/auth-service';
 import { CapitalService } from '../../capital/services/capital.service';
 import { CURRENCY_DEFAULT } from '../../../core/types/currency-type';
 import { ExchangeService } from '../../../shared/services/exchange.service';
+import { DashboardMonthly } from '../models/dashboard-monthly';
 import { DashboardSummary } from '../models/dashboard-summary';
 import { DashboardSummaryParams } from '../models/dashboard-summary-params';
 import { PeriodState } from '../models/period-state';
 import { BudgetEstimationService } from './budget-estimation.service';
 import { DashboardService } from './dashboard.service';
 import { UserSettingsService } from './user-settings.service';
-import { PlanFilter } from './plan-filter';
+import { readStorage, writeStorage } from '../../../shared/utils/safe-storage';
+
+const CHARTS_KEY = 'deed-dashboard-charts';
+
+const readChartsVisible = (): boolean => readStorage(CHARTS_KEY) === '1';
+
+const writeChartsVisible = (visible: boolean): void => writeStorage(CHARTS_KEY, visible ? '1' : '0');
 
 @Injectable({ providedIn: 'root' })
 export class DashboardStore {
@@ -37,12 +44,13 @@ export class DashboardStore {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly plan = new PeriodState();
-  readonly activity = new PeriodState();
   readonly planFilter = this.plan.filter;
   readonly period = this.plan.range;
+  readonly showCharts = signal(readChartsVisible());
   readonly selectedCapitalIds = signal<ReadonlySet<number>>(new Set<number>());
   readonly summary = signal<DashboardSummary | null>(null);
   readonly chartSummary = signal<DashboardSummary | null>(null);
+  readonly chartMonthly = signal<DashboardMonthly | null>(null);
 
   readonly user = toSignal(this.authService.user$, { initialValue: null });
   readonly settings = toSignal(this.userSettingsService.settings$, { initialValue: null });
@@ -121,10 +129,20 @@ export class DashboardStore {
         this.summary.set(summary);
         this.chartSummary.set(chartSummary ?? summary);
       });
-  }
 
-  setPlanFilter(filter: PlanFilter): void {
-    this.plan.setFilter(filter);
+    merge(
+      toObservable(this.period),
+      toObservable(this.selectedCapitalIds),
+      toObservable(this.userCurrency),
+      toObservable(this.showCharts),
+      this.capitalChanges()
+    )
+      .pipe(
+        debounceTime(100),
+        switchMap(() => this.loadMonthly()),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(monthly => this.chartMonthly.set(monthly));
   }
 
   setDate(date: Date): void {
@@ -133,6 +151,11 @@ export class DashboardStore {
 
   shiftPeriod(direction: 1 | -1): void {
     this.plan.shift(direction);
+  }
+
+  setCharts(visible: boolean): void {
+    this.showCharts.set(visible);
+    writeChartsVisible(visible);
   }
 
   toggleCapital(id: number): void {
@@ -172,6 +195,23 @@ export class DashboardStore {
       pairwise(),
       filter(([previous, current]) => previous === current)
     );
+  }
+
+  private loadMonthly(): Observable<DashboardMonthly | null> {
+    const { periodStart, periodEnd } = this.period();
+
+    if (!this.showCharts() || this.planFilter() !== 'year' || !periodStart || !periodEnd) {
+      return of(null);
+    }
+
+    return this.dashboardService
+      .loadMonthly({
+        periodStart,
+        periodEnd,
+        currency: this.chartCurrency(),
+        capitalIds: [...this.selectedCapitalIds()]
+      })
+      .pipe(catchError(() => of(null)));
   }
 
   private loadSummaries(): Observable<[DashboardSummary, DashboardSummary | null]> {

@@ -42,6 +42,18 @@
   font-variant-numeric: tabular-nums;
 }
 
+.debt-repaid {
+  display: block;
+  font-size: var(--fs-xs);
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.debt-repaid-bar {
+  height: 3px;
+  margin-top: var(--space-1);
+}
+
 .cell-actions {
   white-space: nowrap;
 }

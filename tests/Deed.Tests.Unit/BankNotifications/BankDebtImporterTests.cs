@@ -22,7 +22,7 @@ public sealed class BankDebtImporterTests
     public BankDebtImporterTests()
     {
         _capitals.GetAsync(Arg.Any<ISpecification<Capital>>(), Arg.Any<CancellationToken>()).Returns(_bank);
-        _sut = new BankDebtImporter(_capitals, new BankCountedRecordRemover(_expenses, _incomes), _debts);
+        _sut = new BankDebtImporter(_capitals, new BankCountedRecords(_expenses, _incomes), _debts);
     }
 
     [Fact]

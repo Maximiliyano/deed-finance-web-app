@@ -1,6 +1,7 @@
 using Deed.Application.Auth;
 using Deed.Application.Capitals.Commands.Create;
 using Deed.Application.Capitals.Specifications;
+using Deed.Domain.Constants;
 using Deed.Domain.Entities;
 using Deed.Domain.Enums;
 using Deed.Domain.Errors;
@@ -62,7 +63,7 @@ public sealed class CreateCapitalCommandHandlerTests
     {
         // Arrange
         _userMock.IsAuthenticated.Returns(false);
-        _userMock.Id.Returns(AuthConstants.DefaultUserName);
+        _userMock.Id.Returns(SystemUser.Name);
         _repositoryMock
             .CountAsync(Arg.Any<UserCreatedCapitalsSpecification>(), Arg.Any<CancellationToken>())
             .Returns(AuthConstants.EntityLimit);

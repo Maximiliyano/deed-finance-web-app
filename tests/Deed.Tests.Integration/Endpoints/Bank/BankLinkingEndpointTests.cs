@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using Deed.Application.Abstractions.Caching;
 using Deed.Application.BankConnections.Responses;
-using Deed.Application.Transfers.Responses;
 using Deed.Domain.Entities;
 using Deed.Domain.Enums;
 using Deed.Infrastructure.Persistence;

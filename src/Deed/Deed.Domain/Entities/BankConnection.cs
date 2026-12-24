@@ -55,4 +55,22 @@ public sealed class BankConnection : Entity, IAuditableEntity, ISoftDeletableEnt
     public bool IsDeleted { get; set; }
 
     public DateTimeOffset? DeletedAt { get; set; }
+
+    public void StartBackfill(
+        DateTimeOffset from,
+        DateTimeOffset to)
+    {
+        BackfillFrom = from;
+        BackfillCursor = to;
+        BackfillStartedAt = to;
+        BackfillFailures = 0;
+    }
+
+    public void StopBackfill()
+    {
+        BackfillFrom = null;
+        BackfillCursor = null;
+        BackfillStartedAt = null;
+        BackfillFailures = 0;
+    }
 }

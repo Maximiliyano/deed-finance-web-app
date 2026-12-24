@@ -10,6 +10,6 @@ internal sealed class ConnectBankAccountCommandValidator : AbstractValidator<Con
             .GreaterThan(0);
 
         RuleFor(c => c.Label)
-            .MaximumLength(64);
+            .MaximumLength(BankConnectionExtensions.MaxLabelLength);
     }
 }

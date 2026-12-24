@@ -23,7 +23,7 @@ public sealed class BankTransferImporterTests
     public BankTransferImporterTests()
     {
         ReturnCapitals(_bank, _salary);
-        _sut = new BankTransferImporter(_capitals, new BankCountedRecordRemover(_expenses, _incomes), _transfers);
+        _sut = new BankTransferImporter(_capitals, new BankCountedRecords(_expenses, _incomes), _transfers);
     }
 
     [Fact]

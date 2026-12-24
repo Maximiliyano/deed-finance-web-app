@@ -1,6 +1,4 @@
-using System.Net;
 using Deed.Application.Abstractions.Caching;
-using FluentAssertions;
 
 namespace Deed.Tests.Unit.Auth;
 

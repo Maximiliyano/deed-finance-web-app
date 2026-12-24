@@ -19,6 +19,7 @@ export interface BankNotification {
   balanceAfter?: number | null;
   suggestedCategoryId?: number | null;
   suggestedCategoryName?: string | null;
-  suggestedByAi?: boolean;
   heldUntil?: string | null;
+  counterpartyAccount?: string | null;
+  reviewReason?: string | null;
 }

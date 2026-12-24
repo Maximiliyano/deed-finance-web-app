@@ -14,4 +14,4 @@ public sealed record UserSettingsResponse(
     bool UtilityBillReminderEnabled,
     string? UtilityBillReminderCron,
     string? TimeZoneId,
-    bool AiCategorySuggestionsEnabled);
+    bool KeepBalanceOnConvert = false);

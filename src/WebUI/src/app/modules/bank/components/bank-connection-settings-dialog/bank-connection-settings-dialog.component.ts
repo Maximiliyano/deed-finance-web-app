@@ -5,19 +5,21 @@ import { FormBuilder, Validators } from '@angular/forms';
 import { DIALOG_DATA } from '../../../../shared/components/dialogs/models/dialog-consts';
 import { DialogRef } from '../../../../shared/components/dialogs/models/dialog-ref';
 import { PopupMessageService } from '../../../../shared/services/popup-message.service';
+import { HintComponent } from '../../../../shared/components/hint/hint.component';
 import { SharedModule } from '../../../../shared/shared.module';
 import { CapitalResponse } from '../../../capital/models/capital-response';
 import { CapitalService } from '../../../capital/services/capital.service';
 import { BankCapitalGeneration } from '../../models/bank-capital-generation';
 import { BankConnection } from '../../models/bank-connection';
 import { BankConnectionService } from '../../services/bank-connection.service';
+import { apiErrorMessage } from '../../../../shared/utils/api-error';
 
 @Component({
   selector: 'app-bank-connection-settings-dialog',
   templateUrl: './bank-connection-settings-dialog.component.html',
   styleUrl: './bank-connection-settings-dialog.component.scss',
   standalone: true,
-  imports: [SharedModule],
+  imports: [SharedModule, HintComponent],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class BankConnectionSettingsDialogComponent implements OnInit {
@@ -79,7 +81,7 @@ export class BankConnectionSettingsDialogComponent implements OnInit {
         },
         error: (response: HttpErrorResponse) => {
           this.generating.set(false);
-          this.error.set(response.error?.errors?.[0]?.message ?? 'Could not create the capital.');
+          this.error.set(apiErrorMessage(response, 'Could not create the capital.'));
         }
       });
   }
@@ -129,7 +131,7 @@ export class BankConnectionSettingsDialogComponent implements OnInit {
         },
         error: (response: HttpErrorResponse) => {
           this.submitting.set(false);
-          this.error.set(response.error?.errors?.[0]?.message ?? 'Could not save the changes.');
+          this.error.set(apiErrorMessage(response, 'Could not save the changes.'));
         }
       });
   }

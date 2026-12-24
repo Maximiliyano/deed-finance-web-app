@@ -21,22 +21,21 @@ internal static partial class BankDebtRepaymentMatcher
             return BankRepaymentResult.NotApplicable;
         }
 
-        if (!byIdentifier || opposite.Count != 1 || opposite[0].BankExternalId is null)
+        if (!byIdentifier || opposite.Count != 1)
         {
             return BankRepaymentResult.NeedsYou;
         }
 
         var debt = opposite[0];
 
-        var exact = debt.Amount == notification.Amount
+        var fits = notification.Amount <= debt.Amount - debt.RepaidAmount
             && string.Equals(debt.Currency.ToString(), notification.Currency, StringComparison.OrdinalIgnoreCase)
-            && debt.CapitalId is not null
-            && debt.CapitalId == connectionCapitalId
+            && (debt.CapitalId is null || debt.CapitalId == connectionCapitalId)
             && notification.OccurredAt > debt.BorrowedAt
             && notification.OccurredAt <= debt.BorrowedAt.AddDays(maxDays)
             && !OtherIntent().IsMatch($"{notification.Counterparty} {notification.Purpose}");
 
-        return exact ? new BankRepaymentResult(debt, false) : BankRepaymentResult.NeedsYou;
+        return fits ? new BankRepaymentResult(debt, false) : BankRepaymentResult.NeedsYou;
     }
 
     [GeneratedRegex(@"подар|дарун|дарую|gift|present|birthday|день\s+народження|з\s+днем|на\s+весілля", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]

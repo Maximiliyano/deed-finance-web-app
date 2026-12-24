@@ -1,5 +1,6 @@
 using Deed.Api.Extensions;
 using Deed.Application.UtilityBills.Commands.Update;
+using Deed.Application.UtilityBills.Requests;
 using Deed.Domain.Results;
 using MediatR;
 

@@ -1,5 +1,4 @@
-﻿using Deed.Domain.Constants;
-using Deed.Domain.Results;
+﻿using Deed.Domain.Results;
 
 namespace Deed.Domain.Errors;
 

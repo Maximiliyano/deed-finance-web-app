@@ -35,6 +35,7 @@ import { TransferDialogData } from '../components/transfer-dialog/transfer-dialo
 import { DashboardStore } from './dashboard-store.service';
 import { QuickDefaults } from './quick-defaults';
 import { QuickKind } from './quick-kind';
+import { readStorage, writeStorage } from '../../../shared/utils/safe-storage';
 
 const DEFAULTS_KEY = 'deed-quick-defaults';
 const NO_FILTER = { searchTerm: null, sortBy: null, sortDirection: null, filterBy: null };
@@ -265,7 +266,7 @@ export class QuickAddService {
 
   private readDefaults(): QuickDefaults {
     try {
-      return JSON.parse(localStorage.getItem(DEFAULTS_KEY) ?? '{}') as QuickDefaults;
+      return JSON.parse(readStorage(DEFAULTS_KEY) ?? '{}') as QuickDefaults;
     } catch {
       return {};
     }
@@ -278,10 +279,6 @@ export class QuickAddService {
       [kind === 'expense' ? 'expenseCategoryId' : 'incomeCategoryId']: categoryId
     };
 
-    try {
-      localStorage.setItem(DEFAULTS_KEY, JSON.stringify(next));
-    } catch {
-      return;
-    }
+    writeStorage(DEFAULTS_KEY, JSON.stringify(next));
   }
 }

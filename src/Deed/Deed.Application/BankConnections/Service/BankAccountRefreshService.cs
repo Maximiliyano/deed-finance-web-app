@@ -19,6 +19,8 @@ public sealed class BankAccountRefreshService(
     IManagedCapitalBalanceAligner balanceAligner)
     : IBankAccountRefreshService
 {
+    private const int MaxNameLength = 128;
+
     public Task<int> RefreshAsync(CancellationToken cancellationToken)
         => RefreshAsync(new ActiveBankConnectionsSpecification(includeExcluded: true, provider: BankProvider.PrivatAutoclient), cancellationToken);
 
@@ -101,7 +103,9 @@ public sealed class BankAccountRefreshService(
                 seen.Add(account.Iban);
                 refreshed++;
 
-                foreach (var linked in connections.Where(c => string.Equals(c.AccountIban, account.Iban, StringComparison.OrdinalIgnoreCase)))
+                var linkedConnections = connections.Where(c => string.Equals(c.AccountIban, account.Iban, StringComparison.OrdinalIgnoreCase)).ToList();
+
+                foreach (var linked in linkedConnections)
                 {
                     if (string.IsNullOrWhiteSpace(account.Currency))
                     {
@@ -117,7 +121,7 @@ public sealed class BankAccountRefreshService(
                 if (byIban.TryGetValue(account.Iban, out var row))
                 {
                     row.Currency = account.Currency;
-                    row.Name = Truncate(account.Name, 128);
+                    row.Name = BankStrings.Truncate(account.Name, MaxNameLength);
                     row.Balance = account.Balance;
                     row.SourceConnectionId = connection.Id;
                     row.LastRefreshedAt = now;
@@ -129,7 +133,7 @@ public sealed class BankAccountRefreshService(
                         Provider = BankProvider.PrivatAutoclient,
                         Iban = account.Iban,
                         Currency = account.Currency,
-                        Name = Truncate(account.Name, 128),
+                        Name = BankStrings.Truncate(account.Name, MaxNameLength),
                         Balance = account.Balance,
                         SourceConnectionId = connection.Id,
                         LastRefreshedAt = now,
@@ -142,7 +146,7 @@ public sealed class BankAccountRefreshService(
 
                 if (account.Balance is { } bankBalance)
                 {
-                    foreach (var linked in connections.Where(c => c.CapitalId is not null && string.Equals(c.AccountIban, account.Iban, StringComparison.OrdinalIgnoreCase)))
+                    foreach (var linked in linkedConnections.Where(c => c.CapitalId is not null))
                     {
                         await balanceAligner.AlignAsync(linked, bankBalance, cancellationToken).ConfigureAwait(false);
                     }
@@ -165,9 +169,4 @@ public sealed class BankAccountRefreshService(
 
         return refreshed;
     }
-
-    private static string? Truncate(
-        string? value,
-        int max)
-        => value is null || value.Length <= max ? value : value[..max];
 }

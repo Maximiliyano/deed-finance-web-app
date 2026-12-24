@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using Deed.Application.Capitals.Responses;
 using Deed.Application.TransferRequests.Responses;
 using Deed.Domain.Entities;
 using Deed.Infrastructure.Persistence;

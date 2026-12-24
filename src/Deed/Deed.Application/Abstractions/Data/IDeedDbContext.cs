@@ -1,6 +1,5 @@
 using Deed.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Deed.Application.Abstractions.Data;
 
@@ -20,19 +19,16 @@ public interface IDeedDbContext
 
     DbSet<UtilityBill> UtilityBills { get; }
 
+    DbSet<BudgetEstimation> BudgetEstimations { get; }
+
     DbSet<BankConnection> BankConnections { get; }
 
     DbSet<BankRule> BankRules { get; }
 
     DbSet<BankContact> BankContacts { get; }
 
-    DbSet<BankContactIdentifier> BankContactIdentifiers { get; }
-
-
     DbSet<Domain.Entities.UserSettings> UserSettings { get; }
 
     DbSet<TEntity> Set<TEntity>()
         where TEntity : Entity;
-
-    Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default);
 }

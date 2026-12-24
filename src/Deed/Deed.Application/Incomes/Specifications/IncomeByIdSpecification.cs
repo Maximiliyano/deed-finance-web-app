@@ -9,12 +9,21 @@ internal sealed class IncomeByIdSpecification : BaseSpecification<Income>
     public IncomeByIdSpecification(
         int id,
         string? createdBy = null,
+        bool includeCapital = false,
+        bool includeCategory = false,
         bool includeTags = false,
         bool enableTracking = false)
         : base(BuildCriteria(id, createdBy, includeTags))
     {
-        AddInclude(i => i.Capital!);
-        AddInclude(i => i.Category!);
+        if (includeCapital)
+        {
+            AddInclude(i => i.Capital!);
+        }
+
+        if (includeCategory)
+        {
+            AddInclude(i => i.Category!);
+        }
 
         if (includeTags)
         {

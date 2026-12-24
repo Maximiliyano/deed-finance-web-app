@@ -14,9 +14,4 @@ public interface IBankTransactionSyncService
         BankConnection connection,
         IReadOnlyCollection<BankTransaction> transactions,
         CancellationToken cancellationToken);
-
-    Task<int> ImportStatementAsync(
-        BankConnection connection,
-        IReadOnlyCollection<BankTransaction> transactions,
-        CancellationToken cancellationToken);
 }

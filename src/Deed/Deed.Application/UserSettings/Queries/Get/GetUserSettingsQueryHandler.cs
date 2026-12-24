@@ -12,7 +12,7 @@ internal sealed class GetUserSettingsQueryHandler(IUserSettingsRepository reposi
         GetUserSettingsQuery query,
         CancellationToken cancellationToken)
     {
-        var settings = await repository.GetAsync(query.Name, cancellationToken).ConfigureAwait(false);
+        var settings = await repository.GetAsync(query.UserId, cancellationToken).ConfigureAwait(false);
         return Result.Success(settings?.ToResponse());
     }
 }

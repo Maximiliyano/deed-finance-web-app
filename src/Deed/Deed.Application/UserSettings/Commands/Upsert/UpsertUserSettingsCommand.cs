@@ -17,5 +17,5 @@ public sealed record UpsertUserSettingsCommand(
     bool UtilityBillReminderEnabled = false,
     string? UtilityBillReminderCron = null,
     string? TimeZoneId = null,
-    bool AiCategorySuggestionsEnabled = false)
+    bool KeepBalanceOnConvert = false)
     : ICommand;

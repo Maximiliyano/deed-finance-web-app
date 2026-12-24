@@ -1,51 +1,41 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { QueryTimeRange } from '../../home/models/query-time-range';
 import { BankProvider } from '../models/bank-provider';
 import { BankSummary } from '../models/bank-summary';
 import { BankSummaryPeriod } from '../models/bank-summary-period';
 import { BankTransactionsPage } from '../models/bank-transactions-page';
-import { BankTransactionType } from '../models/bank-transaction-type';
+import { BankTransactionsQuery } from '../models/bank-transactions-query';
 
 @Injectable({ providedIn: 'root' })
 export class BankTransactionService {
   private readonly http = inject(HttpClient);
 
-  loadPage(
-    page: number,
-    pageSize: number,
-    type: BankTransactionType | null,
-    connectionId: number | null = null,
-    provider: BankProvider | null = null,
-    currency: string | null = null,
-    search: string | null = null,
-    range: QueryTimeRange | null = null
-  ): Observable<BankTransactionsPage> {
-    let params = new HttpParams().set('page', page).set('pageSize', pageSize);
+  loadPage(query: BankTransactionsQuery): Observable<BankTransactionsPage> {
+    let params = new HttpParams().set('page', query.page).set('pageSize', query.pageSize);
 
-    if (type) {
-      params = params.set('type', type);
+    if (query.type) {
+      params = params.set('type', query.type);
     }
 
-    if (connectionId !== null) {
-      params = params.set('connectionId', connectionId);
+    if (query.connectionId != null) {
+      params = params.set('connectionId', query.connectionId);
     }
 
-    if (provider) {
-      params = params.set('provider', provider);
+    if (query.provider) {
+      params = params.set('provider', query.provider);
     }
 
-    if (currency) {
-      params = params.set('currency', currency);
+    if (query.currency) {
+      params = params.set('currency', query.currency);
     }
 
-    if (search) {
-      params = params.set('search', search);
+    if (query.search) {
+      params = params.set('search', query.search);
     }
 
-    if (range) {
-      params = params.set('from', range.periodStart.toISOString()).set('to', range.periodEnd.toISOString());
+    if (query.range) {
+      params = params.set('from', query.range.periodStart.toISOString()).set('to', query.range.periodEnd.toISOString());
     }
 
     return this.http.get<BankTransactionsPage>('/api/bank-transactions', { params });

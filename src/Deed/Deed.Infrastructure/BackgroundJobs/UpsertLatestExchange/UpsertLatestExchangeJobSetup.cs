@@ -9,19 +9,5 @@ public sealed class UpsertLatestExchangeJobSetup(
     : IConfigureOptions<QuartzOptions>
 {
     public void Configure(QuartzOptions options)
-    {
-        var jobKey = JobKey.Create(nameof(UpsertLatestExchangeJob));
-
-        options
-            .AddJob<UpsertLatestExchangeJob>(jobBuilder => jobBuilder
-            .WithIdentity(jobKey));
-
-        options.AddTrigger(trigger => trigger
-            .ForJob(jobKey)
-            .WithCronSchedule(settings.Value.CronExchangeSchedule));
-
-        options.AddTrigger(trigger => trigger
-            .ForJob(jobKey)
-            .StartNow());
-    }
+        => options.AddCronJob<UpsertLatestExchangeJob>(settings.Value.CronExchangeSchedule, runAtStartup: true);
 }

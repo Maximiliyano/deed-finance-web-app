@@ -10,8 +10,6 @@ import { SortOption } from '../../../../shared/components/sort-toolbar/sort-opti
 import { PopupMessageService } from '../../../../shared/services/popup-message.service';
 import { SectionLoadingService } from '../../../../shared/services/section-loading.service';
 import { SharedModule } from '../../../../shared/shared.module';
-import { reorderEnabled } from '../../../../shared/utils/reorder-preference';
-import { convertCurrency } from '../../../../shared/utils/currency-conversion.util';
 import { BudgetEstimationService } from '../../services/budget-estimation.service';
 import { Goal } from '../../models/goal.model';
 import { DashboardStore } from '../../services/dashboard-store.service';
@@ -75,7 +73,7 @@ export class GoalsPanelComponent implements OnInit {
   });
 
   readonly canReorder = computed(
-    () => reorderEnabled() && this.sortBy() === 'custom' && !this.store.isAnonymous() && this.goals().length > 1
+    () => this.sortBy() === 'custom' && !this.store.isAnonymous() && this.goals().length > 1
   );
   readonly reordering = computed(() => this.reorder.active() && this.canReorder());
 
@@ -96,22 +94,14 @@ export class GoalsPanelComponent implements OnInit {
     }
   });
 
-  private readonly remainingOf = (goal: Goal): number =>
-    convertCurrency(
-      goal.targetAmount - goal.currentAmount,
-      goal.currency,
-      this.store.userCurrency(),
-      this.store.exchanges()
-    );
-
-  readonly budgetSummary = computed(() => summarizeBudget(this.goals(), this.store.profit(), this.remainingOf));
+  readonly budgetSummary = computed(() => summarizeBudget(this.goals(), this.store.profit()));
 
   readonly tips = computed(() => {
     const summary = this.budgetSummary();
     const tips = new Map<number, ReturnType<typeof toTip>>();
 
     for (const goal of this.goals()) {
-      const allocation = allocateGoal(goal, summary, this.remainingOf);
+      const allocation = allocateGoal(goal, summary);
       if (allocation) tips.set(goal.id, toTip(allocation));
     }
 

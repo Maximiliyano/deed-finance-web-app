@@ -31,7 +31,7 @@
         <h2>Currency</h2>
         <i class="fas fa-chevron-down profile-chevron" aria-hidden="true"></i>
       </summary>
-      <form class="settings-form" [formGroup]="settingsForm" (ngSubmit)="saveCurrency()">
+      <form class="settings-form" [formGroup]="settingsForm">
         <div class="form-group">
           <label class="form-label" for="currency">Main currency</label>
           <select id="currency" class="input" formControlName="currency">
@@ -40,56 +40,7 @@
             }
           </select>
         </div>
-        <div class="settings-footer">
-          <button type="submit" class="btn btn-primary btn-sm" [disabled]="settingsForm.invalid || savingSettings">
-            Save
-          </button>
-        </div>
       </form>
-    </details>
-
-    <details class="card profile-section" open>
-      <summary class="card-header profile-summary">
-        <h2>Reordering</h2>
-        <i class="fas fa-chevron-down profile-chevron" aria-hidden="true"></i>
-      </summary>
-      <div class="settings-form">
-        <label class="toggle-row">
-          <span class="toggle-info">
-            <span class="toggle-label">Drag to reorder</span>
-            <span class="toggle-hint">
-              Lets you drag capitals, estimations, goals, debts and categories into your own order on this device
-            </span>
-          </span>
-          <input
-            type="checkbox"
-            class="checkbox"
-            [checked]="reorderOn()"
-            (change)="setReorder($any($event.target).checked)"
-          />
-        </label>
-      </div>
-    </details>
-
-    <details class="card profile-section" open>
-      <summary class="card-header profile-summary">
-        <h2>Animations</h2>
-        <i class="fas fa-chevron-down profile-chevron" aria-hidden="true"></i>
-      </summary>
-      <div class="settings-form">
-        <label class="toggle-row">
-          <span class="toggle-info">
-            <span class="toggle-label">Always play animations</span>
-            <span class="toggle-hint">Off follows your device setting for reduced motion</span>
-          </span>
-          <input
-            type="checkbox"
-            class="checkbox"
-            [checked]="motionFull()"
-            (change)="setMotion($any($event.target).checked)"
-          />
-        </label>
-      </div>
     </details>
 
     <details class="card profile-section" open>
@@ -192,15 +143,16 @@
             </div>
           </div>
         } @empty {
-          <p class="toggle-hint">
-            Connect Privat24 Business or Monobank to get a notification about every top-up, withdrawal and transfer.
-            Link a capital to add them to your expenses and incomes after you confirm, or automatically.
-          </p>
+          <p class="toggle-hint">No bank connected yet.</p>
         }
         @if (availableAccounts().length > 0) {
           <div class="bank-available">
-            <span class="bank-add-title">Available accounts</span>
-            <p class="toggle-hint">Found in your Privat24 profile. Connect an account to track its transactions.</p>
+            <span class="with-hint">
+              <span class="bank-add-title">Available accounts</span>
+              <app-hint label="About available accounts">
+                Found in your Privat24 profile. Connect an account to track its transactions.
+              </app-hint>
+            </span>
             @for (account of availableAccounts(); track account.id) {
               <div class="bank-row">
                 <span class="bank-icon"><i class="fas fa-building-columns"></i></span>
@@ -233,11 +185,13 @@
 
         @if (connectedProviders().length > 0) {
           <div class="bank-rules">
-            <span class="bank-add-title">People and own accounts</span>
-            <p class="toggle-hint">
-              Save your own cards and phone so a move between your accounts is recorded once as a transfer, and the
-              people you lend to, borrow from or give gifts to so those payments are recognised.
-            </p>
+            <span class="with-hint">
+              <span class="bank-add-title">People and own accounts</span>
+              <app-hint label="About people and own accounts">
+                Save your own cards and phone so a move between your accounts is recorded once as a transfer, and the
+                people you lend to, borrow from or give gifts to so those payments are recognised.
+              </app-hint>
+            </span>
 
             <div class="bank-row">
               <span class="bank-icon"><i class="fas fa-wallet"></i></span>
@@ -330,11 +284,13 @@
           }
 
           <div class="bank-add">
-            <span class="bank-add-title">Disconnect a whole bank</span>
-            <p class="toggle-hint">
-              Removes every account of the bank, its token and the imported transactions. To unlink a single account use
-              the unlink button on its row, to just hide it use the eye button. Your capitals always stay.
-            </p>
+            <span class="with-hint">
+              <span class="bank-add-title">Disconnect a whole bank</span>
+              <app-hint label="About disconnecting a bank">
+                Removes every account of the bank, its token and the imported transactions. To unlink a single account
+                use the unlink button on its row, to just hide it use the eye button. Your capitals always stay.
+              </app-hint>
+            </span>
             <div class="bank-add-options">
               @for (option of connectedProviders(); track option.value) {
                 <button type="button" class="btn btn-secondary btn-sm text-danger" (click)="disconnectProvider(option)">
@@ -345,28 +301,14 @@
           </div>
         }
 
-        @if (bankConnections().length > 0) {
-          <label class="toggle-row">
-            <span class="toggle-info">
-              <span class="toggle-label">AI category suggestions</span>
-              <span class="toggle-hint"
-                >For bank transactions that no rule or keyword recognises, the merchant name, bank category code and
-                direction are sent to an AI service to suggest a category. Amounts, accounts and your name are never
-                sent, person-to-person transfers are skipped, and a suggestion is only shown, never applied for
-                you.</span
-              >
-            </span>
-            <input
-              type="checkbox"
-              class="checkbox"
-              [checked]="aiSuggestions()"
-              (change)="setAiSuggestions($any($event.target).checked)"
-            />
-          </label>
-        }
-
         <div class="bank-add">
-          <span class="bank-add-title">Add a bank</span>
+          <span class="with-hint">
+            <span class="bank-add-title">Add a bank</span>
+            <app-hint label="About connecting a bank">
+              Connect Privat24 Business or Monobank to get a notification about every top-up, withdrawal and transfer.
+              Link a capital to add them to your expenses and incomes after you confirm, or automatically.
+            </app-hint>
+          </span>
           <div class="bank-add-options">
             <button type="button" class="btn btn-secondary" (click)="connectPrivat()">
               <i class="fas fa-plus"></i> Privat24 Business
@@ -384,7 +326,7 @@
         <h2>Summary email</h2>
         <i class="fas fa-chevron-down profile-chevron" aria-hidden="true"></i>
       </summary>
-      <form class="settings-form" [formGroup]="notificationForm" (ngSubmit)="saveNotifications()">
+      <form class="settings-form" [formGroup]="notificationForm">
         <label class="toggle-row">
           <span class="toggle-info">
             <span class="toggle-label">Email notifications</span>
@@ -427,13 +369,31 @@
             </p>
           }
         }
-
-        <div class="settings-footer">
-          <button type="submit" class="btn btn-primary btn-sm" [disabled]="savingSettings">Save</button>
-        </div>
       </form>
     </details>
   </div>
+
+  @if (changed()) {
+    <div class="save-bar" role="region" aria-label="Unsaved changes">
+      <span class="save-bar-text">
+        <i class="fas fa-pen-to-square" aria-hidden="true"></i>
+        You have unsaved changes
+      </span>
+      <div class="save-bar-actions">
+        <button type="button" class="btn btn-secondary btn-sm" [disabled]="savingSettings" (click)="cancelChanges()">
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary btn-sm"
+          [disabled]="settingsForm.invalid || savingSettings"
+          (click)="saveChanges()"
+        >
+          Save
+        </button>
+      </div>
+    </div>
+  }
 } @else {
   <div class="empty-state">
     <i class="fas fa-circle-exclamation empty-icon"></i>

@@ -13,6 +13,7 @@ import { isAdmin } from '../../../modules/auth/utils/roles';
 import { ThemeService } from '../../services/theme.service';
 import { ScrollLockService } from '../../services/scroll-lock.service';
 import { NavItem } from './nav-item';
+import { MotionService } from '../../services/motion.service';
 
 @Component({
   selector: 'app-header',
@@ -27,6 +28,7 @@ export class HeaderComponent implements OnInit {
   private readonly dialogService = inject(DialogService);
   private readonly exchangeService = inject(ExchangeService);
   readonly themeService = inject(ThemeService);
+  readonly motionService = inject(MotionService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
 

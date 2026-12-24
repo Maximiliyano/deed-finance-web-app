@@ -1,5 +1,15 @@
 .form-hint {
   margin: 0;
+  text-wrap: pretty;
+}
+
+.dialog-account {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.dialog-review {
+  color: var(--warning-text, var(--text-muted));
 }
 
 .form-optional {
@@ -11,5 +21,6 @@
   display: flex;
   align-items: flex-start;
   gap: var(--space-2);
+  min-height: var(--ctl-h);
   font-size: var(--fs-sm);
 }

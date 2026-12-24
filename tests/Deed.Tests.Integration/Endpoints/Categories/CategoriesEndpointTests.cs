@@ -62,7 +62,7 @@ public sealed class CategoriesEndpointTests(DeedApiFactory factory) : Integratio
         response.IsSuccessStatusCode.Should().BeTrue();
         var reloaded = (await GetCategoriesAsync()).Single(c => c.GetProperty("id").GetInt32() == expenseGifts.GetProperty("id").GetInt32());
         reloaded.GetProperty("icon").GetString().Should().Be("fa-gift");
-        reloaded.GetProperty("color").GetString().Should().Be("#ef4444");
+        reloaded.GetProperty("color").GetString().Should().Be("#EF4444", "the API stores colours upper-case");
         reloaded.GetProperty("name").GetString().Should().Be("Gifts");
     }
 

@@ -82,7 +82,20 @@
                   {{ debt.recipient }}</span
                 >
               </td>
-              <td class="cell-amount" data-label="Amount">{{ debt.amount | currencySymbol: debt.currency }}</td>
+              <td class="cell-amount" data-label="Amount">
+                @if (debt.repaidAmount > 0 && !debt.isPaid) {
+                  {{ debt.amount - debt.repaidAmount | currencySymbol: debt.currency }}
+                  <span class="debt-repaid"
+                    >Repaid {{ debt.repaidAmount | currencySymbol: debt.currency }} of
+                    {{ debt.amount | currencySymbol: debt.currency }}</span
+                  >
+                  <div class="progress debt-repaid-bar">
+                    <div class="progress-bar tone-success" [style.width.%]="repaidPercent(debt)"></div>
+                  </div>
+                } @else {
+                  {{ debt.amount | currencySymbol: debt.currency }}
+                }
+              </td>
               <td class="cell-deadline" [class.cell-empty]="!debt.deadlineAt" data-label="Deadline">
                 {{ (debt.deadlineAt | date: 'dd MMM yyyy') ?? '—' }}
               </td>

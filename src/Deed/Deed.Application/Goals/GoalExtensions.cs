@@ -1,3 +1,4 @@
+using Deed.Application.Exchanges;
 using Deed.Application.Goals.Commands.Create;
 using Deed.Application.Goals.Responses;
 using Deed.Domain.Entities;
@@ -7,7 +8,10 @@ namespace Deed.Application.Goals;
 
 internal static class GoalExtensions
 {
-    internal static GoalResponse ToResponse(this Goal goal)
+    internal static GoalResponse ToResponse(
+        this Goal goal,
+        CurrencyConverter converter,
+        CurrencyType userCurrency)
         => new(
             goal.Id,
             goal.Title,
@@ -17,11 +21,15 @@ internal static class GoalExtensions
             goal.Deadline,
             goal.Note,
             goal.IsCompleted,
-            goal.OrderIndex
+            goal.OrderIndex,
+            converter.Convert(goal.TargetAmount - goal.CurrentAmount, goal.Currency, userCurrency)
         );
 
-    internal static IEnumerable<GoalResponse> ToResponses(this IEnumerable<Goal> goals)
-        => goals.Select(g => g.ToResponse());
+    internal static IEnumerable<GoalResponse> ToResponses(
+        this IEnumerable<Goal> goals,
+        CurrencyConverter converter,
+        CurrencyType userCurrency)
+        => goals.Select(g => g.ToResponse(converter, userCurrency));
 
     internal static Goal ToEntity(this CreateGoalCommand cmd)
         => new()

@@ -1,5 +1,5 @@
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { EMPTY, catchError, filter, finalize, interval, map, switchMap } from 'rxjs';
+import { EMPTY, catchError, finalize, map } from 'rxjs';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -24,20 +24,20 @@ import { BankNotification } from '../../models/bank-notification';
 import { BankConnectionService } from '../../services/bank-connection.service';
 import { BankNotificationService } from '../../services/bank-notification.service';
 import { backfillPercent, backfillRatio, isBackfilling } from '../../utils/backfill-progress';
-import { BANK_TYPE_ICONS, balanceText, formatMoney, suggestedCategoryText } from '../../utils/bank-format';
-import { BellFilter } from './bell-filter';
+import { BankTypeFilter } from '../../models/bank-type-filter';
+import { BANK_TYPE_FILTERS } from '../../utils/bank-type-filters';
+import {
+  BANK_TYPE_ICONS,
+  balanceText,
+  bankTypeLabel,
+  signedMoney,
+  suggestedCategoryText
+} from '../../utils/bank-format';
+import { readStorage, writeStorage } from '../../../../shared/utils/safe-storage';
 
 const DISMISSED_GOALS_KEY = 'deed-dismissed-goals';
-const IMPORT_POLL_MS = 4_000;
 
-const FILTERS: { value: BellFilter; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'TopUp', label: 'Top-ups' },
-  { value: 'Withdrawal', label: 'Withdrawals' },
-  { value: 'Transfer', label: 'Transfers' },
-  { value: 'Payment', label: 'Payments' },
-  { value: 'Exchange', label: 'Exchanges' }
-];
+const FILTERS: { value: BankTypeFilter; label: string }[] = [{ value: 'all', label: 'All' }, ...BANK_TYPE_FILTERS];
 
 @Component({
   selector: 'app-notification-bell',
@@ -95,7 +95,7 @@ export class NotificationBellComponent implements OnInit {
     this.backfilling().map(c => ({ id: c.id, label: c.label, percent: Math.round(backfillRatio(c) * 100) }))
   );
   protected readonly cancelling = signal(false);
-  protected readonly filter = signal<BellFilter>('all');
+  protected readonly filter = signal<BankTypeFilter>('all');
   protected readonly showImport = computed(() => this.filter() === 'all' && this.importing());
   protected readonly unread = computed(
     () => this.service.unreadCount() + this.reachedGoals().length + (this.importing() ? 1 : 0)
@@ -150,13 +150,7 @@ export class NotificationBellComponent implements OnInit {
 
   ngOnInit(): void {
     this.connectionService.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
-    interval(IMPORT_POLL_MS)
-      .pipe(
-        filter(() => this.importing()),
-        switchMap(() => this.connectionService.load().pipe(catchError(() => EMPTY))),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe();
+    this.connectionService.pollWhileBackfilling().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
     this.goalService
       .load()
       .pipe(
@@ -213,7 +207,7 @@ export class NotificationBellComponent implements OnInit {
     this.open.set(false);
   }
 
-  protected setFilter(filter: BellFilter): void {
+  protected setFilter(filter: BankTypeFilter): void {
     this.filter.set(filter);
   }
 
@@ -267,15 +261,7 @@ export class NotificationBellComponent implements OnInit {
     this.completing.update(ids => new Set(ids).add(goal.id));
 
     this.goalService
-      .update(goal.id, {
-        title: goal.title,
-        targetAmount: goal.targetAmount,
-        currency: goal.currency,
-        currentAmount: goal.currentAmount,
-        deadline: goal.deadline,
-        note: goal.note,
-        isCompleted: true
-      })
+      .complete(goal)
       .pipe(
         finalize(() =>
           this.completing.update(ids => {
@@ -299,11 +285,7 @@ export class NotificationBellComponent implements OnInit {
   private storeDismissed(next: ReadonlySet<string>): void {
     this.dismissedGoals.set(next);
 
-    try {
-      localStorage.setItem(DISMISSED_GOALS_KEY, JSON.stringify([...next]));
-    } catch {
-      return;
-    }
+    writeStorage(DISMISSED_GOALS_KEY, JSON.stringify([...next]));
   }
 
   private goalKey(goal: Goal): string {
@@ -312,7 +294,7 @@ export class NotificationBellComponent implements OnInit {
 
   private readDismissed(): ReadonlySet<string> {
     try {
-      const stored: unknown = JSON.parse(localStorage.getItem(DISMISSED_GOALS_KEY) ?? '[]');
+      const stored: unknown = JSON.parse(readStorage(DISMISSED_GOALS_KEY) ?? '[]');
 
       return new Set(Array.isArray(stored) ? stored.filter((item): item is string => typeof item === 'string') : []);
     } catch {
@@ -328,11 +310,11 @@ export class NotificationBellComponent implements OnInit {
     if (item.kind === 'ConnectionIssue') return `${item.accountLabel ?? 'Your bank'} needs attention`;
     if (item.counterparty) return item.counterparty;
 
-    return BANK_TYPE_LABELS[item.type] || (item.direction === 'Incoming' ? 'Incoming' : 'Outgoing');
+    return bankTypeLabel(item);
   }
 
   protected amount(item: BankNotification): string {
-    return `${item.direction === 'Incoming' ? '+' : '-'}${formatMoney(item.amount, item.currency ?? '')}`;
+    return signedMoney(item);
   }
 
   protected balance(item: BankNotification): string | null {

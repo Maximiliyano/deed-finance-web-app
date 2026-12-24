@@ -1,5 +1,6 @@
 using Deed.Api.Extensions;
 using Deed.Application.UserSettings.Commands.Upsert;
+using Deed.Application.UserSettings.Requests;
 using Deed.Domain.Results;
 using MediatR;
 
@@ -24,7 +25,7 @@ internal sealed class Upsert : IEndpoint
                 request.UtilityBillReminderEnabled,
                 request.UtilityBillReminderCron,
                 request.TimeZoneId,
-                request.AiCategorySuggestionsEnabled), ct))
+                request.KeepBalanceOnConvert), ct))
                 .Process(ResultType.NoContent))
             .AllowAnonymous()
             .WithTags(nameof(UserSettings));

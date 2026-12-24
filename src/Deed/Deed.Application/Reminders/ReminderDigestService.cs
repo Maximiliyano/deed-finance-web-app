@@ -26,7 +26,6 @@ public sealed class ReminderDigestService(
     IEmailService emailService)
     : IReminderDigestService
 {
-    private const CurrencyType DefaultCurrency = CurrencyType.UAH;
     private const int TopExpenseCategories = 3;
     private const int LatestBankItems = 10;
     private const int MaxBankRows = 500;
@@ -47,8 +46,9 @@ public sealed class ReminderDigestService(
             return false;
         }
 
-        var currency = settings.Currency == CurrencyType.None ? DefaultCurrency : settings.Currency;
-        var converter = new CurrencyConverter(await exchangeRateProvider.GetLatestAsync(cancellationToken).ConfigureAwait(false));
+        var currency = settings.ResolveCurrency();
+        var zone = UserTimeZone.Resolve(settings.TimeZoneId);
+        var converter = await exchangeRateProvider.GetConverterAsync(cancellationToken).ConfigureAwait(false);
 
         var balance = request.IncludeBalance
             ? await BuildBalanceAsync(settings.CreatedBy, converter, currency, cancellationToken).ConfigureAwait(false)
@@ -59,7 +59,7 @@ public sealed class ReminderDigestService(
             : null;
 
         var bank = request.ActivitySince is { } bankSince && settings.BankAlertsEmailEnabled
-            ? await BuildBankAsync(settings.CreatedBy, bankSince, UserTimeZone.Resolve(settings.TimeZoneId), cancellationToken).ConfigureAwait(false)
+            ? await BuildBankAsync(settings.CreatedBy, bankSince, zone, cancellationToken).ConfigureAwait(false)
             : null;
 
         var debts = request.IncludeDebts
@@ -67,7 +67,7 @@ public sealed class ReminderDigestService(
             : null;
 
         var utilityBills = request.IncludeUtilityBills
-            ? await BuildUtilityBillsAsync(settings.CreatedBy, now, UserTimeZone.Resolve(settings.TimeZoneId), cancellationToken).ConfigureAwait(false)
+            ? await BuildUtilityBillsAsync(settings.CreatedBy, now, zone, cancellationToken).ConfigureAwait(false)
             : null;
 
         var digest = new ReminderDigest(now, currency, balance, activity, bank, debts, utilityBills);

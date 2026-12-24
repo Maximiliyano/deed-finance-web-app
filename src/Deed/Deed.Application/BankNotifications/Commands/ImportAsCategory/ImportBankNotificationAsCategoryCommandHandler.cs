@@ -1,120 +1,56 @@
 using Deed.Application.Abstractions.Messaging;
-using Deed.Application.Auth;
-using Deed.Application.BankConnections.Specifications;
 using Deed.Application.BankNotifications.Import;
-using Deed.Application.BankNotifications.Specifications;
-using Deed.Application.BankRules;
-using Deed.Application.Categories.Specifications;
-using Deed.Application.Expenses.Specifications;
-using Deed.Application.Incomes.Specifications;
 using Deed.Domain.Entities;
 using Deed.Domain.Enums;
 using Deed.Domain.Errors;
-using Deed.Domain.Repositories;
 using Deed.Domain.Results;
-using Serilog;
 
 namespace Deed.Application.BankNotifications.Commands.ImportAsCategory;
 
 internal sealed class ImportBankNotificationAsCategoryCommandHandler(
-    IUser user,
-    IBankNotificationRepository notificationRepository,
-    IBankConnectionRepository connectionRepository,
-    ICategoryRepository categoryRepository,
-    IExpenseRepository expenseRepository,
-    IIncomeRepository incomeRepository,
-    IBankTransactionImporter importer,
-    BankRuleManager rules,
-    IUnitOfWork unitOfWork)
+    BankNotificationConverter converter,
+    BankCountedRecords records,
+    IBankTransactionImporter importer)
     : ICommandHandler<ImportBankNotificationAsCategoryCommand, int>
 {
     public async Task<Result<int>> Handle(
         ImportBankNotificationAsCategoryCommand command,
         CancellationToken cancellationToken)
     {
-        var notification = await notificationRepository
-            .GetAsync(new BankNotificationsByUserSpecification(user.Id, ids: [command.Id], tracking: true), cancellationToken)
-            .ConfigureAwait(false);
+        var loaded = await converter.LoadAsync(command.Id, cancellationToken).ConfigureAwait(false);
 
-        if (notification is null)
+        if (!loaded.IsSuccess)
         {
-            return Result.Failure<int>(DomainErrors.General.NotFound(nameof(notification)));
+            return Result.Failure<int>(loaded.Errors);
         }
 
-        if (notification.BankConnectionId is not { } connectionId)
+        var (notification, connection) = loaded.Value;
+        var category = await converter.CheckCategoryAsync(command.CategoryId, notification, cancellationToken).ConfigureAwait(false);
+
+        if (!category.IsSuccess)
         {
-            return Result.Failure<int>(DomainErrors.Bank.CapitalNotLinked);
+            return Result.Failure<int>(category.Errors);
         }
 
-        var connection = await connectionRepository
-            .GetAsync(new BankConnectionByIdSpecification(connectionId, user.Id), cancellationToken)
-            .ConfigureAwait(false);
+        var ruleText = BankNotificationConverter.ResolveRuleText(notification, command.RememberRule, command.RuleText);
 
-        if (connection is null || connection.IsExcluded)
+        if (!ruleText.IsSuccess)
         {
-            return Result.Failure<int>(DomainErrors.Bank.NotConnected);
-        }
-
-        var category = await categoryRepository
-            .GetAsync(new CategoryByIdSpecification(command.CategoryId), cancellationToken)
-            .ConfigureAwait(false);
-
-        if (category is null)
-        {
-            return Result.Failure<int>(DomainErrors.General.NotFound(nameof(category)));
-        }
-
-        var expected = notification.Direction == BankTransactionDirection.Outgoing ? CategoryType.Expenses : CategoryType.Incomes;
-
-        if (category.Type != expected)
-        {
-            return Result.Failure<int>(DomainErrors.Bank.CategoryTypeMismatch);
-        }
-
-        var counterparty = command.RememberRule ? command.RuleText?.Trim() ?? BankRuleManager.NameOf(notification) : null;
-
-        if (command.RememberRule && counterparty is null)
-        {
-            return Result.Failure<int>(DomainErrors.Bank.RuleNeedsCounterparty);
-        }
-
-        if (command.RememberRule && command.RuleText is not null && !BankRuleManager.IsUsableText(notification, counterparty!))
-        {
-            return Result.Failure<int>(DomainErrors.Bank.RuleTextNotInTransaction);
+            return Result.Failure<int>(ruleText.Errors);
         }
 
         var applied = await ApplyAsync(connection, notification, command.CategoryId, cancellationToken).ConfigureAwait(false);
 
-        if (!applied.IsSuccess)
-        {
-            return Result.Failure<int>(applied.Errors);
-        }
-
-        notification.IsRead = true;
-
-        var changed = 1;
-
-        if (counterparty is not null)
-        {
-            await rules.SaveAsync(counterparty, notification.Direction, BankRuleAction.Category, null, command.CategoryId, cancellationToken).ConfigureAwait(false);
-
-            if (command.ConvertPast)
-            {
-                changed += await rules
-                    .ConvertPastAsync(
-                        notification,
-                        counterparty,
-                        async (other, candidate) => (await ApplyAsync(other, candidate, command.CategoryId, cancellationToken).ConfigureAwait(false)).IsSuccess,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-            }
-        }
-
-        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-
-        Log.Information("Bank transaction {ExternalId} of {User} recorded in category {Category}, {Count} changed in total", notification.ExternalId, user.Id, command.CategoryId, changed);
-
-        return Result.Success(changed);
+        return await converter
+            .FinishAsync(
+                loaded.Value,
+                applied,
+                ruleText.Value,
+                command.ConvertPast,
+                new BankRuleTarget(BankRuleAction.Category, CategoryId: command.CategoryId),
+                (other, candidate) => ApplyAsync(other, candidate, command.CategoryId, cancellationToken),
+                cancellationToken)
+            .ConfigureAwait(false);
     }
 
     private async Task<Result> ApplyAsync(
@@ -138,33 +74,8 @@ internal sealed class ImportBankNotificationAsCategoryCommandHandler(
             return Result.Failure(DomainErrors.Bank.CapitalNotLinked);
         }
 
-        if (notification.Direction == BankTransactionDirection.Incoming)
-        {
-            var income = (await incomeRepository
-                .GetAllAsync(new IncomeByBankExternalIdSpecification(notification.CreatedBy, capitalId, notification.ExternalId), cancellationToken)
-                .ConfigureAwait(false)).FirstOrDefault();
-
-            if (income is null)
-            {
-                return Result.Failure(DomainErrors.Bank.NotConvertible);
-            }
-
-            income.CategoryId = categoryId;
-
-            return Result.Success();
-        }
-
-        var expense = (await expenseRepository
-            .GetAllAsync(new ExpenseByBankExternalIdSpecification(notification.CreatedBy, capitalId, notification.ExternalId), cancellationToken)
-            .ConfigureAwait(false)).FirstOrDefault();
-
-        if (expense is null)
-        {
-            return Result.Failure(DomainErrors.Bank.NotConvertible);
-        }
-
-        expense.CategoryId = categoryId;
-
-        return Result.Success();
+        return await records.ChangeCategoryAsync(notification, capitalId, categoryId, cancellationToken).ConfigureAwait(false)
+            ? Result.Success()
+            : Result.Failure(DomainErrors.Bank.NotConvertible);
     }
 }

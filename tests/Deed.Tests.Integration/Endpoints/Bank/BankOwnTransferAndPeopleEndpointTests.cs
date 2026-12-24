@@ -5,6 +5,7 @@ using System.Text.Json;
 using Deed.Application.BankContacts.Responses;
 using Deed.Domain.Entities;
 using Deed.Domain.Enums;
+using Deed.Domain.Errors;
 using Deed.Infrastructure.Persistence;
 using Deed.Tests.Integration.Infrastructure;
 using FluentAssertions;
@@ -81,7 +82,7 @@ public sealed class BankOwnTransferAndPeopleEndpointTests(DeedApiFactory factory
     }
 
     [Fact]
-    public async Task OwnTransfer_NoOtherSideBeforeTheHoldEnds_BecomesAnIncomeAfterwards()
+    public async Task OwnTransfer_NoOtherSideBeforeTheHoldEnds_StaysPendingAndAsksWhereItWent()
     {
         // Arrange
         string userId = NewUserId("owner");
@@ -91,13 +92,14 @@ public sealed class BankOwnTransferAndPeopleEndpointTests(DeedApiFactory factory
         await SeedConnectionAsync(user, userId, key, 20000m);
         (int monoCapital, string monoAccount) = await SeedConnectionAsync(user, userId, key, 100m);
         string incomingId = NewId();
-        await PostAsync(key, Event(monoAccount, incomingId, 2000000, "Переказ з картки *5678"));
+        await PostAsync(key, Event(monoAccount, incomingId, 2000000, "ÐŸÐµÑ€ÐµÐºÐ°Ð· Ð· ÐºÐ°Ñ€Ñ‚ÐºÐ¸ *5678"));
         (await ApiHelpers.GetCapitalAsync(user, monoCapital)).Balance.Should().Be(100m);
 
         using (IServiceScope scope = CreateDbScope())
         {
             DeedDbContext db = scope.ServiceProvider.GetRequiredService<DeedDbContext>();
             BankNotification waiting = await db.BankNotifications.SingleAsync(n => n.ExternalId == $"mono:{incomingId}");
+            waiting.ReviewReason.Should().Be(DomainErrors.Bank.WaitingForPair.Code);
             waiting.HeldUntil = DateTimeOffset.UtcNow.AddMinutes(-1);
             await db.SaveChangesAsync();
         }
@@ -107,16 +109,15 @@ public sealed class BankOwnTransferAndPeopleEndpointTests(DeedApiFactory factory
 
         // Assert
         next.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await ApiHelpers.GetCapitalAsync(user, monoCapital)).Balance.Should().Be(100m + 20000m - 50m);
+        (await ApiHelpers.GetCapitalAsync(user, monoCapital)).Balance.Should().Be(100m - 50m);
         using IServiceScope check = CreateDbScope();
         DeedDbContext verify = check.ServiceProvider.GetRequiredService<DeedDbContext>();
-        Income income = await verify.Incomes.SingleAsync(i => i.CreatedBy == userId);
-        income.BankExternalId.Should().Be($"mono:{incomingId}");
-        income.Amount.Should().Be(20000m);
+        (await verify.Incomes.CountAsync(i => i.CreatedBy == userId)).Should().Be(0);
         (await verify.Transfers.CountAsync(t => t.CreatedBy == userId)).Should().Be(0);
-        (await verify.BankNotifications.SingleAsync(n => n.ExternalId == $"mono:{incomingId}")).ImportStatus.Should().Be(BankImportStatus.Imported);
+        BankNotification stillWaiting = await verify.BankNotifications.SingleAsync(n => n.ExternalId == $"mono:{incomingId}");
+        stillWaiting.ImportStatus.Should().Be(BankImportStatus.Pending);
+        stillWaiting.ReviewReason.Should().Be(DomainErrors.Bank.TransferNeedsAccount.Code);
     }
-
     [Fact]
     public async Task OwnTransfer_TwoPossibleOtherSides_ChangesNothingAndNeedsYou()
     {
@@ -141,13 +142,15 @@ public sealed class BankOwnTransferAndPeopleEndpointTests(DeedApiFactory factory
         DeedDbContext db = scope.ServiceProvider.GetRequiredService<DeedDbContext>();
         (await db.Transfers.CountAsync(t => t.CreatedBy == userId)).Should().Be(0);
         (await db.BankNotifications.CountAsync(n => n.CreatedBy == userId && n.Direction == BankTransactionDirection.Incoming && n.ImportStatus == BankImportStatus.Pending)).Should().Be(1);
-        (await ApiHelpers.GetCapitalAsync(user, firstCapital)).Balance.Should().Be(0m);
-        (await ApiHelpers.GetCapitalAsync(user, secondCapital)).Balance.Should().Be(0m);
-        (await db.Expenses.CountAsync(e => e.CreatedBy == userId)).Should().Be(2);
+        (await ApiHelpers.GetCapitalAsync(user, firstCapital)).Balance.Should().Be(20000m);
+        (await ApiHelpers.GetCapitalAsync(user, secondCapital)).Balance.Should().Be(20000m);
+        (await db.Expenses.CountAsync(e => e.CreatedBy == userId)).Should().Be(0);
+        (await db.BankNotifications.CountAsync(n => n.CreatedBy == userId && n.Direction == BankTransactionDirection.Outgoing && n.ImportStatus == BankImportStatus.Pending && n.ReviewReason == DomainErrors.Bank.TransferNeedsAccount.Code)).Should().Be(2);
+        (await db.BankNotifications.SingleAsync(n => n.CreatedBy == userId && n.Direction == BankTransactionDirection.Incoming)).ReviewReason.Should().Be(DomainErrors.Bank.PairAmbiguous.Code);
     }
 
     [Fact]
-    public async Task Person_DebtContact_RecordsLoanAndClosesItOnlyOnAnExactRepayment()
+    public async Task Person_DebtContact_RecordsLoanAndEachRepaymentReducesItUntilItIsPaid()
     {
         // Arrange
         string userId = NewUserId("owner");
@@ -176,20 +179,20 @@ public sealed class BankOwnTransferAndPeopleEndpointTests(DeedApiFactory factory
         await PostAsync(key, Event(account, NewId(), 10000, "Ivan Petrenko *4321", secondsOffset: -200));
 
         // Assert
-        (await ApiHelpers.GetCapitalAsync(user, capitalId)).Balance.Should().Be(600m);
+        (await ApiHelpers.GetCapitalAsync(user, capitalId)).Balance.Should().Be(700m);
         using (IServiceScope scope = CreateDbScope())
         {
             DeedDbContext db = scope.ServiceProvider.GetRequiredService<DeedDbContext>();
-            (await db.Debts.SingleAsync(d => d.CreatedBy == userId)).IsPaid.Should().BeFalse();
+            Debt reduced = await db.Debts.SingleAsync(d => d.CreatedBy == userId);
+            reduced.IsPaid.Should().BeFalse();
+            reduced.RepaidAmount.Should().Be(100m);
             (await db.Incomes.CountAsync(i => i.CreatedBy == userId)).Should().Be(0);
-            BankNotification partial = await db.BankNotifications.SingleAsync(n => n.CreatedBy == userId && n.ImportStatus == BankImportStatus.Pending);
-            partial.Amount.Should().Be(100m);
-            partial.SkipAutomation.Should().BeTrue();
+            (await db.BankNotifications.CountAsync(n => n.CreatedBy == userId && n.ImportStatus == BankImportStatus.Pending)).Should().Be(0);
         }
 
         // Act
         string repaymentId = NewId();
-        await PostAsync(key, Event(account, repaymentId, 40000, "Ivan Petrenko *4321", secondsOffset: -100));
+        await PostAsync(key, Event(account, repaymentId, 30000, "Ivan Petrenko *4321", secondsOffset: -100));
 
         // Assert
         (await ApiHelpers.GetCapitalAsync(user, capitalId)).Balance.Should().Be(1000m);
@@ -197,10 +200,11 @@ public sealed class BankOwnTransferAndPeopleEndpointTests(DeedApiFactory factory
         DeedDbContext verify = check.ServiceProvider.GetRequiredService<DeedDbContext>();
         Debt closed = await verify.Debts.SingleAsync(d => d.CreatedBy == userId);
         closed.IsPaid.Should().BeTrue();
+        closed.RepaidAmount.Should().Be(400m);
         closed.RepaidByExternalId.Should().Be($"mono:{repaymentId}");
         (await verify.Debts.CountAsync(d => d.CreatedBy == userId)).Should().Be(1);
         (await verify.Incomes.CountAsync(i => i.CreatedBy == userId)).Should().Be(0);
-        (await verify.BankNotifications.SingleAsync(n => n.CreatedBy == userId && n.Amount == 100m)).ImportStatus.Should().Be(BankImportStatus.Pending);
+        (await verify.BankNotifications.CountAsync(n => n.CreatedBy == userId && n.ImportStatus == BankImportStatus.Pending)).Should().Be(0);
 
         // Act
         await PostAsync(key, Event(account, NewId(), -1000, "Silpo"));

@@ -46,7 +46,7 @@ public sealed class BankOwnTransferImporterTests
             _notifications,
             _capitals,
             _transfers,
-            new BankCountedRecordRemover(_expenses, _incomes),
+            new BankCountedRecords(_expenses, _incomes),
             _clock,
             settings);
     }
@@ -70,7 +70,7 @@ public sealed class BankOwnTransferImporterTests
     }
 
     [Fact]
-    public async Task TryAsync_HoldExpired_FallsBackToTheNormalImport()
+    public async Task TryAsync_HoldExpired_StaysPendingAndAsksForTheOtherAccount()
     {
         // Arrange
         var incoming = Notification(BankTransactionDirection.Incoming, "tx-in", _monoConnection.Id);
@@ -80,16 +80,50 @@ public sealed class BankOwnTransferImporterTests
         var result = await _sut.TryAsync(_monoConnection, incoming, true, CancellationToken.None);
 
         // Assert
-        result.Should().BeNull();
+        result!.Errors.Should().ContainSingle(e => e.Code == DomainErrors.Bank.TransferNeedsAccount.Code);
+        incoming.ImportStatus.Should().Be(BankImportStatus.Pending);
         _transfers.DidNotReceive().Create(Arg.Any<Transfer>());
     }
 
     [Fact]
-    public async Task TryAsync_OutgoingWithoutTheOtherSide_IsNotHeldAndImportsNormally()
+    public async Task TryAsync_HoldExpiredForANamedPerson_FallsBackToTheNormalImport()
+    {
+        // Arrange
+        var incoming = Notification(BankTransactionDirection.Incoming, "tx-in", _monoConnection.Id);
+        incoming.Counterparty = "Іван Петренко";
+        incoming.HeldUntil = Now.AddMinutes(-1);
+
+        // Act
+        var result = await _sut.TryAsync(_monoConnection, incoming, false, CancellationToken.None);
+
+        // Assert
+        result.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task TryAsync_AnonymousOutgoingTransferWithoutTheOtherSide_StaysPendingWithoutAHold()
     {
         // Arrange
         var outgoing = Notification(BankTransactionDirection.Outgoing, "tx-out", _privatConnection.Id);
-        outgoing.Type = BankTransactionType.Transfer;
+        outgoing.Counterparty = "На свою картку";
+
+        // Act
+        var result = await _sut.TryAsync(_privatConnection, outgoing, false, CancellationToken.None);
+
+        // Assert
+        result!.Errors.Should().ContainSingle(e => e.Code == DomainErrors.Bank.TransferNeedsAccount.Code);
+        outgoing.HeldUntil.Should().BeNull();
+        outgoing.ImportStatus.Should().Be(BankImportStatus.Pending);
+        _transfers.DidNotReceive().Create(Arg.Any<Transfer>());
+        _privat.Balance.Should().Be(5000m);
+    }
+
+    [Fact]
+    public async Task TryAsync_OutgoingTransferToANamedPerson_ImportsNormally()
+    {
+        // Arrange
+        var outgoing = Notification(BankTransactionDirection.Outgoing, "tx-out", _privatConnection.Id);
+        outgoing.Counterparty = "Іван Петренко";
 
         // Act
         var result = await _sut.TryAsync(_privatConnection, outgoing, false, CancellationToken.None);
@@ -180,7 +214,7 @@ public sealed class BankOwnTransferImporterTests
     }
 
     [Fact]
-    public async Task TryAsync_NoOtherConnection_ReturnsNull()
+    public async Task TryAsync_NoOtherConnectionAndAnOwnSignal_StaysPendingWithoutAHold()
     {
         // Arrange
         _connections.GetAllAsync(Arg.Any<ISpecification<BankConnection>>(), Arg.Any<CancellationToken>())
@@ -191,8 +225,24 @@ public sealed class BankOwnTransferImporterTests
         var result = await _sut.TryAsync(_monoConnection, incoming, true, CancellationToken.None);
 
         // Assert
-        result.Should().BeNull();
+        result!.Errors.Should().ContainSingle(e => e.Code == DomainErrors.Bank.TransferNeedsAccount.Code);
         incoming.HeldUntil.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task TryAsync_NoOtherConnectionAndNoOwnSignal_ReturnsNull()
+    {
+        // Arrange
+        _connections.GetAllAsync(Arg.Any<ISpecification<BankConnection>>(), Arg.Any<CancellationToken>())
+            .Returns(new List<BankConnection> { _monoConnection });
+        var salary = Notification(BankTransactionDirection.Incoming, "tx-salary", _monoConnection.Id);
+        salary.Type = BankTransactionType.TopUp;
+
+        // Act
+        var result = await _sut.TryAsync(_monoConnection, salary, false, CancellationToken.None);
+
+        // Assert
+        result.Should().BeNull();
     }
 
     private static BankNotification Notification(

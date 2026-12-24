@@ -93,15 +93,20 @@ public sealed class CreateIncomeCommandHandlerTests
 
         var command = new CreateIncomeCommand(capital.Id, 1, 200m, DateTimeOffset.UtcNow, null, ["salary", "bonus"]);
 
+        Income? createdIncome = null;
+
         _capitalRepositoryMock.GetAsync(Arg.Any<CapitalByIdSpecification>()).Returns(capital);
         _tagRepositoryMock.GetAllAsync(Arg.Any<ISpecification<Tag>>()).Returns([]);
+        _incomeRepositoryMock.When(r => r.Create(Arg.Any<Income>())).Do(ci => createdIncome = ci.Arg<Income>());
 
         // Act
         var result = await _handler.Handle(command, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
-        _tagRepositoryMock.Received(2).Create(Arg.Any<Tag>());
+        createdIncome.Should().NotBeNull();
+        createdIncome!.Tags.Select(t => t.Tag.Name).Should().BeEquivalentTo("salary", "bonus");
+        createdIncome.Tags.Should().OnlyContain(t => t.Income == createdIncome);
     }
 
     [Fact]
@@ -131,10 +136,9 @@ public sealed class CreateIncomeCommandHandlerTests
         // Assert
         result.IsSuccess.Should().BeTrue();
 
-        // Only "bonus" is created; "salary" is linked to the existing tag.
-        _tagRepositoryMock.Received(1).Create(Arg.Any<Tag>());
-
         createdIncome.Should().NotBeNull();
-        createdIncome!.Tags.Should().ContainSingle(t => t.Tag == existingTag);
+        createdIncome!.Tags.Select(t => t.Tag.Name).Should().BeEquivalentTo("salary", "bonus");
+        createdIncome.Tags.Should().ContainSingle(t => t.Tag == existingTag);
+        createdIncome.Tags.Should().ContainSingle(t => t.Tag != existingTag && t.Tag.Name == "bonus");
     }
 }

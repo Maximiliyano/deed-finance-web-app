@@ -49,71 +49,19 @@ public sealed class PrivatAutoclientService(
         DateTimeOffset to,
         CancellationToken cancellationToken)
     {
-        var settings = options.Value;
         var transactions = new List<BankTransaction>();
-        string? followId = null;
 
         try
         {
-            for (var page = 0; page < settings.MaxPages; page++)
-            {
-                if (page > 0 && settings.PageDelayMs > 0)
-                {
-                    await Task.Delay(settings.PageDelayMs, cancellationToken).ConfigureAwait(false);
-                }
+            var read = await ReadPagesAsync(
+                token,
+                followId => BuildUrl(options.Value, account, from, to, followId),
+                (root, _) => CollectTransactions(root, account, transactions),
+                cancellationToken).ConfigureAwait(false);
 
-                var body = await SendAsync(BuildUrl(settings, account, from, to, followId), token, cancellationToken).ConfigureAwait(false);
-
-                if (!body.IsSuccess)
-                {
-                    return Result.Failure<IReadOnlyList<BankTransaction>>(body.Errors);
-                }
-
-                using var document = JsonDocument.Parse(body.Value);
-
-                var root = document.RootElement;
-
-                if (root.ValueKind != JsonValueKind.Object)
-                {
-                    return Result.Failure<IReadOnlyList<BankTransaction>>(DomainErrors.HttpClient.Serialization);
-                }
-
-                if (root.TryGetProperty("transactions", out var items) && items.ValueKind == JsonValueKind.Array)
-                {
-                    var rows = items.EnumerateArray().ToList();
-                    var own = rows.Where(row => BelongsTo(row, account)).ToList();
-
-                    if (own.Count < rows.Count)
-                    {
-                        Log.Warning(
-                            "Autoclient returned {Foreign} of {Total} transactions of other accounts for {Account}, ignoring them",
-                            rows.Count - own.Count,
-                            rows.Count,
-                            account.Length > AccountTailLength ? account[^AccountTailLength..] : account);
-                    }
-
-                    if (rows.Count > 0 && rows.All(row => ReadString(row, OwnAccountField) is null))
-                    {
-                        Log.Warning(
-                            "Autoclient transactions carry no {Field}, so they cannot be tied to an account. Row fields: [{Fields}]",
-                            OwnAccountField,
-                            string.Join(',', rows[0].ValueKind == JsonValueKind.Object ? rows[0].EnumerateObject().Select(p => p.Name) : []));
-                    }
-
-                    transactions.AddRange(own.Select(row => Map(row) is { } mapped ? mapped with { Account = VerifiedAccount(row, account) } : null).OfType<BankTransaction>());
-                }
-
-                followId = root.TryGetProperty("exist_next_page", out var more) && more.ValueKind == JsonValueKind.True
-                    ? ReadString(root, "next_page_id")
-                    : null;
-
-                if (followId is null)
-                {
-                    break;
-                }
-            }
-
-            return Result.Success<IReadOnlyList<BankTransaction>>(transactions);
+            return read.IsSuccess
+                ? Result.Success<IReadOnlyList<BankTransaction>>(transactions)
+                : Result.Failure<IReadOnlyList<BankTransaction>>(read.Errors);
         }
         catch (Exception e) when (e is HttpRequestException or JsonException or TaskCanceledException)
         {
@@ -129,62 +77,24 @@ public sealed class PrivatAutoclientService(
         var settings = options.Value;
         var accounts = new Dictionary<string, PrivatAccount>(StringComparer.OrdinalIgnoreCase);
         var multiCurrency = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        string? followId = null;
         var lastBody = string.Empty;
 
         try
         {
-            for (var page = 0; page < settings.MaxPages; page++)
+            var read = await ReadPagesAsync(
+                token,
+                followId => $"{settings.BaseUrl.TrimEnd('/')}/{settings.BalancesPath.TrimStart('/')}?limit={settings.PageLimit}"
+                    + (followId is null ? string.Empty : $"&followId={Uri.EscapeDataString(followId)}"),
+                (root, body) =>
+                {
+                    lastBody = body;
+                    CollectAccounts(root, accounts, multiCurrency);
+                },
+                cancellationToken).ConfigureAwait(false);
+
+            if (!read.IsSuccess)
             {
-                if (page > 0 && settings.PageDelayMs > 0)
-                {
-                    await Task.Delay(settings.PageDelayMs, cancellationToken).ConfigureAwait(false);
-                }
-
-                var url = $"{settings.BaseUrl.TrimEnd('/')}/{settings.BalancesPath.TrimStart('/')}?limit={settings.PageLimit}"
-                    + (followId is null ? string.Empty : $"&followId={Uri.EscapeDataString(followId)}");
-
-                var body = await SendAsync(url, token, cancellationToken).ConfigureAwait(false);
-
-                if (!body.IsSuccess)
-                {
-                    return Result.Failure<IReadOnlyList<PrivatAccount>>(body.Errors);
-                }
-
-                lastBody = body.Value;
-
-                using var document = JsonDocument.Parse(body.Value);
-
-                var root = document.RootElement;
-
-                if (root.ValueKind != JsonValueKind.Object)
-                {
-                    return Result.Failure<IReadOnlyList<PrivatAccount>>(DomainErrors.HttpClient.Serialization);
-                }
-
-                var items = root.TryGetProperty("balances", out var balances) && balances.ValueKind == JsonValueKind.Array
-                    ? balances
-                    : root.EnumerateObject().Select(p => p.Value).FirstOrDefault(v => v.ValueKind == JsonValueKind.Array);
-
-                if (items.ValueKind == JsonValueKind.Array)
-                {
-                    foreach (var account in items.EnumerateArray().Select(MapAccount).OfType<PrivatAccount>())
-                    {
-                        if (!accounts.TryAdd(account.Iban, account) && accounts[account.Iban].Currency != account.Currency)
-                        {
-                            multiCurrency.Add(account.Iban);
-                        }
-                    }
-                }
-
-                followId = root.TryGetProperty("exist_next_page", out var more) && more.ValueKind == JsonValueKind.True
-                    ? ReadString(root, "next_page_id")
-                    : null;
-
-                if (followId is null)
-                {
-                    break;
-                }
+                return Result.Failure<IReadOnlyList<PrivatAccount>>(read.Errors);
             }
 
             if (accounts.Count == 0)
@@ -205,6 +115,109 @@ public sealed class PrivatAutoclientService(
         {
             Log.Warning(e, "Exception occurred while fetching Autoclient accounts");
             return Result.Failure<IReadOnlyList<PrivatAccount>>(DomainErrors.HttpClient.Execution);
+        }
+    }
+
+    private async Task<Result> ReadPagesAsync(
+        string token,
+        Func<string?, string> urlFor,
+        Action<JsonElement, string> onPage,
+        CancellationToken cancellationToken)
+    {
+        var settings = options.Value;
+        string? followId = null;
+
+        for (var page = 0; page < settings.MaxPages; page++)
+        {
+            if (page > 0 && settings.PageDelayMs > 0)
+            {
+                await Task.Delay(settings.PageDelayMs, cancellationToken).ConfigureAwait(false);
+            }
+
+            var body = await SendAsync(urlFor(followId), token, cancellationToken).ConfigureAwait(false);
+
+            if (!body.IsSuccess)
+            {
+                return Result.Failure(body.Errors);
+            }
+
+            using var document = JsonDocument.Parse(body.Value);
+
+            var root = document.RootElement;
+
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                return Result.Failure(DomainErrors.HttpClient.Serialization);
+            }
+
+            onPage(root, body.Value);
+
+            followId = root.TryGetProperty("exist_next_page", out var more) && more.ValueKind == JsonValueKind.True
+                ? ReadString(root, "next_page_id")
+                : null;
+
+            if (followId is null)
+            {
+                break;
+            }
+        }
+
+        return Result.Success();
+    }
+
+    private static void CollectTransactions(
+        JsonElement root,
+        string account,
+        List<BankTransaction> transactions)
+    {
+        if (!root.TryGetProperty("transactions", out var items) || items.ValueKind != JsonValueKind.Array)
+        {
+            return;
+        }
+
+        var rows = items.EnumerateArray().ToList();
+        var own = rows.Where(row => BelongsTo(row, account)).ToList();
+
+        if (own.Count < rows.Count)
+        {
+            Log.Warning(
+                "Autoclient returned {Foreign} of {Total} transactions of other accounts for {Account}, ignoring them",
+                rows.Count - own.Count,
+                rows.Count,
+                account.Length > AccountTailLength ? account[^AccountTailLength..] : account);
+        }
+
+        if (rows.Count > 0 && rows.All(row => ReadString(row, OwnAccountField) is null))
+        {
+            Log.Warning(
+                "Autoclient transactions carry no {Field}, so they cannot be tied to an account. Row fields: [{Fields}]",
+                OwnAccountField,
+                string.Join(',', rows[0].ValueKind == JsonValueKind.Object ? rows[0].EnumerateObject().Select(p => p.Name) : []));
+        }
+
+        transactions.AddRange(own.Select(row => Map(row) is { } mapped ? mapped with { Account = VerifiedAccount(row, account) } : null).OfType<BankTransaction>());
+    }
+
+    private static void CollectAccounts(
+        JsonElement root,
+        Dictionary<string, PrivatAccount> accounts,
+        HashSet<string> multiCurrency)
+    {
+        var items = root.TryGetProperty("balances", out var balances) && balances.ValueKind == JsonValueKind.Array
+            ? balances
+            : root.EnumerateObject().Select(p => p.Value).FirstOrDefault(v => v.ValueKind == JsonValueKind.Array);
+
+        if (items.ValueKind != JsonValueKind.Array)
+        {
+            return;
+        }
+
+        foreach (var account in items.EnumerateArray().Select(MapAccount).OfType<PrivatAccount>())
+        {
+            if (!accounts.TryAdd(account.Iban, account) && accounts[account.Iban].Currency != account.Currency)
+            {
+                multiCurrency.Add(account.Iban);
+            }
         }
     }
 
@@ -382,7 +395,8 @@ public sealed class PrivatAutoclientService(
             ReadString(item, "CCY") ?? string.Empty,
             ReadString(item, "AUT_CNTR_NAM"),
             ReadString(item, "OSND"),
-            ParseOccurredAt(item));
+            ParseOccurredAt(item),
+            CounterpartyAccount: ReadString(item, "AUT_CNTR_ACC"));
     }
 
     private static BankTransactionDirection? ParseDirection(string? type)

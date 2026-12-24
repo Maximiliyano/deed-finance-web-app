@@ -76,13 +76,21 @@ internal static class BankCategoryRules
         new(5992, 5992, BankCategoryConcept.Gifts),
         new(8398, 8398, BankCategoryConcept.Donate),
         new(8651, 8651, BankCategoryConcept.Donate),
-        new(8661, 8661, BankCategoryConcept.Donate)
+        new(8661, 8661, BankCategoryConcept.Donate),
+        new(742, 742, BankCategoryConcept.Pets),
+        new(5995, 5995, BankCategoryConcept.Pets),
+        new(5960, 5960, BankCategoryConcept.Insurance),
+        new(6300, 6300, BankCategoryConcept.Insurance),
+        new(6381, 6381, BankCategoryConcept.Insurance),
+        new(6399, 6399, BankCategoryConcept.Insurance),
+        new(5968, 5968, BankCategoryConcept.Subscriptions)
     ];
 
     internal static readonly IReadOnlyList<KeywordRule> OutgoingKeywords =
     [
         KeywordRule.Create(BankCategoryConcept.Donate, "donate", "donation", "благодійн*", "пожертв*", "charity", "united24", "prytula", "притула", "повернись живим", "come back alive", "волонтер*", "зсу"),
         KeywordRule.Create(BankCategoryConcept.Fuel, "азс", "wog", "okko", "окко", "shell", "socar", "upg", "brsm", "amic", "klo", "glusco", "укрнафта", "ukrnafta", "паливо", "пальне", "fuel", "petrol", "gas station"),
+        KeywordRule.Create(BankCategoryConcept.Pets, "зоомагазин*", "ветеринар*", "vet", "petshop", "pet shop", "ветаптек*"),
         KeywordRule.Create(BankCategoryConcept.Healthcare, "аптек*", "pharmac*", "apteka", "подорожник", "анц", "ліки", "клінік*", "clinic*", "лікарн*", "hospital", "стоматолог*", "dental", "dentist", "лікар*", "medical", "медичн*", "медіс", "helsi", "добробут", "dobrobut", "synevo", "сінево", "ilaboratory", "оптика", "optic*"),
         KeywordRule.Create(BankCategoryConcept.Groceries, "silpo", "сільпо", "atb", "атб", "novus", "новус", "fora", "фора", "auchan", "ашан", "varus", "варус", "furshet", "фуршет", "eko market", "еко маркет", "megamarket", "мегамаркет", "tavria", "таврія", "brusnichka", "брусничка", "spar", "спар", "velmart", "велмарт", "kopiyka", "копійка", "рукавичка", "rukavychka", "продукти", "продуктов*", "grocer*", "supermarket*", "супермаркет*", "bakery", "пекарня", "хлібозавод"),
         KeywordRule.Create(BankCategoryConcept.Restaurants, "kfc", "mcdonald*", "макдональдз", "burger king", "бургер кінг", "pizza*", "піц*", "sushi", "суші", "coffee", "кава", "кав ярня", "cafe", "кафе", "ресторан*", "restaurant*", "starbucks", "aroma kava", "арома кава", "lviv croissants", "львівські круасани", "glovo", "bolt food", "uber eats", "wolt", "dominos", "puzata hata", "пузата хата", "pub", "паб", "bar", "бар", "canteen", "їдальня", "bistro", "шаурма", "shaurma", "kebab", "кебаб", "burger*", "бургер*"),
@@ -90,12 +98,14 @@ internal static class BankCategoryRules
         KeywordRule.Create(BankCategoryConcept.Transport, "uber", "bolt", "uklon", "уклон", "убер", "болт", "taxi", "таксі", "metro", "метро", "метрополітен*", "kyiv digital", "kyivpastrans", "київпастранс", "маршрутк*", "проїзд*", "транспорт*", "трамвай*", "електробус*", "е квиток"),
         KeywordRule.Create(BankCategoryConcept.Utilities, "комунал*", "коммунал*", "utilities", "kyivstar", "київстар", "vodafone", "водафон", "lifecell", "лайфселл", "ukrtelecom", "укртелеком", "datagroup", "датагруп", "volia", "воля", "triolan", "тріолан", "інтернет", "internet", "dtek", "дтек", "обленерго", "oblenergo", "водоканал*", "київводоканал", "теплоенерго", "київтеплоенерго", "газопостачан*", "за газ", "за світло", "за воду", "за електроенергію", "за опалення", "електроенергі*", "опалення", "водопостачан*", "electricity", "heating"),
         KeywordRule.Create(BankCategoryConcept.Housing, "оренд*", "rent", "квартплата", "іпотек*", "mortgage", "осбб", "осмд", "ремонт*", "будівельн*", "епіцентр", "epicentr", "leroy merlin", "леруа", "jysk", "ikea", "ікеа", "меблі", "furniture"),
+        KeywordRule.Create(BankCategoryConcept.Subscriptions, "netflix", "spotify", "youtube", "apple music", "apple com bill", "itunes", "google play", "googleplay", "megogo", "hbo", "disney", "icloud", "google one", "chatgpt", "openai", "microsoft 365", "dropbox", "adobe", "підписка", "subscription"),
         KeywordRule.Create(BankCategoryConcept.Entertainment, "netflix", "spotify", "youtube", "steam", "playstation", "xbox", "nintendo", "apple com bill", "itunes", "google play", "googleplay", "megogo", "apple music", "hbo", "disney", "cinema*", "кінотеатр*", "кіно", "multiplex", "мультиплекс", "planeta kino", "планета кіно", "concert*", "концерт*", "театр*", "theatre", "karabas", "караб*", "ticketsua", "bowling", "боулінг", "нічний клуб", "nightclub", "quest", "квест", "museum", "музей", "zoo", "зоопарк", "аквапарк", "aquapark", "epic games", "twitch"),
         KeywordRule.Create(BankCategoryConcept.Education, "udemy", "coursera", "prometheus", "прометеус", "duolingo", "lingoda", "skillshare", "школа", "school", "університет*", "university", "інститут*", "академі*", "academy", "курси", "courses", "навчання", "tutor", "репетитор*", "книгарня", "yakaboo", "підручник*"),
         KeywordRule.Create(BankCategoryConcept.Clothing, "zara", "h m", "lc waikiki", "waikiki", "reserved", "sinsay", "cropp", "bershka", "pull bear", "mango", "new yorker", "deichmann", "intertop", "інтертоп", "nike", "adidas", "puma", "одяг", "взуття", "clothes", "footwear", "answear", "kasta", "каста", "love republic", "befree", "colin s", "terranova"),
         KeywordRule.Create(BankCategoryConcept.Gifts, "подарун*", "gift*", "квіти", "квіткар*", "flowers", "florist*", "bouquet", "букет*", "ювелір*", "jewel*"),
         KeywordRule.Create(BankCategoryConcept.Beauty, "салон краси", "barbershop", "барбер*", "beauty", "манікюр*", "перукар*", "косметик*", "eva", "ева", "watsons"),
-        KeywordRule.Create(BankCategoryConcept.Car, "parking", "паркінг*", "парковк*", "автомийк*", "car wash", "автосервіс*", "шиномонтаж*", "запчастин*", "осцпв", "автоцивілк*")
+        KeywordRule.Create(BankCategoryConcept.Car, "parking", "паркінг*", "парковк*", "автомийк*", "car wash", "автосервіс*", "шиномонтаж*", "запчастин*", "осцпв", "автоцивілк*"),
+        KeywordRule.Create(BankCategoryConcept.Insurance, "страхов*", "insurance", "страхуван*")
     ];
 
     internal static readonly IReadOnlyList<KeywordRule> IncomingKeywords =
@@ -103,7 +113,10 @@ internal static class BankCategoryRules
         KeywordRule.Create(BankCategoryConcept.Salary, "salary", "зарплат*", "заробітн*", "аванс", "payroll", "wage*", "оплата праці", "зп"),
         KeywordRule.Create(BankCategoryConcept.Cashback, "cashback", "cash back", "кешбек*", "кешбэк*", "кеш бек"),
         KeywordRule.Create(BankCategoryConcept.Gifts, "подарун*", "gift*", "дарунок", "з днем народження", "день народження", "birthday"),
-        KeywordRule.Create(BankCategoryConcept.Sales, "olx", "prom ua", "продаж товар*", "sale of", "оплата за товар*")
+        KeywordRule.Create(BankCategoryConcept.Sales, "olx", "prom ua", "продаж товар*", "sale of", "оплата за товар*"),
+        KeywordRule.Create(BankCategoryConcept.Interest, "відсотки*", "interest", "нарахування відсотків", "проценти"),
+        KeywordRule.Create(BankCategoryConcept.Freelance, "freelance", "фріланс*", "upwork", "fiverr", "payoneer"),
+        KeywordRule.Create(BankCategoryConcept.Refunds, "refund", "повернення*", "відшкодув*", "reimburse*", "return")
     ];
 
     internal static readonly IReadOnlyDictionary<BankCategoryConcept, string[][]> Names = new Dictionary<BankCategoryConcept, string[][]>
@@ -126,6 +139,12 @@ internal static class BankCategoryRules
         [BankCategoryConcept.Salary] = [["salary", "зарплат", "заробітн", "payroll", "wage"]],
         [BankCategoryConcept.Cashback] = [["cashback", "кешбек", "cash back"]],
         [BankCategoryConcept.Sales] = [["sale", "sales", "продаж"]],
+        [BankCategoryConcept.Subscriptions] = [["subscription", "підписк"]],
+        [BankCategoryConcept.Insurance] = [["insur", "страхув"]],
+        [BankCategoryConcept.Pets] = [["pet", "pets", "тварин", "улюбленц"]],
+        [BankCategoryConcept.Interest] = [["interest", "відсотк", "проценти"]],
+        [BankCategoryConcept.Freelance] = [["freelance", "фріланс"]],
+        [BankCategoryConcept.Refunds] = [["refund", "повернен", "reimburs", "відшкодув"]],
         [BankCategoryConcept.Other] = [["other", "others", "misc", "miscellaneous", "інше", "інші", "різне", "прочее", "другое"]]
     };
 }

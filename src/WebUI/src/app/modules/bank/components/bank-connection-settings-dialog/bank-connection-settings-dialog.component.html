@@ -10,7 +10,16 @@
     </div>
 
     <div class="form-group">
-      <label for="capital" class="form-label">Capital</label>
+      <span class="with-hint">
+        <label for="capital" class="form-label">Capital</label>
+        <app-hint label="About the linked capital">
+          @if (managedCapital(); as managed) {
+            {{ managed.name }} is managed by bank sync. Its balance follows the bank and it cannot be edited by hand.
+          } @else {
+            Only transactions in the capital currency can be added to it.
+          }
+        </app-hint>
+      </span>
       <select id="capital" class="input" formControlName="capitalId">
         <option [ngValue]="null">Not linked</option>
         @for (capital of capitals(); track capital.id) {
@@ -19,34 +28,31 @@
           }
         }
       </select>
-      @if (managedCapital(); as managed) {
-        <span class="form-hint"
-          ><i class="fas fa-lock"></i> {{ managed.name }} is managed by bank sync. Its balance follows the bank and it
-          cannot be edited by hand.</span
-        >
-      } @else {
-        <span class="form-hint">Only transactions in the capital currency can be added to it.</span>
+      @if (managedCapital()) {
+        <span class="form-hint"><i class="fas fa-lock"></i> Managed by bank sync</span>
       }
     </div>
 
     @if (!managedCapital() && !loading()) {
       <div class="form-group">
-        <button
-          type="button"
-          class="btn btn-secondary btn-sm"
-          [disabled]="generating() || submitting()"
-          (click)="generateCapital()"
-        >
-          @if (generating()) {
-            <i class="fas fa-spinner fa-spin"></i> Creating...
-          } @else {
-            <i class="fas fa-wand-magic-sparkles"></i> Create capital automatically
-          }
-        </button>
-        <span class="form-hint"
-          >Creates a capital with this account's currency and balance, links it and adds new transactions
-          automatically.</span
-        >
+        <span class="with-hint">
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            [disabled]="generating() || submitting()"
+            (click)="generateCapital()"
+          >
+            @if (generating()) {
+              <i class="fas fa-spinner fa-spin"></i> Creating...
+            } @else {
+              <i class="fas fa-wand-magic-sparkles"></i> Create capital automatically
+            }
+          </button>
+          <app-hint label="About creating a capital">
+            Creates a capital with this account's currency and balance, links it and adds new transactions
+            automatically.
+          </app-hint>
+        </span>
       </div>
     }
 

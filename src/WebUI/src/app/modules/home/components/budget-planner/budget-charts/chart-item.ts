@@ -3,4 +3,5 @@ export interface ChartItem {
   amount: number;
   pct: number;
   color: string;
+  categoryId?: number;
 }

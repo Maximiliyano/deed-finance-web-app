@@ -1,6 +1,5 @@
 using Deed.Application.Abstractions.Settings;
 using Deed.Application.Auth;
-using Deed.Application.DeletedItems;
 using Deed.Application.DeletedItems.Queries.GetAll;
 using Deed.Domain.Entities;
 using Deed.Domain.Enums;

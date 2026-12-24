@@ -37,7 +37,7 @@ public sealed class ImportBankNotificationAsTransferCommandHandlerTests
             .ImportAsync(Arg.Any<BankConnection>(), Arg.Any<BankNotification>(), Arg.Any<int>(), Arg.Any<decimal?>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success());
 
-        _sut = new ImportBankNotificationAsTransferCommandHandler(_user, _notifications, _connections, _importer, new BankRuleManager(_user, _rules, _notifications, _connections), _unitOfWork);
+        _sut = new ImportBankNotificationAsTransferCommandHandler(new BankNotificationConverter(_user, _notifications, _connections, Substitute.For<ICategoryRepository>(), new BankRuleManager(_user, _rules, _notifications, _connections), _unitOfWork), _importer);
     }
 
     [Fact]

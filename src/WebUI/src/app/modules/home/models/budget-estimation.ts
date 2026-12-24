@@ -12,4 +12,8 @@ export interface BudgetEstimation {
   plannedFor: string;
   repeatMonthly: boolean;
   goalId: number | null;
+  budgetAmountInUserCurrency: number;
+  capitalCurrency: string | null;
+  capitalLeft: number | null;
+  percentOfCapital: number;
 }

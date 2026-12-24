@@ -1,3 +1,4 @@
+using Deed.Application.Abstractions;
 using Deed.Application.UtilityBills.Commands.Create;
 using Deed.Application.UtilityBills.Responses;
 using Deed.Domain.Entities;
@@ -9,10 +10,9 @@ internal static class UtilityBillExtensions
 {
     internal static UtilityBillResponse ToResponse(
         this UtilityBill bill,
-        DateTimeOffset? nowOverride = null,
         decimal? previousReading = null)
     {
-        var now = nowOverride ?? DateTimeOffset.UtcNow;
+        var now = DateTimeOffset.UtcNow;
         var monthStart = new DateTimeOffset(now.Year, now.Month, 1, 0, 0, 0, TimeSpan.Zero);
         var monthEnd = monthStart.AddMonths(1);
 
@@ -46,16 +46,14 @@ internal static class UtilityBillExtensions
 
     internal static IEnumerable<UtilityBillResponse> ToResponses(
         this IEnumerable<UtilityBill> bills,
-        DateTimeOffset? nowOverride = null,
         IReadOnlyDictionary<int, decimal>? previousReadings = null)
         => bills.Select(b => b.ToResponse(
-            nowOverride,
             previousReadings is not null && previousReadings.TryGetValue(b.Id, out var reading) ? reading : null));
 
     internal static string? NormalizeUnit(
         decimal? unitPrice,
         string? unit)
-        => unitPrice is null || string.IsNullOrWhiteSpace(unit) ? null : unit.Trim();
+        => unitPrice is null ? null : unit.TrimOrNull();
 
     internal static UtilityBill ToEntity(this CreateUtilityBillCommand cmd)
         => new()

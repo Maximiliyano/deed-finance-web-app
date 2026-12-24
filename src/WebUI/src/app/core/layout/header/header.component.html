@@ -73,6 +73,17 @@
       </button>
 
       <button
+        class="btn btn-ghost btn-icon theme-btn motion-btn"
+        aria-label="Switch animation"
+        [class.motion-off]="!motionService.full()"
+        [attr.aria-pressed]="motionService.full()"
+        [title]="motionService.full() ? 'Animations always on' : 'Animations follow device setting'"
+        (click)="motionService.toggle()"
+      >
+        <i class="fas fa-wand-magic-sparkles"></i>
+      </button>
+
+      <button
         class="btn btn-ghost btn-icon theme-btn"
         [class.theme-dark]="themeService.isDark"
         (click)="themeService.toggle($event)"
@@ -164,6 +175,10 @@
     <button type="button" class="sidebar-item" (click)="isSidebarExpanded = false; openExchangeDialog()">
       <i class="fas fa-money-bill-wave sidebar-item-icon"></i>
       Exchange rates
+    </button>
+    <button type="button" class="sidebar-item" (click)="motionService.toggle()">
+      <i class="fas fa-wand-magic-sparkles sidebar-item-icon"></i>
+      {{ motionService.full() ? 'Animations always on' : 'Animations follow device setting' }}
     </button>
     <button type="button" class="sidebar-item" (click)="themeService.toggle($event)">
       <i class="fas fa-lightbulb sidebar-item-icon"></i>

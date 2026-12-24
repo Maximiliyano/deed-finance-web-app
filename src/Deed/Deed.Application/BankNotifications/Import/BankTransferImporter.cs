@@ -1,4 +1,3 @@
-using Deed.Application.Capitals.Specifications;
 using Deed.Domain.Entities;
 using Deed.Domain.Enums;
 using Deed.Domain.Errors;
@@ -9,7 +8,7 @@ namespace Deed.Application.BankNotifications.Import;
 
 internal sealed class BankTransferImporter(
     ICapitalRepository capitalRepository,
-    BankCountedRecordRemover recordRemover,
+    BankCountedRecords records,
     ITransferRepository transferRepository)
     : IBankTransferImporter
 {
@@ -20,9 +19,7 @@ internal sealed class BankTransferImporter(
         decimal? otherAmount,
         CancellationToken cancellationToken)
     {
-        if (notification.Kind != BankNotificationKind.Transaction
-            || notification.Direction == BankTransactionDirection.None
-            || notification.ImportStatus is not (BankImportStatus.Pending or BankImportStatus.Imported))
+        if (!notification.IsConvertible())
         {
             return Result.Failure(DomainErrors.Bank.NotPending);
         }
@@ -37,18 +34,14 @@ internal sealed class BankTransferImporter(
             return Result.Failure(DomainErrors.HttpClient.InvalidOperation);
         }
 
-        var bankCapital = await capitalRepository
-            .GetAsync(new CapitalByIdSpecification(capitalId, notification.CreatedBy, tracking: true), cancellationToken)
-            .ConfigureAwait(false);
+        var bankCapital = await capitalRepository.GetTrackedAsync(capitalId, notification.CreatedBy, cancellationToken).ConfigureAwait(false);
 
         if (bankCapital is null)
         {
             return Result.Failure(DomainErrors.General.NotFound("capital"));
         }
 
-        var other = await capitalRepository
-            .GetAsync(new CapitalByIdSpecification(otherCapitalId, notification.CreatedBy, tracking: true), cancellationToken)
-            .ConfigureAwait(false);
+        var other = await capitalRepository.GetTrackedAsync(otherCapitalId, notification.CreatedBy, cancellationToken).ConfigureAwait(false);
 
         if (other is null)
         {
@@ -60,7 +53,7 @@ internal sealed class BankTransferImporter(
             return Result.Failure(DomainErrors.Capital.Managed);
         }
 
-        if (!Enum.TryParse<CurrencyType>(notification.Currency, true, out var currency) || currency != bankCapital.Currency)
+        if (!notification.IsInCurrencyOf(bankCapital))
         {
             return Result.Failure(DomainErrors.Bank.CurrencyMismatch);
         }
@@ -85,21 +78,13 @@ internal sealed class BankTransferImporter(
         }
 
         if (notification.ImportStatus == BankImportStatus.Imported
-            && !await recordRemover.RemoveAsync(notification, bankCapital, incoming, cancellationToken).ConfigureAwait(false))
+            && !await records.RemoveAsync(notification, bankCapital, cancellationToken).ConfigureAwait(false))
         {
             return Result.Failure(DomainErrors.Bank.NotConvertible);
         }
 
-        if (incoming)
-        {
-            bankCapital.Balance += notification.Amount;
-            other.Balance -= otherSide;
-        }
-        else
-        {
-            bankCapital.Balance -= notification.Amount;
-            other.Balance += otherSide;
-        }
+        notification.ApplyTo(bankCapital);
+        other.Balance += incoming ? -otherSide : otherSide;
 
         transferRepository.Create(new Transfer
         {
@@ -111,7 +96,7 @@ internal sealed class BankTransferImporter(
             CreatedBy = notification.CreatedBy
         });
 
-        notification.ImportStatus = BankImportStatus.Imported;
+        notification.MarkImported();
 
         return Result.Success();
     }

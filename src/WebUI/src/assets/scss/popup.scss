@@ -3,7 +3,7 @@
 .popup-messages-container {
   position: fixed;
   top: calc(var(--header-h) + 0.5rem + env(safe-area-inset-top));
-  right: 1rem;
+  right: max(1rem, env(safe-area-inset-right));
   display: flex;
   flex-direction: column-reverse;
   gap: 0.5rem;
@@ -46,17 +46,21 @@
   }
 
   .popup-icon { flex-shrink: 0; margin-top: 2px; font-size: var(--fs-lg); }
-  .popup-text { white-space: pre-line; min-width: 0; }
+  .popup-text { flex: 1; white-space: pre-line; min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; line-height: 1.4; }
 
   .close-btn {
     position: absolute;
-    top: 0.375rem;
-    right: 0.625rem;
+    top: 0;
+    right: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
     font-size: 1rem;
     color: var(--text-muted);
     cursor: pointer;
     line-height: 1;
-    padding: 0.125rem;
     transition: color var(--t);
     &:hover { color: var(--text); }
   }
@@ -73,7 +77,7 @@
 
 @include respond-below('sm') {
   .popup-messages-container {
-    left: 1rem;
+    left: max(1rem, env(safe-area-inset-left));
     align-items: stretch;
   }
   .popup-message { width: auto; }

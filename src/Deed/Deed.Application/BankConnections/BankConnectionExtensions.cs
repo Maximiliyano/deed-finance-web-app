@@ -1,11 +1,12 @@
 using Deed.Application.BankConnections.Responses;
 using Deed.Domain.Entities;
-using Deed.Domain.Enums;
 
 namespace Deed.Application.BankConnections;
 
 internal static class BankConnectionExtensions
 {
+    internal const int MaxLabelLength = 64;
+
     internal static BankConnectionResponse ToResponse(this BankConnection connection)
         => new(
             connection.Id,

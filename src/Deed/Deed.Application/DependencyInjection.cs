@@ -4,7 +4,7 @@ using Deed.Application.Abstractions.Settings;
 using Deed.Application.Auth;
 using Deed.Application.Auth.Picture;
 using Deed.Application.BankConnections.Service;
-using Deed.Application.BankNotifications.Ai;
+using Deed.Application.BankNotifications;
 using Deed.Application.BankNotifications.Import;
 using Deed.Application.BankContacts.Reapply;
 using Deed.Application.BankRules;
@@ -34,7 +34,7 @@ public static class DependencyInjection
         {
             services.AddSettings(configuration);
 
-            services.AddAuth();
+            services.AddAuth(configuration);
 
             services.AddMediatrDependencies();
 
@@ -64,18 +64,12 @@ public static class DependencyInjection
             services.AddScoped<IMonobankWebhookRegistrar, MonobankWebhookRegistrar>();
 
             services.AddScoped<IBankCategorySuggester, BankCategorySuggester>();
-            services.Configure<AnthropicSettings>(configuration.GetRequiredSection(nameof(AnthropicSettings)));
-            services.AddHttpClient<ICategoryClassifier, AnthropicCategoryClassifier>((provider, client) =>
-            {
-                var settings = provider.GetRequiredService<IOptions<AnthropicSettings>>().Value;
-
-                client.BaseAddress = new Uri(settings.BaseUrl);
-                client.Timeout = TimeSpan.FromSeconds(settings.TimeoutSeconds);
-            });
-            services.AddScoped<IAiCategorySuggestion, AiCategorySuggestion>();
             services.AddScoped<BankRuleManager>();
 
-            services.AddScoped<BankCountedRecordRemover>();
+            services.AddScoped<BankCountedRecords>();
+            services.AddScoped<BankDebtCloser>();
+            services.AddScoped<BankRowInfoLoader>();
+            services.AddScoped<BankNotificationConverter>();
             services.AddScoped<IBankTransferImporter, BankTransferImporter>();
             services.AddScoped<IBankDebtImporter, BankDebtImporter>();
             services.AddScoped<IBankOwnTransferImporter, BankOwnTransferImporter>();
@@ -111,11 +105,12 @@ public static class DependencyInjection
             return services;
         }
 
-        private void AddAuth()
+        private void AddAuth(IConfiguration configuration)
         {
             services.AddScoped<IUser, User>();
 
-            AuthSettings authSettings = services.BuildServiceProvider().GetRequiredService<IOptions<AuthSettings>>().Value;
+            var authSettings = configuration.GetRequiredSection(nameof(AuthSettings)).Get<AuthSettings>()
+                ?? throw new InvalidOperationException($"{nameof(AuthSettings)} could not be read.");
 
             services.AddAuthentication(options =>
                 {

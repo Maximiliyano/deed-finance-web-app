@@ -20,5 +20,11 @@ internal enum BankCategoryConcept
     Salary,
     Cashback,
     Sales,
+    Subscriptions,
+    Insurance,
+    Pets,
+    Interest,
+    Freelance,
+    Refunds,
     Other
 }

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Deed.Infrastructure.Persistence.Interceptors;
 
@@ -66,8 +67,10 @@ internal sealed class UpdateAuditableEntitiesInterceptor(
             .Where(e => e.State == EntityState.Added || e.State == EntityState.Modified)
             .ToList();
 
-        var actorId = accessor.HttpContext?.User.FindFirst(x => x.Type == "sub")?.Value ?? SystemUser.Name;
-        var ownerId = accessor.HttpContext?.Items[AuthConstants.ActingAsItemKey] as string ?? actorId;
+        var user = accessor.HttpContext?.RequestServices.GetService<IUser>();
+        var actorId = user?.ActorId ?? SystemUser.Name;
+        var ownerId = user?.Id ?? SystemUser.Name;
+        var now = dateTimeProvider.UtcNow;
 
         foreach (var entry in entries)
         {
@@ -78,12 +81,12 @@ internal sealed class UpdateAuditableEntitiesInterceptor(
                     SetCurrentPropertyValue(entry, nameof(IAuditableEntity.CreatedBy), ownerId);
                 }
 
-                SetCurrentPropertyValue(entry, nameof(IAuditableEntity.CreatedAt), dateTimeProvider.UtcNow);
+                SetCurrentPropertyValue(entry, nameof(IAuditableEntity.CreatedAt), now);
             }
             else
             {
                 SetCurrentPropertyValue(entry, nameof(IAuditableEntity.UpdatedBy), actorId);
-                SetCurrentPropertyValue(entry, nameof(IAuditableEntity.UpdatedAt), dateTimeProvider.UtcNow);
+                SetCurrentPropertyValue(entry, nameof(IAuditableEntity.UpdatedAt), now);
             }
         }
     }

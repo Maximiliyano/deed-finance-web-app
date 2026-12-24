@@ -19,7 +19,7 @@ internal sealed class DeleteIncomeCommandHandler(
         DeleteIncomeCommand command,
         CancellationToken cancellationToken)
     {
-        var income = await incomeRepository.GetAsync(new IncomeByIdSpecification(command.Id, user.Id), cancellationToken).ConfigureAwait(false);
+        var income = await incomeRepository.GetAsync(new IncomeByIdSpecification(command.Id, user.Id, includeCapital: true), cancellationToken).ConfigureAwait(false);
 
         if (income is null || income.Capital is null)
         {

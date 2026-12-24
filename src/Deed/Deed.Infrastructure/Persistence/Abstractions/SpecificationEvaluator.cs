@@ -60,6 +60,15 @@ internal static class SpecificationEvaluator
             queryable = ordered.ThenByDescending(specification.ThenByDescending);
         }
 
+        if (specification.OrderBy is not null || specification.OrderByDescending is not null)
+        {
+            queryable = ((IOrderedQueryable<TEntity>)queryable).ThenBy(e => e.Id);
+        }
+        else if (specification.Skip.HasValue || specification.Take.HasValue)
+        {
+            queryable = queryable.OrderBy(e => e.Id);
+        }
+
         if (specification.Skip.HasValue)
         {
             queryable = queryable.Skip(specification.Skip.Value);

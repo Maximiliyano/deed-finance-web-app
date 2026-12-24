@@ -20,16 +20,14 @@ internal static class BankCategoryResolver
             return null;
         }
 
-        var outgoing = direction == BankTransactionDirection.Outgoing;
-        var type = outgoing ? CategoryType.Expenses : CategoryType.Incomes;
-        var candidates = categories.Where(c => c.Type == type && !c.IsDeleted).ToList();
+        var candidates = LiveOf(direction, categories);
 
         if (candidates.Count == 0)
         {
             return null;
         }
 
-        foreach (var concept in Concepts(outgoing, mcc, counterparty, purpose))
+        foreach (var concept in Concepts(direction == BankTransactionDirection.Outgoing, mcc, counterparty, purpose))
         {
             if (Find(candidates, concept) is { } category)
             {
@@ -43,14 +41,7 @@ internal static class BankCategoryResolver
     internal static BankCategorySuggestion? ResolveFallback(
         BankTransactionDirection direction,
         IReadOnlyList<CategoryResponse> categories)
-    {
-        if (direction == BankTransactionDirection.None)
-        {
-            return null;
-        }
-
-        return ResolveConcept(direction, categories, BankCategoryConcept.Other);
-    }
+        => ResolveConcept(direction, categories, BankCategoryConcept.Other);
 
     internal static BankCategorySuggestion? ResolveConcept(
         BankTransactionDirection direction,
@@ -62,10 +53,7 @@ internal static class BankCategoryResolver
             return null;
         }
 
-        var type = direction == BankTransactionDirection.Outgoing ? CategoryType.Expenses : CategoryType.Incomes;
-        var candidates = categories.Where(c => c.Type == type && !c.IsDeleted).ToList();
-
-        return Find(candidates, concept) is { } category
+        return Find(LiveOf(direction, categories), concept) is { } category
             ? new BankCategorySuggestion(category.Id, category.Name)
             : null;
     }
@@ -101,6 +89,15 @@ internal static class BankCategoryResolver
         }
 
         return builder.ToString();
+    }
+
+    private static List<CategoryResponse> LiveOf(
+        BankTransactionDirection direction,
+        IReadOnlyList<CategoryResponse> categories)
+    {
+        var type = direction.ToCategoryType();
+
+        return [.. categories.Where(c => c.Type == type && !c.IsDeleted)];
     }
 
     private static IEnumerable<BankCategoryConcept> Concepts(

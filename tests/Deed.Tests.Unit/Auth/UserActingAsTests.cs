@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Deed.Application.Abstractions.Settings;
 using Deed.Application.Auth;
+using Deed.Domain.Constants;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
@@ -50,7 +51,7 @@ public sealed class UserActingAsTests
         var id = user.Id;
 
         // Assert
-        id.Should().Be(AuthConstants.DefaultUserName);
+        id.Should().Be(SystemUser.Name);
         user.IsImpersonating.Should().BeFalse();
         user.IsAdmin.Should().BeFalse();
     }

@@ -29,9 +29,7 @@ internal sealed class RecurringBudgetEstimationService(
         {
             if (!zones.TryGetValue(source.CreatedBy, out var zone))
             {
-                var settings = await userSettingsRepository.GetAsync(source.CreatedBy, cancellationToken).ConfigureAwait(false);
-
-                zone = UserTimeZone.Resolve(settings?.TimeZoneId);
+                zone = await userSettingsRepository.GetTimeZoneAsync(source.CreatedBy, cancellationToken).ConfigureAwait(false);
                 zones[source.CreatedBy] = zone;
             }
 

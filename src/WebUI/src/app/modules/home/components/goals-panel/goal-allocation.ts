@@ -1,7 +1,6 @@
 import { Goal } from '../../models/goal.model';
 import { GoalBudgetSummary } from './goal-budget-summary';
 import { GoalTip } from './goal-tip';
-import { RemainingOf } from './remaining-of';
 
 export interface GoalAllocation {
   kind: 'deadline' | 'allocated' | 'overdue' | 'no-budget';
@@ -16,14 +15,14 @@ export function monthsUntil(deadline: string, now = new Date()): number {
   return Math.max(0, (date.getFullYear() - now.getFullYear()) * 12 + (date.getMonth() - now.getMonth()));
 }
 
-export function summarizeBudget(goals: Goal[], profit: number, remainingOf: RemainingOf): GoalBudgetSummary {
+export function summarizeBudget(goals: Goal[], profit: number): GoalBudgetSummary {
   const free = Math.max(0, profit);
   let reserved = 0;
   let openCount = 0;
 
   for (const goal of goals) {
     if (goal.isCompleted) continue;
-    const remaining = remainingOf(goal);
+    const remaining = goal.remainingInUserCurrency;
     if (remaining <= 0) continue;
 
     if (goal.deadline) {
@@ -42,10 +41,10 @@ export function summarizeBudget(goals: Goal[], profit: number, remainingOf: Rema
   };
 }
 
-export function allocateGoal(goal: Goal, summary: GoalBudgetSummary, remainingOf: RemainingOf): GoalAllocation | null {
+export function allocateGoal(goal: Goal, summary: GoalBudgetSummary): GoalAllocation | null {
   if (goal.isCompleted || !goal.targetAmount) return null;
 
-  const remaining = remainingOf(goal);
+  const remaining = goal.remainingInUserCurrency;
   if (remaining <= 0) return null;
 
   if (goal.deadline) {

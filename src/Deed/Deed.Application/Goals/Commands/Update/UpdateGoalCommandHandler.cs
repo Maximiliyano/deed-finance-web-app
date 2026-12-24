@@ -1,3 +1,4 @@
+using Deed.Application.Abstractions;
 using Deed.Application.Abstractions.Messaging;
 using Deed.Application.Auth;
 using Deed.Application.Goals.Planning;
@@ -43,7 +44,7 @@ internal sealed class UpdateGoalCommandHandler(
         goal.Currency = Enum.Parse<CurrencyType>(command.Currency);
         goal.CurrentAmount = command.CurrentAmount;
         goal.Deadline = command.Deadline;
-        goal.Note = NormalizeNote(command.Note);
+        goal.Note = command.Note.TrimOrNull();
         goal.IsCompleted = command.IsCompleted;
 
         repository.Update(goal);
@@ -76,8 +77,6 @@ internal sealed class UpdateGoalCommandHandler(
         goal.Currency == Enum.Parse<CurrencyType>(command.Currency) &&
         goal.CurrentAmount == command.CurrentAmount &&
         goal.Deadline == command.Deadline &&
-        goal.Note == NormalizeNote(command.Note) &&
+        goal.Note == command.Note.TrimOrNull() &&
         goal.IsCompleted == command.IsCompleted;
-
-    private static string? NormalizeNote(string? note) => string.IsNullOrWhiteSpace(note) ? null : note.Trim();
 }

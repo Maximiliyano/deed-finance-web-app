@@ -3,6 +3,7 @@ using System.Security.Claims;
 using Deed.Api.Extensions;
 using Deed.Application.Abstractions.Settings;
 using Deed.Application.Auth;
+using Deed.Domain.Constants;
 using Deed.Domain.Repositories;
 using FluentAssertions;
 using Microsoft.AspNetCore.Builder;
@@ -92,7 +93,7 @@ public sealed class ActingAsMiddlewareTests
     {
         // Arrange
         using var host = await CreateHostAsync(Principal(admin: true));
-        using var request = CreateRequest(AuthConstants.DefaultUserName);
+        using var request = CreateRequest(SystemUser.Name);
 
         // Act
         using var response = await host.GetTestClient().SendAsync(request);

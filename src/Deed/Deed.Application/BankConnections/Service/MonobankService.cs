@@ -220,7 +220,8 @@ public sealed class MonobankService(
             ReadMcc(item),
             item.TryGetProperty("balance", out var balance) && balance.ValueKind == JsonValueKind.Number && balance.TryGetInt64(out var minor)
                 ? minor / MinorUnits
-                : null);
+                : null,
+            CounterpartyAccount: ReadString(item, "counterIban"));
     }
 
     private static int? ReadMcc(JsonElement item)

@@ -14,6 +14,7 @@ internal sealed class OpenGoalEstimationsSpecification : BaseSpecification<Budge
             !e.IsCompleted &&
             !e.IsCancelled)
     {
+        Tracking = true;
         ApplyOrderBy(e => e.PlannedFor);
     }
 }

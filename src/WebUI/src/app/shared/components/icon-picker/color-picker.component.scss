@@ -1,3 +1,5 @@
+@use '../../../../assets/scss/mixins.scss' as *;
+
 :host {
   display: block;
 }
@@ -24,6 +26,11 @@
 
   &:hover:not(:disabled) {
     transform: scale(1.08);
+  }
+
+  @include touch {
+    width: var(--touch);
+    height: var(--touch);
   }
 
   &:disabled {

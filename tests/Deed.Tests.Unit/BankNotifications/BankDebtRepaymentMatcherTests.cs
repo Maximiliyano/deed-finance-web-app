@@ -76,7 +76,7 @@ public sealed class BankDebtRepaymentMatcherTests
     }
 
     [Fact]
-    public void Match_DebtNotCreatedFromTheBank_NeedsYou()
+    public void Match_DebtNotCreatedFromTheBank_StillMatchesThroughTheContact()
     {
         // Arrange
         var debt = Debt();
@@ -86,15 +86,13 @@ public sealed class BankDebtRepaymentMatcherTests
         var result = BankDebtRepaymentMatcher.Match(Notification(), true, [debt], 1, 365);
 
         // Assert
-        result.Unclear.Should().BeTrue();
+        result.Debt.Should().BeSameAs(debt);
     }
 
     [Theory]
-    [InlineData(399.99)]
     [InlineData(400.01)]
-    [InlineData(200)]
     [InlineData(800)]
-    public void Match_AmountDiffersEvenSlightly_NeedsYou(double amount)
+    public void Match_AmountAboveWhatIsLeft_NeedsYou(double amount)
     {
         // Arrange
         var notification = Notification();
@@ -102,6 +100,40 @@ public sealed class BankDebtRepaymentMatcherTests
 
         // Act
         var result = BankDebtRepaymentMatcher.Match(notification, true, [Debt()], 1, 365);
+
+        // Assert
+        result.Debt.Should().BeNull();
+        result.Unclear.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(399.99)]
+    [InlineData(200)]
+    public void Match_PartialAmount_ReturnsTheDebt(double amount)
+    {
+        // Arrange
+        var notification = Notification();
+        notification.Amount = (decimal)amount;
+        var debt = Debt();
+
+        // Act
+        var result = BankDebtRepaymentMatcher.Match(notification, true, [debt], 1, 365);
+
+        // Assert
+        result.Debt.Should().BeSameAs(debt);
+    }
+
+    [Fact]
+    public void Match_AlreadyPartlyRepaid_ComparesWithWhatIsLeft()
+    {
+        // Arrange
+        var debt = Debt();
+        debt.RepaidAmount = 300m;
+        var notification = Notification();
+        notification.Amount = 150m;
+
+        // Act
+        var result = BankDebtRepaymentMatcher.Match(notification, true, [debt], 1, 365);
 
         // Assert
         result.Debt.Should().BeNull();

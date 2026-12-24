@@ -51,6 +51,8 @@ internal sealed class TransferRequestConfiguration : IEntityTypeConfiguration<Tr
             .HasMaxLength(256);
 
         builder.Property(r => r.RowVersion)
-            .IsRowVersion();
+            .HasColumnType("bytea")
+            .IsConcurrencyToken()
+            .ValueGeneratedOnAddOrUpdate();
     }
 }

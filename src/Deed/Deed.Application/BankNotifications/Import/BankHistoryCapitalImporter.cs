@@ -10,8 +10,7 @@ namespace Deed.Application.BankNotifications.Import;
 internal sealed class BankHistoryCapitalImporter(
     ICapitalRepository capitalRepository,
     IBankNotificationRepository notificationRepository,
-    IExpenseRepository expenseRepository,
-    IIncomeRepository incomeRepository,
+    BankCountedRecords records,
     ITransferRepository transferRepository,
     IBankCategorySuggester suggester,
     IUnitOfWork unitOfWork)
@@ -48,10 +47,7 @@ internal sealed class BankHistoryCapitalImporter(
             return BankHistoryImportResult.Empty;
         }
 
-        var recorded = new HashSet<string>(
-            await expenseRepository.GetBankExternalIdsAsync(capital.Id, cancellationToken).ConfigureAwait(false),
-            StringComparer.Ordinal);
-        recorded.UnionWith(await incomeRepository.GetBankExternalIdsAsync(capital.Id, cancellationToken).ConfigureAwait(false));
+        var recorded = await records.GetExternalIdsAsync(capital.Id, cancellationToken).ConfigureAwait(false);
         recorded.UnionWith(await transferRepository.GetBankExternalIdsAsync(capital.Id, cancellationToken).ConfigureAwait(false));
 
         var imported = 0;
@@ -101,66 +97,22 @@ internal sealed class BankHistoryCapitalImporter(
         BankNotification notification,
         CancellationToken cancellationToken)
     {
-        if (!Enum.TryParse<CurrencyType>(notification.Currency, true, out var currency) || currency != capital.Currency)
+        if (notification.CapitalConflict(capital) is not null)
         {
             return false;
         }
 
-        var outgoing = notification.Direction == BankTransactionDirection.Outgoing;
-
-        if (outgoing && capital.OnlyForSavings)
-        {
-            return false;
-        }
-
-        var categoryId = (await suggester.SuggestAsync(notification, cancellationToken).ConfigureAwait(false))?.Id
-            ?? (outgoing ? connection.ExpenseCategoryId : connection.IncomeCategoryId)
-            ?? (await suggester.FallbackAsync(notification, cancellationToken).ConfigureAwait(false))?.Id;
+        var categoryId = await suggester.ResolveAsync(connection, notification, cancellationToken).ConfigureAwait(false);
 
         if (categoryId is null)
         {
             return false;
         }
 
-        CreateRecord(notification, capital, categoryId.Value);
+        records.Create(notification, capital.Id, categoryId.Value);
 
         notification.ImportStatus = BankImportStatus.Imported;
 
         return true;
-    }
-
-    private void CreateRecord(
-        BankNotification notification,
-        Capital capital,
-        int categoryId)
-    {
-        var purpose = BankTransactionImporter.BuildPurpose(notification);
-
-        if (notification.Direction == BankTransactionDirection.Outgoing)
-        {
-            expenseRepository.Create(new Expense
-            {
-                Amount = notification.Amount,
-                PaymentDate = notification.OccurredAt,
-                CategoryId = categoryId,
-                CapitalId = capital.Id,
-                Purpose = purpose,
-                BankExternalId = notification.ExternalId,
-                CreatedBy = notification.CreatedBy
-            });
-
-            return;
-        }
-
-        incomeRepository.Create(new Income
-        {
-            Amount = notification.Amount,
-            PaymentDate = notification.OccurredAt,
-            CategoryId = categoryId,
-            CapitalId = capital.Id,
-            Purpose = purpose,
-            BankExternalId = notification.ExternalId,
-            CreatedBy = notification.CreatedBy
-        });
     }
 }

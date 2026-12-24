@@ -17,7 +17,7 @@ internal sealed class GoalConfiguration : IEntityTypeConfiguration<Goal>
         builder.HasQueryFilter(g => !g.IsDeleted);
 
         builder.HasIndex(g => g.IsDeleted)
-            .HasFilter("[IsDeleted] = 0");
+            .HasFilter("\"IsDeleted\" = false");
 
         builder.HasIndex(g => new { g.CreatedBy, g.IsDeleted });
 

@@ -1,0 +1,66 @@
+@use '../../../../assets/scss/mixins.scss' as *;
+
+:host {
+  display: contents;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.hint-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--fs-md);
+  cursor: pointer;
+  transition:
+    color var(--t),
+    background var(--t);
+
+  &:hover,
+  &.active {
+    color: var(--primary);
+    background: var(--surface-2);
+  }
+
+  @include touch {
+    width: var(--touch);
+    height: var(--touch);
+    margin: calc((var(--touch) - 1.5rem) / -2);
+  }
+}
+
+.hint-panel {
+  box-sizing: border-box;
+  width: min(20rem, calc(100vw - 1rem));
+  max-height: min(12rem, 60dvh);
+  padding: 0.75rem 0.875rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  resize: vertical;
+  border: 1px solid color-mix(in srgb, var(--primary) 40%, var(--border));
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--primary) 9%, var(--surface));
+  box-shadow: var(--shadow-md);
+  color: var(--text);
+  font-size: var(--fs-md);
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: left;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+  animation: toast-in 0.45s var(--ease-spring);
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+  }
+}
