@@ -395,7 +395,8 @@ public sealed class PrivatAutoclientService(
             ReadString(item, "CCY") ?? string.Empty,
             ReadString(item, "AUT_CNTR_NAM"),
             ReadString(item, "OSND"),
-            ParseOccurredAt(item));
+            ParseOccurredAt(item),
+            CounterpartyAccount: ReadString(item, "AUT_CNTR_ACC"));
     }
 
     private static BankTransactionDirection? ParseDirection(string? type)

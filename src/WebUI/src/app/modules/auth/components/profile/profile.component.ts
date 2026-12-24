@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { map, switchMap } from 'rxjs';
+import { map, merge, switchMap } from 'rxjs';
 import { AuthService } from '../../services/auth-service';
 
 import { SharedModule } from '../../../../shared/shared.module';
@@ -120,6 +120,7 @@ export class ProfileComponent implements OnInit {
   );
   readonly syncing = signal(false);
   readonly refreshing = signal(false);
+  readonly changed = signal(false);
   readonly connectingId = signal<number | null>(null);
   user: User | null;
   settingsForm!: FormGroup;
@@ -128,6 +129,8 @@ export class ProfileComponent implements OnInit {
   notificationForm!: FormGroup;
   readonly timeZoneName = browserTimeZone();
   reminders = REMINDERS;
+
+  private baseline = { settings: {}, notifications: {} };
 
   ngOnInit(): void {
     this.settingsForm = this.fb.group({
@@ -140,6 +143,12 @@ export class ProfileComponent implements OnInit {
       emailNotificationsEnabled: [false],
       bankAlertsEmailEnabled: [false]
     });
+
+    this.rememberBaseline();
+
+    merge(this.settingsForm.valueChanges, this.notificationForm.valueChanges)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.refreshChanged());
 
     this.authService.user$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(user => {
       this.user = user;
@@ -169,6 +178,7 @@ export class ProfileComponent implements OnInit {
               emailNotificationsEnabled: settings.emailNotificationsEnabled ?? false,
               bankAlertsEmailEnabled: settings.bankAlertsEmailEnabled ?? false
             });
+            this.rememberBaseline();
             this.alignTimeZone(settings);
             this.cdr.markForCheck();
           }
@@ -418,19 +428,47 @@ export class ProfileComponent implements OnInit {
       });
   }
 
-  saveCurrency(): void {
-    if (this.settingsForm.invalid) return;
-    this.save({ currency: this.settingsForm.value.currency });
+  saveChanges(): void {
+    if (this.settingsForm.invalid || !this.changed()) return;
+
+    const { summaryCron, ...rest } = this.notificationForm.value;
+    const changes: Partial<UserSettings> = {};
+
+    if (this.isChanged(this.settingsForm, this.baseline.settings)) {
+      changes.currency = this.settingsForm.value.currency;
+    }
+
+    if (this.isChanged(this.notificationForm, this.baseline.notifications)) {
+      Object.assign(changes, {
+        ...rest,
+        timeZoneId: this.timeZoneName,
+        ...Object.fromEntries(REMINDERS.map(({ key }) => [`${key}ReminderCron`, summaryCron]))
+      });
+    }
+
+    this.save(changes);
   }
 
-  saveNotifications(): void {
-    const { summaryCron, ...rest } = this.notificationForm.value;
+  cancelChanges(): void {
+    this.settingsForm.reset(this.baseline.settings);
+    this.notificationForm.reset(this.baseline.notifications);
+  }
 
-    this.save({
-      ...rest,
-      timeZoneId: this.timeZoneName,
-      ...Object.fromEntries(REMINDERS.map(({ key }) => [`${key}ReminderCron`, summaryCron]))
-    });
+  private rememberBaseline(): void {
+    this.baseline = { settings: this.settingsForm.getRawValue(), notifications: this.notificationForm.getRawValue() };
+    this.refreshChanged();
+  }
+
+  private refreshChanged(): void {
+    this.changed.set(
+      this.isChanged(this.settingsForm, this.baseline.settings) ||
+        this.isChanged(this.notificationForm, this.baseline.notifications)
+    );
+    this.cdr.markForCheck();
+  }
+
+  private isChanged(form: FormGroup, saved: object): boolean {
+    return JSON.stringify(form.getRawValue()) !== JSON.stringify(saved);
   }
 
   private alignTimeZone(settings: UserSettings): void {
@@ -458,7 +496,7 @@ export class ProfileComponent implements OnInit {
       .subscribe({
         next: () => {
           this.savingSettings = false;
-
+          this.rememberBaseline();
           this.cdr.markForCheck();
           this.popupMessageService.success('Settings saved');
         },

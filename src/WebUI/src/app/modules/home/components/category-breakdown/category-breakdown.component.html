@@ -102,26 +102,75 @@
                 title="Synced from your bank: amount and date are fixed"
                 aria-label="Synced from your bank"
               ></i>
-            } @else if (!readonly()) {
+            }
+            @if (!readonly()) {
+              @if (item.bank) {
+                <button
+                  type="button"
+                  class="icon-btn"
+                  aria-label="Record as..."
+                  title="Record as transfer, debt or repayment"
+                  (click)="onRecordAs($event, item)"
+                >
+                  <i class="fas fa-file-pen"></i>
+                </button>
+              }
               <button
                 type="button"
                 class="icon-btn"
-                aria-label="Duplicate"
-                title="Duplicate"
-                (click)="onDuplicate($event, item)"
+                aria-label="Convert to transfer"
+                title="Convert to transfer"
+                (click)="onConvert($event, item)"
               >
-                <i class="fas fa-clone"></i>
+                <i class="fas fa-right-left"></i>
               </button>
-              <button
-                type="button"
-                class="icon-btn icon-btn-danger"
-                aria-label="Delete"
-                (click)="onRemove($event, item.id)"
-              >
-                <i class="fas fa-trash-can"></i>
-              </button>
+              @if (!isLocked(item)) {
+                <button
+                  type="button"
+                  class="icon-btn"
+                  aria-label="Duplicate"
+                  title="Duplicate"
+                  (click)="onDuplicate($event, item)"
+                >
+                  <i class="fas fa-clone"></i>
+                </button>
+                <button
+                  type="button"
+                  class="icon-btn icon-btn-danger"
+                  aria-label="Delete"
+                  (click)="onRemove($event, item.id)"
+                >
+                  <i class="fas fa-trash-can"></i>
+                </button>
+              }
             }
           </div>
+          @if (item.bank; as bank) {
+            <div class="txn-bank">
+              @if (entity() === 'income') {
+                <span class="txn-bank-route">
+                  {{ bank.counterparty ?? 'Unknown' }}
+                  @if (bank.counterpartyAccount) {
+                    <span class="txn-bank-account">{{ bank.counterpartyAccount }}</span>
+                  }
+                  → {{ bank.accountLabel ?? 'your account' }}
+                </span>
+              } @else {
+                <span class="txn-bank-route">
+                  {{ bank.accountLabel ?? 'your account' }} → {{ bank.counterparty ?? 'Unknown' }}
+                  @if (bank.counterpartyAccount) {
+                    <span class="txn-bank-account">{{ bank.counterpartyAccount }}</span>
+                  }
+                </span>
+              }
+              @if (showTime(bank.occurredAt)) {
+                <span>{{ bank.occurredAt | date: 'HH:mm' }}</span>
+              }
+              @if (bank.reviewReason) {
+                <span class="badge badge-warning" [title]="reviewText(bank.reviewReason)">Needs your decision</span>
+              }
+            </div>
+          }
         }
       }
     </div>

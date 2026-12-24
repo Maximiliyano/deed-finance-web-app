@@ -43,12 +43,14 @@ internal sealed class BankOwnTransferImporter(
             .Where(c => c.Id != connection.Id && c.CapitalId is not null && !c.IsExcluded)
             .ToList();
 
+        var looksOwn = matchedOwnContact || notification.Type == BankTransactionType.Transfer;
+        var mustDecide = matchedOwnContact || notification.Type == BankTransactionType.Transfer && BankTransferText.IsAnonymous(notification);
+
         if (others.Count == 0)
         {
-            return null;
+            return NeedsAccount(mustDecide);
         }
 
-        var looksOwn = matchedOwnContact || notification.Type == BankTransactionType.Transfer;
         var window = TimeSpan.FromHours(settings.Value.PairWindowHours);
         var incoming = notification.Direction == BankTransactionDirection.Incoming;
 
@@ -84,7 +86,7 @@ internal sealed class BankOwnTransferImporter(
 
         if (candidates.Count == 0)
         {
-            return Hold(notification, incoming && looksOwn);
+            return Hold(notification, incoming && looksOwn, mustDecide);
         }
 
         if (candidates.Count > 1 || await HasCompetitorAsync(connection, notification, candidates[0].Notification, window, cancellationToken).ConfigureAwait(false))
@@ -103,20 +105,27 @@ internal sealed class BankOwnTransferImporter(
         CancellationToken cancellationToken)
         => await PairAsync(connection, notification, other, otherConnection, cancellationToken).ConfigureAwait(false) is { IsSuccess: true };
 
+    private static Result? NeedsAccount(bool mustDecide)
+        => mustDecide ? Result.Failure(DomainErrors.Bank.TransferNeedsAccount) : null;
+
     private Result? Hold(
         BankNotification notification,
-        bool holdable)
+        bool holdable,
+        bool mustDecide)
     {
-        if (!holdable)
+        if (holdable)
         {
-            return null;
+            var now = dateTimeProvider.UtcNow;
+
+            notification.HeldUntil ??= now.AddHours(settings.Value.HoldHours);
+
+            if (notification.HeldUntil > now)
+            {
+                return Result.Failure(DomainErrors.Bank.WaitingForPair);
+            }
         }
 
-        var now = dateTimeProvider.UtcNow;
-
-        notification.HeldUntil ??= now.AddHours(settings.Value.HoldHours);
-
-        return notification.HeldUntil > now ? Result.Failure(DomainErrors.Bank.WaitingForPair) : null;
+        return NeedsAccount(mustDecide);
     }
 
     private async Task<bool> HasCompetitorAsync(

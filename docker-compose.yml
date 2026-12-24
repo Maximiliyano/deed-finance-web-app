@@ -1,12 +1,11 @@
 name: deed
 
-# One stack for every environment. Everything that differs (passwords, provider, environment name,
+# One stack for every environment. Everything that differs (passwords, environment name,
 # tunnel, ports) comes from the git-ignored .env file, see .env.example.
 #
 #   docker compose up -d --build                           API + PostgreSQL + Redis
 #   docker compose --profile ui up -d --build              + nginx-served web UI
 #   docker compose --profile backup --profile tunnel ...   + daily pg_dump and Cloudflare tunnel
-#   docker compose --profile mssql up -d deed.db           + SQL Server (migration source)
 #
 # Small VM with an external PostgreSQL (DATABASE_CONNECTION in .env, API_IMAGE pulled from the registry):
 #   docker compose --profile tunnel up -d --no-deps deed.api deed.redis deed.tunnel
@@ -25,7 +24,6 @@ services:
         condition: service_healthy
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
-      DatabaseProvider: ${DATABASE_PROVIDER:-PostgreSql}
       DatabaseConnection: ${DATABASE_CONNECTION:-Host=deed.postgres;Port=5432;Database=${POSTGRES_DB:-DeedDB};Username=${POSTGRES_USER:-deed};Password=${POSTGRES_PASSWORD}}
       MigrateOnStartup: ${MIGRATE_ON_STARTUP:-true}
       ConnectionStrings__Redis: deed.redis:6379
@@ -86,24 +84,6 @@ services:
     ports:
       - "127.0.0.1:6379:6379"
 
-  deed.db:
-    image: mcr.microsoft.com/mssql/server:2022-latest
-    profiles: ["mssql"]
-    user: "0:0"
-    environment:
-      ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-}
-    healthcheck:
-      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -C -Q 'SELECT 1' -b 2>/dev/null || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-      start_period: 30s
-    volumes:
-      - mssql-data:/var/opt/mssql/data
-    ports:
-      - "127.0.0.1:8002:1433"
-
   deed.backup:
     image: prodrigestivill/postgres-backup-local:17
     profiles: ["backup"]
@@ -146,6 +126,5 @@ services:
       - "${UI_PORT:-4200}:80"
 
 volumes:
-  mssql-data:
   postgres-data:
   redis-data:

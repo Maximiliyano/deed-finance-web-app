@@ -1,4 +1,6 @@
+using Deed.Application.BankRules;
 using Deed.Application.Categories.Specifications;
+using Deed.Application.Debts.Specifications;
 using Deed.Domain.Entities;
 using Deed.Domain.Enums;
 using Deed.Domain.Errors;
@@ -16,7 +18,8 @@ internal sealed class BankTransactionImporter(
     IBankDebtImporter debtImporter,
     IBankRuleRepository ruleRepository,
     ICategoryRepository categoryRepository,
-    IBankAutomation automation)
+    IBankAutomation automation,
+    IDebtRepository debtRepository)
     : IBankTransactionImporter
 {
     private readonly Dictionary<string, IReadOnlyList<BankRule>> _rules = [];
@@ -58,9 +61,12 @@ internal sealed class BankTransactionImporter(
 
             if (decision.Terminal is { } terminal)
             {
+                notification.ReviewReason = BankReviewReasons.Of(terminal);
+
                 return terminal;
             }
 
+            notification.ReviewReason = null;
             categoryId = decision.CategoryId;
         }
 
@@ -95,6 +101,15 @@ internal sealed class BankTransactionImporter(
         }
         else if (rule is { Action: BankRuleAction.Debt })
         {
+            if (await HasOpenOppositeDebtAsync(notification, cancellationToken).ConfigureAwait(false))
+            {
+                var unclear = Result.Failure(DomainErrors.Bank.RepaymentUnclear);
+
+                notification.ReviewReason = BankReviewReasons.Of(unclear);
+
+                return unclear;
+            }
+
             var recorded = await debtImporter
                 .ImportAsync(connection, notification, cancellationToken)
                 .ConfigureAwait(false);
@@ -126,6 +141,28 @@ internal sealed class BankTransactionImporter(
         string text)
         => notification.Counterparty?.Contains(text, StringComparison.OrdinalIgnoreCase) == true
             || notification.Purpose?.Contains(text, StringComparison.OrdinalIgnoreCase) == true;
+
+    private async Task<bool> HasOpenOppositeDebtAsync(
+        BankNotification notification,
+        CancellationToken cancellationToken)
+    {
+        var person = BankCategoryResolver.Normalize(BankRuleManager.NameOf(notification));
+
+        if (person.Trim().Length == 0)
+        {
+            return false;
+        }
+
+        var closes = notification.Direction == BankTransactionDirection.Incoming ? DebtDirection.Lent : DebtDirection.Borrowed;
+
+        var debts = await debtRepository
+            .GetAllAsync(new OpenDebtsByUserSpecification(notification.CreatedBy), cancellationToken)
+            .ConfigureAwait(false);
+
+        return debts.Any(d => d.Direction == closes
+            && string.Equals(d.Currency.ToString(), notification.Currency, StringComparison.OrdinalIgnoreCase)
+            && new[] { d.Item, d.Source, d.Recipient }.Any(name => BankCategoryResolver.Normalize(name) == person));
+    }
 
     private static void LogRuleFailure(
         string kind,

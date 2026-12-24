@@ -226,6 +226,9 @@
                 </span>
                 <div class="tx-main">
                   <span class="tx-name">{{ name(item) }}</span>
+                  @if (item.counterpartyAccount) {
+                    <span class="tx-purpose">{{ item.counterpartyAccount }}</span>
+                  }
                   @if (item.purpose) {
                     <span class="tx-purpose">{{ item.purpose }}</span>
                   }
@@ -263,6 +266,10 @@
                       @if (item.heldUntil) {
                         <span class="badge" title="Looks like a move between your own accounts">
                           Waiting for the other side until {{ item.heldUntil | date: 'dd MMM HH:mm' }}
+                        </span>
+                      } @else if (item.reviewReason) {
+                        <span class="badge badge-warning" [title]="reviewText(item.reviewReason) ?? ''">
+                          Needs your decision
                         </span>
                       }
                     }

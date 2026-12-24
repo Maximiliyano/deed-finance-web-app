@@ -23,6 +23,7 @@ import { BankNotification } from '../../models/bank-notification';
 import { BankTypeFilter } from '../../models/bank-type-filter';
 import { BankConnectionService } from '../../services/bank-connection.service';
 import { BankRecordAsService } from '../../services/bank-record-as.service';
+import { reviewReasonText } from '../../utils/bank-review-reason';
 import { BANK_TYPE_FILTERS } from '../../utils/bank-type-filters';
 import {
   BANK_TYPE_ICONS,
@@ -75,6 +76,7 @@ export class BankTransactionsComponent implements OnInit {
   protected readonly typeLabel = bankTypeLabel;
   protected readonly balance = balanceText;
   protected readonly category = suggestedCategoryText;
+  protected readonly reviewText = reviewReasonText;
   protected readonly money = signedMoney;
   protected readonly icon = (item: BankNotification): string => BANK_TYPE_ICONS[item.type];
   protected readonly name = (item: BankNotification): string => item.counterparty || bankTypeLabel(item);

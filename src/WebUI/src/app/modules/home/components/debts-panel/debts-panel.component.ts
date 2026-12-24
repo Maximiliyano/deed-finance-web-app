@@ -93,6 +93,10 @@ export class DebtsPanelComponent implements OnInit {
       .subscribe();
   }
 
+  repaidPercent(debt: Debt): number {
+    return debt.amount > 0 ? Math.min(100, (debt.repaidAmount / debt.amount) * 100) : 0;
+  }
+
   setSort(by: string): void {
     this.sortBy.set(by as DebtSort);
     this.reorder.stop();

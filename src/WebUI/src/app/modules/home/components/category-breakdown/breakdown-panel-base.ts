@@ -151,6 +151,14 @@ export abstract class BreakdownPanelBase implements OnInit {
     this.actions.duplicate(this.kind, item);
   }
 
+  convert(item: BreakdownItem): void {
+    this.actions.convertToTransfer(this.kind, item);
+  }
+
+  recordAs(item: BreakdownItem): void {
+    this.actions.recordAs(this.kind, item);
+  }
+
   edit(item: BreakdownItem): void {
     this.actions.edit(this.kind, item, this.categories());
   }

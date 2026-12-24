@@ -30,7 +30,9 @@ internal static class BankNotificationExtensions
             notification.BalanceAfter,
             suggestion?.Id,
             suggestion?.Name,
-            notification.ImportStatus == BankImportStatus.Pending ? notification.HeldUntil : null);
+            notification.ImportStatus == BankImportStatus.Pending ? notification.HeldUntil : null,
+            notification.CounterpartyAccount,
+            notification.ImportStatus == BankImportStatus.Pending ? notification.ReviewReason : null);
 
     internal static IReadOnlyList<BankNotificationResponse> ToResponses(this IEnumerable<BankNotification> notifications)
         => [.. notifications.Select(n => n.ToResponse())];
@@ -68,6 +70,7 @@ internal static class BankNotificationExtensions
     {
         notification.ImportStatus = BankImportStatus.Imported;
         notification.HeldUntil = null;
+        notification.ReviewReason = null;
     }
 
     internal static async Task<IReadOnlyList<BankNotificationResponse>> ToResponsesAsync(

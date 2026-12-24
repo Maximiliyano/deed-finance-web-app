@@ -1,5 +1,4 @@
 using Deed.Infrastructure.Persistence;
-using Deed.Infrastructure.Persistence.Constants;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
@@ -19,7 +18,7 @@ public sealed class DeedDbContextDesignTimeFactory : IDesignTimeDbContextFactory
         }
 
         var builder = new DbContextOptionsBuilder<DeedDbContext>();
-        builder.UseDeedDatabase(DatabaseProvider.PostgreSql, connection);
+        builder.UseDeedDatabase(connection);
 
         return new DeedDbContext(builder.Options);
     }

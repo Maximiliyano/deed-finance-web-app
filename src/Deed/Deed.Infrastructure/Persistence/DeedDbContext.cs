@@ -66,10 +66,7 @@ public sealed class DeedDbContext(DbContextOptions<DeedDbContext> options)
     {
         base.ConfigureConventions(configurationBuilder);
 
-        if (Database.IsNpgsql())
-        {
-            configurationBuilder.Properties<DateTimeOffset>().HaveConversion<UtcDateTimeOffsetConverter>();
-        }
+        configurationBuilder.Properties<DateTimeOffset>().HaveConversion<UtcDateTimeOffsetConverter>();
     }
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -78,9 +75,6 @@ public sealed class DeedDbContext(DbContextOptions<DeedDbContext> options)
 
         builder.ApplyConfigurationsFromAssembly(AssemblyReference.Assembly);
 
-        if (Database.IsNpgsql())
-        {
-            builder.ApplyPostgresConventions();
-        }
+        builder.ApplyPostgresConventions();
     }
 }

@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, effect, input, output, si
 import { DragDropModule } from '@angular/cdk/drag-drop';
 import { MoveButtonsComponent } from '../../../../shared/components/move-buttons/move-buttons.component';
 import { SharedModule } from '../../../../shared/shared.module';
+import { reviewReasonText } from '../../../bank/utils/bank-review-reason';
+import { hasClockTime } from '../../../bank/utils/bank-format';
 import { BreakdownGroup } from './breakdown-group';
 import { BreakdownItem } from './breakdown-item';
 import { ReorderEvent } from './reorder-event';
@@ -35,6 +37,8 @@ export class CategoryBreakdownComponent {
   edit = output<BreakdownItem>();
   removed = output<number>();
   duplicate = output<BreakdownItem>();
+  convert = output<BreakdownItem>();
+  recordAs = output<BreakdownItem>();
 
   protected readonly dragEnabled = computed(() => this.reorderable() && !this.touchMode());
   protected readonly reordering = computed(() => this.reorderable() && this.touchMode() && this.reorderActive());
@@ -111,6 +115,24 @@ export class CategoryBreakdownComponent {
   protected onDuplicate(event: Event, item: BreakdownItem): void {
     event.stopPropagation();
     this.duplicate.emit(item);
+  }
+
+  protected onConvert(event: Event, item: BreakdownItem): void {
+    event.stopPropagation();
+    this.convert.emit(item);
+  }
+
+  protected onRecordAs(event: Event, item: BreakdownItem): void {
+    event.stopPropagation();
+    this.recordAs.emit(item);
+  }
+
+  protected reviewText(reason: string | null | undefined): string {
+    return reviewReasonText(reason) ?? '';
+  }
+
+  protected showTime(isoDate: string): boolean {
+    return hasClockTime(isoDate);
   }
 
   protected onRemove(event: Event, id: number): void {

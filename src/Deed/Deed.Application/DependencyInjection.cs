@@ -4,6 +4,7 @@ using Deed.Application.Abstractions.Settings;
 using Deed.Application.Auth;
 using Deed.Application.Auth.Picture;
 using Deed.Application.BankConnections.Service;
+using Deed.Application.BankNotifications;
 using Deed.Application.BankNotifications.Import;
 using Deed.Application.BankContacts.Reapply;
 using Deed.Application.BankRules;
@@ -66,6 +67,8 @@ public static class DependencyInjection
             services.AddScoped<BankRuleManager>();
 
             services.AddScoped<BankCountedRecords>();
+            services.AddScoped<BankDebtCloser>();
+            services.AddScoped<BankRowInfoLoader>();
             services.AddScoped<BankNotificationConverter>();
             services.AddScoped<IBankTransferImporter, BankTransferImporter>();
             services.AddScoped<IBankDebtImporter, BankDebtImporter>();

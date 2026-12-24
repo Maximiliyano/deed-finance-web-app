@@ -24,7 +24,8 @@ internal sealed class Upsert : IEndpoint
                 request.Theme,
                 request.UtilityBillReminderEnabled,
                 request.UtilityBillReminderCron,
-                request.TimeZoneId), ct))
+                request.TimeZoneId,
+                request.KeepBalanceOnConvert), ct))
                 .Process(ResultType.NoContent))
             .AllowAnonymous()
             .WithTags(nameof(UserSettings));

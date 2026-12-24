@@ -26,6 +26,10 @@ public sealed class BankNotification : Entity, IAuditableEntity
 
     public string? Purpose { get; set; }
 
+    public string? CounterpartyAccount { get; set; }
+
+    public string? ReviewReason { get; set; }
+
     public DateTimeOffset OccurredAt { get; set; }
 
     public int? Mcc { get; set; }

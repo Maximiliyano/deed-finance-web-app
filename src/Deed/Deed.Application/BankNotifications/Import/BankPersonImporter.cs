@@ -14,7 +14,7 @@ namespace Deed.Application.BankNotifications.Import;
 internal sealed class BankPersonImporter(
     IDebtRepository debtRepository,
     ICapitalRepository capitalRepository,
-    BankCountedRecords records,
+    BankDebtCloser closer,
     IBankDebtImporter debtImporter,
     IBankCategorySuggester suggester,
     IOptions<BankPairingSettings> settings)
@@ -70,25 +70,14 @@ internal sealed class BankPersonImporter(
             return BankAutomationDecision.Stop(Result.Failure(DomainErrors.General.NotFound("capital")));
         }
 
-        if (notification.CapitalConflict(capital) is { } conflict)
+        var repaid = await closer.RepayAsync(notification, capital, debt, cancellationToken).ConfigureAwait(false);
+
+        if (!repaid.IsSuccess)
         {
-            return BankAutomationDecision.Stop(Result.Failure(conflict));
+            return BankAutomationDecision.Stop(repaid);
         }
 
-        if (notification.ImportStatus == BankImportStatus.Imported
-            && !await records.RemoveAsync(notification, capital, cancellationToken).ConfigureAwait(false))
-        {
-            return BankAutomationDecision.Stop(Result.Failure(DomainErrors.Bank.NotConvertible));
-        }
-
-        notification.ApplyTo(capital);
-
-        debt.IsPaid = true;
-        debt.RepaidByExternalId = notification.ExternalId;
-
-        notification.MarkImported();
-
-        Log.Information("Bank transaction {ExternalId} of {User} closed debt {DebtId}", notification.ExternalId, notification.CreatedBy, debt.Id);
+        Log.Information("Bank transaction {ExternalId} of {User} repaid debt {DebtId}", notification.ExternalId, notification.CreatedBy, debt.Id);
 
         return BankAutomationDecision.Done;
     }

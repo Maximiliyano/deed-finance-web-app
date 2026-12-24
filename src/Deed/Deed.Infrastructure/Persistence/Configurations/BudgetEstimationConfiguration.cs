@@ -17,7 +17,7 @@ internal sealed class BudgetEstimationConfiguration : IEntityTypeConfiguration<B
         builder.HasQueryFilter(e => !e.IsDeleted);
 
         builder.HasIndex(e => e.IsDeleted)
-            .HasFilter("[IsDeleted] = 0");
+            .HasFilter("\"IsDeleted\" = false");
 
         builder.HasIndex(e => new { e.CreatedBy, e.IsDeleted });
 
@@ -50,10 +50,10 @@ internal sealed class BudgetEstimationConfiguration : IEntityTypeConfiguration<B
             .HasDefaultValue(false);
 
         builder.HasIndex(e => e.PlannedFor)
-            .HasFilter("[RepeatMonthly] = 1 AND [IsDeleted] = 0");
+            .HasFilter("\"RepeatMonthly\" = true AND \"IsDeleted\" = false");
 
         builder.HasIndex(e => new { e.CreatedBy, e.GoalId })
-            .HasFilter("[GoalId] IS NOT NULL AND [IsDeleted] = 0");
+            .HasFilter("\"GoalId\" IS NOT NULL AND \"IsDeleted\" = false");
 
         builder.Property(e => e.CreatedBy)
             .IsRequired()

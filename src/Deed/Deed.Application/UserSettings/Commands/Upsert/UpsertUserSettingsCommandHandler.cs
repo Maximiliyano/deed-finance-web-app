@@ -66,5 +66,6 @@ internal sealed class UpsertUserSettingsCommandHandler(
         existing.TimeZoneId == UserSettingsExtensions.NormalizeTimeZone(command.TimeZoneId) &&
         existing.EmailNotificationsEnabled == command.EmailNotificationsEnabled &&
         existing.BankAlertsEmailEnabled == command.BankAlertsEmailEnabled &&
+        existing.KeepBalanceOnConvert == command.KeepBalanceOnConvert &&
         (user.IsImpersonating || existing.Email == user.Email);
 }

@@ -9,6 +9,7 @@ import { BankNotification } from '../models/bank-notification';
 import { BankNotifications } from '../models/bank-notifications';
 import { ImportAsCategoryRequest } from '../models/import-as-category-request';
 import { ImportAsDebtRequest } from '../models/import-as-debt-request';
+import { ImportAsRepaymentRequest } from '../models/import-as-repayment-request';
 import { ImportAsTransferRequest } from '../models/import-as-transfer-request';
 import { signedMoney } from '../utils/bank-format';
 
@@ -61,6 +62,10 @@ export class BankNotificationService {
 
   importAsCategory(id: number, request: ImportAsCategoryRequest): Observable<number> {
     return this.http.post<number>(`${this.baseUrl}/${id}/as-category`, request, { context: SILENT_HTTP_CONTEXT });
+  }
+
+  asRepayment(id: number, request: ImportAsRepaymentRequest): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/${id}/as-repayment`, request, { context: SILENT_HTTP_CONTEXT });
   }
 
   connect(destroyRef: DestroyRef): void {

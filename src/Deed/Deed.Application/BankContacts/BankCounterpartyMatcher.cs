@@ -39,6 +39,28 @@ internal static partial class BankCounterpartyMatcher
         return byName.Count == 1 ? new BankCounterpartyMatch(byName[0], null) : null;
     }
 
+    internal static bool MentionsOwnAccount(
+        BankNotification notification,
+        BankOwnIdentifiers own)
+    {
+        if (own.IsEmpty)
+        {
+            return false;
+        }
+
+        var text = $"{notification.Counterparty} {notification.Purpose} {notification.CounterpartyAccount}";
+
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return false;
+        }
+
+        var iban = BankIdentifierNormalizer.AlphaNumeric(text);
+
+        return CardTails(text).Overlaps(own.CardTails)
+            || own.Ibans.Any(i => iban.Contains(i, StringComparison.Ordinal));
+    }
+
     private static List<BankCounterpartyMatch> MatchByIdentifier(
         string text,
         IReadOnlyList<BankContact> contacts)

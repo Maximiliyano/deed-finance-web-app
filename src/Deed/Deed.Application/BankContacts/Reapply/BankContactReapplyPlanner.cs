@@ -227,7 +227,7 @@ internal static class BankContactReapplyPlanner
 
             var repayment = BankDebtRepaymentMatcher.Match(notification, match.ByIdentifier, debts, connection.CapitalId, input.Settings.RepaymentMaxDays);
 
-            if (repayment.Debt is { } closed)
+            if (repayment.Debt is { } closed && notification.Amount == closed.Amount - closed.RepaidAmount)
             {
                 debts.Remove(closed);
                 actions.Add(new BankReapplyAction(BankReapplyKind.Repayment, notification, Match: match, Debt: closed));
@@ -235,7 +235,7 @@ internal static class BankContactReapplyPlanner
                 continue;
             }
 
-            if (repayment.Unclear)
+            if (repayment.Unclear || repayment.Debt is not null)
             {
                 actions.Add(new BankReapplyAction(BankReapplyKind.NeedsYou, notification, Match: match, Reason: RepaymentUnclear));
 

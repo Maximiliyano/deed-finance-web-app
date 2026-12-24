@@ -21,6 +21,12 @@ export const formatMoney = (amount: number, currency: string): string => {
   return symbol ? `${symbol} ${text}` : text;
 };
 
+export const normalizeName = (text: string | null | undefined): string =>
+  (text ?? '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+
 export const bankTypeLabel = (item: BankNotification): string =>
   BANK_TYPE_LABELS[item.type] || (item.direction === 'Incoming' ? 'Incoming' : 'Outgoing');
 

@@ -6,8 +6,6 @@ on:
     paths:
       - 'src/Deed/**'
       - 'tests/**'
-      - 'tools/**'
-      - 'scripts/**'
       - 'docker-compose.yml'
       - '.github/workflows/backend-deploy.yml'
   pull_request:
@@ -15,8 +13,6 @@ on:
     paths:
       - 'src/Deed/**'
       - 'tests/**'
-      - 'tools/**'
-      - 'scripts/**'
   workflow_dispatch:
 
 concurrency:
@@ -61,7 +57,6 @@ jobs:
           --health-retries 10
 
     env:
-      DEED_TEST_PROVIDER: PostgreSql
       AuthSettings__ClientId: test-client-id
       AuthSettings__Domain: https://test.auth0.com
       AuthSettings__ClientSecret: test-client-secret

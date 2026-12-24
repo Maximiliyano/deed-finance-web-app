@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, Observable, catchError, tap, throwError } from 'rxjs';
+import { ConvertToTransferRequest } from '../../home/models/convert-to-transfer-request';
 import { QueryTimeRange, withTimeRange } from '../../home/models/query-time-range';
 import { CreateExpenseRequest } from '../models/create-expense-request';
 import { ExpenseCategoryResponse } from '../models/expense-category-response';
@@ -46,6 +47,10 @@ export class ExpenseService {
 
   update(request: UpdateExpenseRequest): Observable<void> {
     return this.http.put<void>(this.baseUrl, request).pipe(tap(() => this.refresh()));
+  }
+
+  convertToTransfer(id: number, request: ConvertToTransferRequest): Observable<number> {
+    return this.http.post<number>(`${this.baseUrl}/${id}/as-transfer`, request).pipe(tap(() => this.refresh()));
   }
 
   delete(id: number): Observable<void> {

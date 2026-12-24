@@ -308,6 +308,10 @@ namespace Deed.Infrastructure.Postgres.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
+                    b.Property<string>("CounterpartyAccount")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -353,6 +357,10 @@ namespace Deed.Infrastructure.Postgres.Migrations
                     b.Property<string>("Purpose")
                         .HasMaxLength(512)
                         .HasColumnType("character varying(512)");
+
+                    b.Property<string>("ReviewReason")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
 
                     b.Property<bool>("SkipAutomation")
                         .ValueGeneratedOnAdd()
@@ -898,6 +906,12 @@ namespace Deed.Infrastructure.Postgres.Migrations
                         .IsRequired()
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
+
+                    b.Property<decimal>("RepaidAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasDefaultValue(0m);
 
                     b.Property<string>("RepaidByExternalId")
                         .HasMaxLength(128)
@@ -1482,6 +1496,11 @@ namespace Deed.Infrastructure.Postgres.Migrations
                         .HasColumnType("character varying(128)");
 
                     b.Property<bool>("ExpenseReminderEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("KeepBalanceOnConvert")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
                         .HasDefaultValue(false);

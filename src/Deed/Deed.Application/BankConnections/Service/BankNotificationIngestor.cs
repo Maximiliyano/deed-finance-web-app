@@ -283,6 +283,7 @@ internal sealed class BankNotificationIngestor(
             Currency = BankStrings.Truncate(transaction.Currency, 8),
             Counterparty = BankStrings.Truncate(transaction.Counterparty, 256),
             Purpose = BankStrings.Truncate(transaction.Purpose, 512),
+            CounterpartyAccount = BankStrings.Truncate(transaction.CounterpartyAccount, 64),
             OccurredAt = transaction.OccurredAt,
             Mcc = transaction.Mcc,
             BalanceAfter = transaction.BalanceAfter,

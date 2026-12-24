@@ -5,7 +5,6 @@ using Deed.Application.BankConnections.Service;
 using System.Data.Common;
 using Deed.Domain.Repositories;
 using Deed.Infrastructure.Persistence;
-using Deed.Infrastructure.Persistence.Constants;
 using Deed.Infrastructure.Persistence.Interceptors;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
@@ -16,6 +15,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
 
 namespace Deed.Tests.Integration.Infrastructure;
 
@@ -23,13 +23,6 @@ public sealed class DeedApiFactory : WebApplicationFactory<Api.Program>, IAsyncL
 {
     public const string TestUser = "integration-test-user";
     private const string TestDbName = "DeedDB_IntegrationTests";
-
-    private readonly DatabaseProvider _provider = Enum.TryParse<DatabaseProvider>(
-        Environment.GetEnvironmentVariable("DEED_TEST_PROVIDER"),
-        ignoreCase: true,
-        out DatabaseProvider provider)
-        ? provider
-        : DatabaseProvider.SqlServer;
 
     private string _connectionString = string.Empty;
 
@@ -43,17 +36,14 @@ public sealed class DeedApiFactory : WebApplicationFactory<Api.Program>, IAsyncL
         {
             string testDir = Path.GetDirectoryName(typeof(DeedApiFactory).Assembly.Location)!;
             config.SetBasePath(testDir)
-                .AddJsonFile("appsettings.Testing.json", false)
-                .AddInMemoryCollection(new Dictionary<string, string?> { ["DatabaseProvider"] = _provider.ToString() });
+                .AddJsonFile("appsettings.Testing.json", false);
         });
 
         builder.ConfigureTestServices(services =>
         {
             ServiceProvider sp = services.BuildServiceProvider();
             IConfiguration config = sp.GetRequiredService<IConfiguration>();
-            string baseConn = Environment.GetEnvironmentVariable("DEED_TEST_CONNECTION")
-                ?? config.GetValue<string>(_provider == DatabaseProvider.PostgreSql ? "PostgresTestConnection" : "DatabaseConnection")
-                ?? "";
+            string baseConn = TestDatabaseConnection.Resolve(config.GetValue<string>("DatabaseConnection"));
 
             _connectionString = ReplaceDatabase(baseConn, TestDbName);
 
@@ -82,7 +72,7 @@ public sealed class DeedApiFactory : WebApplicationFactory<Api.Program>, IAsyncL
             {
                 UpdateAuditableEntitiesInterceptor interceptor =
                     svc.GetRequiredService<UpdateAuditableEntitiesInterceptor>();
-                options.UseDeedDatabase(_provider, _connectionString)
+                options.UseDeedDatabase(_connectionString)
                     .ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning))
                     .AddInterceptors(interceptor);
             });
@@ -106,8 +96,19 @@ public sealed class DeedApiFactory : WebApplicationFactory<Api.Program>, IAsyncL
     {
         using IServiceScope scope = Services.CreateScope();
         DeedDbContext db = scope.ServiceProvider.GetRequiredService<DeedDbContext>();
-        await db.Database.EnsureDeletedAsync();
-        await db.Database.MigrateAsync();
+        try
+        {
+            await db.Database.EnsureDeletedAsync();
+            await db.Database.MigrateAsync();
+        }
+        catch (Exception exception) when (HasNpgsqlCause(exception))
+        {
+            throw new InvalidOperationException(
+                $"Cannot reach the integration test PostgreSQL ({TestDatabaseConnection.Describe(_connectionString)}). " +
+                $"Start it with 'docker compose up -d deed.postgres' (port 8003) and put POSTGRES_PASSWORD in the repo-root .env, " +
+                $"or set {TestDatabaseConnection.OverrideVariable} to a full Npgsql connection string. The role needs CREATEDB.",
+                exception);
+        }
     }
 
     async Task IAsyncLifetime.DisposeAsync()
@@ -118,12 +119,24 @@ public sealed class DeedApiFactory : WebApplicationFactory<Api.Program>, IAsyncL
         await base.DisposeAsync();
     }
 
+    private static bool HasNpgsqlCause(Exception exception)
+    {
+        for (Exception? current = exception; current is not null; current = current.InnerException)
+        {
+            if (current is NpgsqlException)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static string ReplaceDatabase(
         string connectionString,
         string newDb)
     {
         DbConnectionStringBuilder builder = new() { ConnectionString = connectionString };
-        builder.Remove("Initial Catalog");
         builder.Remove("DB");
         builder["Database"] = newDb;
         return builder.ConnectionString;

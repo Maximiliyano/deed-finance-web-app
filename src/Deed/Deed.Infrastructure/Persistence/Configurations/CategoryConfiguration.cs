@@ -19,7 +19,7 @@ internal sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
         builder.HasQueryFilter(c => !c.IsDeleted);
 
         builder.HasIndex(c => c.IsDeleted)
-            .HasFilter("[IsDeleted] = 0");
+            .HasFilter("\"IsDeleted\" = false");
 
         builder.HasKey(c => c.Id);
 

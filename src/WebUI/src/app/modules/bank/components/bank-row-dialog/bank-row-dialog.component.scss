@@ -3,6 +3,15 @@
   text-wrap: pretty;
 }
 
+.dialog-account {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.dialog-review {
+  color: var(--warning-text, var(--text-muted));
+}
+
 .form-optional {
   color: var(--text-muted);
   font-weight: 400;

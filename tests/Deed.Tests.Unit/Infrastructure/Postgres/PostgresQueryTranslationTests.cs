@@ -2,7 +2,6 @@ using Deed.Application.BudgetEstimations.Specifications;
 using Deed.Application.Tags.Specifications;
 using Deed.Infrastructure.Persistence;
 using Deed.Infrastructure.Persistence.Abstractions;
-using Deed.Infrastructure.Persistence.Constants;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -43,7 +42,7 @@ public sealed class PostgresQueryTranslationTests
     private static DeedDbContext CreateContext()
     {
         var builder = new DbContextOptionsBuilder<DeedDbContext>();
-        builder.UseDeedDatabase(DatabaseProvider.PostgreSql, FakeConnection);
+        builder.UseDeedDatabase(FakeConnection);
 
         return new DeedDbContext(builder.Options);
     }

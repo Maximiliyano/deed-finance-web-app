@@ -231,6 +231,27 @@
   }
 }
 
+.txn-bank {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: 0 var(--space-3) var(--space-2);
+  font-size: var(--fs-xs);
+  color: var(--text-light);
+}
+
+.txn-bank-route {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.txn-bank-account {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
 .txn-lock {
   padding: 0 var(--space-2);
   font-size: var(--fs-xs);

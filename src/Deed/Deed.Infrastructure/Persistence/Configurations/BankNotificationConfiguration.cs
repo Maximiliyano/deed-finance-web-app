@@ -48,6 +48,12 @@ internal sealed class BankNotificationConfiguration : IEntityTypeConfiguration<B
         builder.Property(n => n.Purpose)
             .HasMaxLength(512);
 
+        builder.Property(n => n.CounterpartyAccount)
+            .HasMaxLength(64);
+
+        builder.Property(n => n.ReviewReason)
+            .HasMaxLength(64);
+
         builder.Property(n => n.IsRead)
             .HasDefaultValue(false);
 
@@ -74,7 +80,7 @@ internal sealed class BankNotificationConfiguration : IEntityTypeConfiguration<B
         var pagingIndex = builder.HasIndex(n => new { n.CreatedBy, n.Kind, n.OccurredAt, n.Id })
             .IsDescending(false, false, true, true);
 
-        SqlServerIndexBuilderExtensions.IncludeProperties(
+        NpgsqlIndexBuilderExtensions.IncludeProperties(
             pagingIndex,
             n => new { n.BankConnectionId, n.ImportStatus, n.Type, n.Direction, n.Currency, n.Amount });
 

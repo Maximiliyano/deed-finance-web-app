@@ -7,7 +7,13 @@
     <p class="form-hint">
       <strong>{{ amountText }}</strong>
       {{ incoming ? 'from' : 'to' }} {{ counterparty || 'this transaction' }}
+      @if (counterpartyAccount) {
+        <span class="dialog-account">{{ counterpartyAccount }}</span>
+      }
     </p>
+    @if (reviewText) {
+      <p class="form-hint dialog-review">{{ reviewText }}</p>
+    }
 
     <div class="segmented" role="group" aria-label="How to record this transaction">
       <button
@@ -38,6 +44,17 @@
       >
         Debt
       </button>
+      <button
+        type="button"
+        class="segmented-btn"
+        [class.active]="mode() === 'repayment'"
+        [attr.aria-pressed]="mode() === 'repayment'"
+        [disabled]="debts().length === 0"
+        [title]="debts().length === 0 ? 'No open debt to repay' : ''"
+        (click)="setMode('repayment')"
+      >
+        Repayment
+      </button>
     </div>
 
     @if (mode() === 'account') {
@@ -67,6 +84,26 @@
           <input id="amount" appNumeric="calc" class="input" formControlName="amount" placeholder="0.00" />
         </div>
       }
+    } @else if (mode() === 'repayment') {
+      <p class="form-hint">
+        {{ incoming ? 'Money paid back to you' : 'Money you paid back' }}: Deed reduces the debt by
+        <strong>{{ amountText }}</strong> and closes it when nothing is left. It is not counted as
+        {{ incoming ? 'an income' : 'an expense' }}.
+      </p>
+
+      <div class="form-group">
+        <label for="debtId" class="form-label">Debt</label>
+        <select id="debtId" class="input" formControlName="debtId">
+          <option [ngValue]="null" disabled>Select debt</option>
+          @for (debt of debts(); track debt.id) {
+            <option [ngValue]="debt.id">{{ debt.item }} - {{ remainingText(debt) }} left</option>
+          }
+        </select>
+      </div>
+
+      @if (tooMuch()) {
+        <p class="field-error" role="alert">This payment is larger than what is left of the debt.</p>
+      }
     } @else if (mode() === 'debt') {
       <p class="form-hint">
         @if (incoming) {
@@ -95,7 +132,7 @@
       </div>
     }
 
-    @if (counterparty) {
+    @if (counterparty && mode() !== 'repayment') {
       <label class="check-row">
         <input type="checkbox" class="checkbox" formControlName="rememberRule" />
         <span>Always do this for “{{ counterparty }}”</span>

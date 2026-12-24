@@ -91,7 +91,9 @@ export const CATEGORY_ICON_GROUPS: CategoryIconGroup[] = [
       'fa-wallet',
       'fa-percent',
       'fa-receipt',
-      'fa-shield-halved'
+      'fa-shield-halved',
+      'fa-repeat',
+      'fa-rotate-left'
     ]
   },
   {

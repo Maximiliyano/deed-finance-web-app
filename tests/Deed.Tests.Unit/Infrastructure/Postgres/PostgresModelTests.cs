@@ -1,6 +1,5 @@
 using Deed.Domain.Entities;
 using Deed.Infrastructure.Persistence;
-using Deed.Infrastructure.Persistence.Constants;
 using Deed.Infrastructure.Persistence.Postgres;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
@@ -13,13 +12,11 @@ public sealed class PostgresModelTests
 {
     private const string FakeConnection = "Host=localhost; Database=model_only; Username=postgres; Password=none";
 
-    private const string FakeSqlServerConnection = "Server=localhost; Database=model_only; User Id=sa; Password=none; TrustServerCertificate=True";
-
     [Fact]
-    public void PostgresModel_HasNoSqlServerBracketsInIndexFilters()
+    public void Model_UsesNativePostgresIndexFilters()
     {
         // Arrange
-        var model = BuildModel(DatabaseProvider.PostgreSql);
+        var model = BuildModel();
 
         // Act
         var filters = model.GetEntityTypes()
@@ -35,28 +32,10 @@ public sealed class PostgresModelTests
     }
 
     [Fact]
-    public void SqlServerModel_KeepsItsOriginalIndexFilters()
+    public void Model_MapsEveryCaseInsensitiveColumnToCitext()
     {
         // Arrange
-        var model = BuildModel(DatabaseProvider.SqlServer);
-
-        // Act
-        var filters = model.GetEntityTypes()
-            .SelectMany(e => e.GetIndexes())
-            .Select(i => i.GetFilter())
-            .Where(f => f is not null)
-            .ToList();
-
-        // Assert
-        filters.Should().Contain("[IsDeleted] = 0");
-        filters.Should().NotContain(f => f!.Contains('"'));
-    }
-
-    [Fact]
-    public void PostgresModel_MapsEveryCaseInsensitiveColumnToCitext()
-    {
-        // Arrange
-        var model = BuildModel(DatabaseProvider.PostgreSql);
+        var model = BuildModel();
 
         // Act
         var notCitext = CaseInsensitiveColumns.All
@@ -73,26 +52,13 @@ public sealed class PostgresModelTests
         notCitext.Should().BeEmpty();
     }
 
-    [Fact]
-    public void SqlServerModel_DoesNotUseCitext()
-    {
-        // Arrange
-        var model = BuildModel(DatabaseProvider.SqlServer);
-
-        // Act
-        var property = model.FindEntityType(typeof(Tag))!.FindProperty(nameof(Tag.Name))!;
-
-        // Assert
-        property.GetColumnType().Should().NotBe("citext");
-    }
-
     [Theory]
     [InlineData(typeof(Capital))]
     [InlineData(typeof(TransferRequest))]
-    public void PostgresModel_MapsRowVersionAsGeneratedConcurrencyToken(Type entity)
+    public void Model_MapsRowVersionAsGeneratedConcurrencyToken(Type entity)
     {
         // Arrange
-        var model = BuildModel(DatabaseProvider.PostgreSql);
+        var model = BuildModel();
 
         // Act
         var property = model.FindEntityType(entity)!.FindProperty(nameof(Capital.RowVersion))!;
@@ -104,10 +70,10 @@ public sealed class PostgresModelTests
     }
 
     [Fact]
-    public void PostgresModel_NormalizesEveryDateTimeOffsetToUtc()
+    public void Model_NormalizesEveryDateTimeOffsetToUtc()
     {
         // Arrange
-        var model = BuildModel(DatabaseProvider.PostgreSql);
+        var model = BuildModel();
 
         // Act
         var withoutConverter = model.GetEntityTypes()
@@ -121,29 +87,10 @@ public sealed class PostgresModelTests
         withoutConverter.Should().BeEmpty();
     }
 
-    [Fact]
-    public void SqlServerModel_DoesNotConvertDateTimeOffsets()
-    {
-        // Arrange
-        var model = BuildModel(DatabaseProvider.SqlServer);
-
-        // Act
-        var converted = model.GetEntityTypes()
-            .SelectMany(e => e.GetProperties())
-            .Where(p => p.ClrType == typeof(DateTimeOffset) || p.ClrType == typeof(DateTimeOffset?))
-            .Where(p => p.GetValueConverter() is UtcDateTimeOffsetConverter)
-            .ToList();
-
-        // Assert
-        converted.Should().BeEmpty();
-    }
-
-    private static IModel BuildModel(DatabaseProvider provider)
+    private static IModel BuildModel()
     {
         var builder = new DbContextOptionsBuilder<DeedDbContext>();
-        builder.UseDeedDatabase(
-            provider,
-            provider == DatabaseProvider.PostgreSql ? FakeConnection : FakeSqlServerConnection);
+        builder.UseDeedDatabase(FakeConnection);
 
         using var context = new DeedDbContext(builder.Options);
 

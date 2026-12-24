@@ -18,4 +18,6 @@ public sealed record BankNotificationResponse(
     decimal? BalanceAfter = null,
     int? SuggestedCategoryId = null,
     string? SuggestedCategoryName = null,
-    DateTimeOffset? HeldUntil = null);
+    DateTimeOffset? HeldUntil = null,
+    string? CounterpartyAccount = null,
+    string? ReviewReason = null);

@@ -1,6 +1,7 @@
 using Deed.Application.Abstractions;
 using Deed.Application.Abstractions.Messaging;
 using Deed.Application.Auth;
+using Deed.Application.BankNotifications;
 using Deed.Application.Expenses.Responses;
 using Deed.Application.Expenses.Specifications;
 using Deed.Domain.Repositories;
@@ -10,7 +11,8 @@ namespace Deed.Application.Expenses.Queries.GetAll;
 
 internal sealed class GetExpensesByCategoryHandler(
     IUser user,
-    IExpenseRepository repository)
+    IExpenseRepository repository,
+    BankRowInfoLoader bankRows)
     : IQueryHandler<GetExpensesByCategoryQuery, IEnumerable<CategoryExpenseResponse>>
 {
     public async Task<Result<IEnumerable<CategoryExpenseResponse>>> Handle(
@@ -24,6 +26,8 @@ internal sealed class GetExpensesByCategoryHandler(
         {
             return Result.Success(Enumerable.Empty<CategoryExpenseResponse>());
         }
+
+        var bank = await bankRows.LoadAsync(expenses.Select(e => e.BankExternalId), cancellationToken).ConfigureAwait(false);
 
         var totalSum = expenses.Sum(e => e.Amount);
 
@@ -48,7 +52,7 @@ internal sealed class GetExpensesByCategoryHandler(
                     category?.MonthlyLimit ?? 0m,
                     category?.Icon,
                     category?.Color,
-                    g.ToResponses()
+                    g.ToResponses(bank)
                 );
 
             });

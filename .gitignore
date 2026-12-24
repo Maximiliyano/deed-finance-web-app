@@ -418,8 +418,6 @@ src/Deed/.idea/
 # Local Netlify folder
 .netlify
 
-# Migrations
-/src/Deed/Deed.Infrastructure/Persistence/Migrations
 src/WebUI/deno.lock
 /docs
 /.impeccable

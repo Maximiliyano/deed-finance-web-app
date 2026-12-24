@@ -79,7 +79,7 @@ public sealed class BankCategorySuggesterTests
         // Assert
         result.Should().NotBeNull();
         result!.Name.Should().Be("Other");
-        _repository.Received(1).Create(Arg.Is<Category>(c => c.Name == "Other" && c.Type == CategoryType.Expenses && c.CreatedBy == "System"));
+        _repository.Received(1).Create(Arg.Is<Category>(c => c.Name == "Other" && c.Type == CategoryType.Expenses && c.CreatedBy == "System" && c.Icon == "fa-ellipsis" && c.Color == "#78716C"));
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
         await _cache.Received().RemoveAsync(CacheKeys.Category(CategoryType.Expenses, false), Arg.Any<CancellationToken>());
     }

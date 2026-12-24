@@ -31,7 +31,7 @@
         <h2>Currency</h2>
         <i class="fas fa-chevron-down profile-chevron" aria-hidden="true"></i>
       </summary>
-      <form class="settings-form" [formGroup]="settingsForm" (ngSubmit)="saveCurrency()">
+      <form class="settings-form" [formGroup]="settingsForm">
         <div class="form-group">
           <label class="form-label" for="currency">Main currency</label>
           <select id="currency" class="input" formControlName="currency">
@@ -39,11 +39,6 @@
               <option [value]="c">{{ c }}</option>
             }
           </select>
-        </div>
-        <div class="settings-footer">
-          <button type="submit" class="btn btn-primary btn-sm" [disabled]="settingsForm.invalid || savingSettings">
-            Save
-          </button>
         </div>
       </form>
     </details>
@@ -320,7 +315,7 @@
         <h2>Summary email</h2>
         <i class="fas fa-chevron-down profile-chevron" aria-hidden="true"></i>
       </summary>
-      <form class="settings-form" [formGroup]="notificationForm" (ngSubmit)="saveNotifications()">
+      <form class="settings-form" [formGroup]="notificationForm">
         <label class="toggle-row">
           <span class="toggle-info">
             <span class="toggle-label">Email notifications</span>
@@ -363,13 +358,31 @@
             </p>
           }
         }
-
-        <div class="settings-footer">
-          <button type="submit" class="btn btn-primary btn-sm" [disabled]="savingSettings">Save</button>
-        </div>
       </form>
     </details>
   </div>
+
+  @if (changed()) {
+    <div class="save-bar" role="region" aria-label="Unsaved changes">
+      <span class="save-bar-text">
+        <i class="fas fa-pen-to-square" aria-hidden="true"></i>
+        You have unsaved changes
+      </span>
+      <div class="save-bar-actions">
+        <button type="button" class="btn btn-secondary btn-sm" [disabled]="savingSettings" (click)="cancelChanges()">
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary btn-sm"
+          [disabled]="settingsForm.invalid || savingSettings"
+          (click)="saveChanges()"
+        >
+          Save
+        </button>
+      </div>
+    </div>
+  }
 } @else {
   <div class="empty-state">
     <i class="fas fa-circle-exclamation empty-icon"></i>

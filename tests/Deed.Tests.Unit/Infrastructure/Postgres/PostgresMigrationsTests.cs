@@ -1,5 +1,4 @@
 using Deed.Infrastructure.Persistence;
-using Deed.Infrastructure.Persistence.Constants;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,7 +13,7 @@ public sealed class PostgresMigrationsTests
     {
         // Arrange
         var builder = new DbContextOptionsBuilder<DeedDbContext>();
-        builder.UseDeedDatabase(DatabaseProvider.PostgreSql, FakeConnection);
+        builder.UseDeedDatabase(FakeConnection);
 
         using var context = new DeedDbContext(builder.Options);
 

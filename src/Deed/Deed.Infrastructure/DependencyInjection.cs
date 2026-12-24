@@ -213,7 +213,7 @@ public static class DependencyInjection
             var databaseSettings = configuration.GetValue<string>(ConfigurationKeys.DatabaseConnection);
             var auditableInterceptor = sp.GetRequiredService<UpdateAuditableEntitiesInterceptor>();
 
-            options.UseDeedDatabase(DeedDatabaseProviderReader.Read(configuration), databaseSettings)
+            options.UseDeedDatabase(databaseSettings)
                 .ConfigureWarnings(w =>
                     w.Ignore(RelationalEventId.PendingModelChangesWarning))
                 .AddInterceptors(auditableInterceptor);

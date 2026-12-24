@@ -22,6 +22,8 @@ internal sealed class BankCategorySuggester(
 {
     private const string OtherExpenseName = "Other";
     private const string OtherIncomeName = "Other income";
+    private const string OtherIcon = "fa-ellipsis";
+    private const string OtherColor = "#78716C";
 
     private readonly Dictionary<CategoryType, IReadOnlyList<CategoryResponse>> _loaded = [];
 
@@ -78,6 +80,8 @@ internal sealed class BankCategorySuggester(
             {
                 Name = type == CategoryType.Expenses ? OtherExpenseName : OtherIncomeName,
                 Type = type,
+                Icon = OtherIcon,
+                Color = OtherColor,
                 CreatedBy = SystemUser.Name
             };
 

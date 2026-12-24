@@ -13,4 +13,5 @@ public sealed record UserSettingsResponse(
     bool BankAlertsEmailEnabled,
     bool UtilityBillReminderEnabled,
     string? UtilityBillReminderCron,
-    string? TimeZoneId);
+    string? TimeZoneId,
+    bool KeepBalanceOnConvert = false);

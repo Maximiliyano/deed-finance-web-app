@@ -20,4 +20,6 @@ export interface BankNotification {
   suggestedCategoryId?: number | null;
   suggestedCategoryName?: string | null;
   heldUntil?: string | null;
+  counterpartyAccount?: string | null;
+  reviewReason?: string | null;
 }

@@ -399,6 +399,14 @@ export class BudgetChartsComponent {
     this.actions.duplicate(this.kind(), item);
   }
 
+  protected convertTransaction(item: BreakdownItem): void {
+    this.actions.convertToTransfer(this.kind(), item);
+  }
+
+  protected recordTransaction(item: BreakdownItem): void {
+    this.actions.recordAs(this.kind(), item);
+  }
+
   private section(title: string, tone: string, items: ChartItem[]): MonthSection {
     return { title, tone, items: [...items].sort((a, b) => b.amount - a.amount) };
   }
