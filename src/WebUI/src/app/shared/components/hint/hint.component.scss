@@ -1,10 +1,7 @@
 @use '../../../../assets/scss/mixins.scss' as *;
 
 :host {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
+  display: contents;
   font-weight: 400;
   text-transform: none;
   letter-spacing: normal;
@@ -14,6 +11,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   width: 1.5rem;
   height: 1.5rem;
   padding: 0;
@@ -40,22 +38,28 @@
   }
 }
 
-.hint-popover {
-  position: absolute;
-  top: calc(100% + var(--space-1));
-  left: 0;
-  z-index: 5;
-  width: max-content;
-  max-width: min(20rem, calc(100vw - 3rem));
+.hint-panel {
+  flex: 1 0 100%;
+  box-sizing: border-box;
+  min-width: 0;
+  max-height: 10rem;
   padding: var(--space-3);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  resize: vertical;
   border: 1px solid var(--border-2);
   border-radius: var(--radius-sm);
   background: var(--surface-2);
-  box-shadow: var(--shadow-lg);
   color: var(--text);
   font-size: var(--fs-sm);
+  font-weight: 400;
   line-height: 1.45;
   text-align: left;
   text-wrap: pretty;
-  transform: translateX(var(--hint-shift, 0px));
+  overflow-wrap: anywhere;
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+  }
 }

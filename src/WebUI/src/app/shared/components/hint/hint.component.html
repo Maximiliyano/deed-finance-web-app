@@ -10,7 +10,7 @@
   <i class="fas fa-circle-question" aria-hidden="true"></i>
 </button>
 @if (open()) {
-  <div #popover class="hint-popover" role="note" [id]="id">
+  <div class="hint-panel" role="note" tabindex="0" [id]="id">
     <ng-content />
   </div>
 }
