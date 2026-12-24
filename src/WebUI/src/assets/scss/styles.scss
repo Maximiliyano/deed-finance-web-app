@@ -1424,11 +1424,13 @@ body:has(app-mobile-dock) {
   text-wrap: pretty;
 }
 .with-hint {
-  display: flex;
-  flex-wrap: wrap;
+  display: inline-flex;
   align-items: center;
   gap: var(--space-1);
   min-width: 0;
+}
+.cdk-overlay-container {
+  z-index: 1050;
 }
 .text-muted {
   color: var(--text-muted);

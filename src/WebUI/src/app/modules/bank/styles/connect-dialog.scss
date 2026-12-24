@@ -18,17 +18,13 @@
 
 .label-row {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
   min-height: 1.5rem;
 
   .form-label {
     margin-bottom: 0;
-  }
-
-  .with-hint {
-    flex: 1;
   }
 }
 

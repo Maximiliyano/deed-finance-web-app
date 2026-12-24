@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, ElementRef, HostListener, inject, input, signal } from '@angular/core';
+import { CdkConnectedOverlay, CdkOverlayOrigin, ConnectedPosition } from '@angular/cdk/overlay';
+import { ChangeDetectionStrategy, Component, ElementRef, HostListener, input, signal, viewChild } from '@angular/core';
 
 let nextId = 0;
 
@@ -7,6 +8,7 @@ let nextId = 0;
   templateUrl: './hint.component.html',
   styleUrl: './hint.component.scss',
   standalone: true,
+  imports: [CdkOverlayOrigin, CdkConnectedOverlay],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class HintComponent {
@@ -14,16 +16,19 @@ export class HintComponent {
 
   protected readonly open = signal(false);
   protected readonly id = `hint-${nextId++}`;
+  protected readonly positions: ConnectedPosition[] = [
+    { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top', offsetY: 6 },
+    { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 6 }
+  ];
 
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly button = viewChild.required<ElementRef<HTMLElement>>('button');
 
   protected toggle(): void {
     this.open.update(value => !value);
   }
 
-  @HostListener('document:click', ['$event'])
-  protected closeOnOutsideClick(event: Event): void {
-    if (this.open() && !this.host.nativeElement.contains(event.target as Node)) {
+  protected closeOnOutside(event: MouseEvent): void {
+    if (!this.button().nativeElement.contains(event.target as Node)) {
       this.open.set(false);
     }
   }
@@ -33,6 +38,14 @@ export class HintComponent {
     if (this.open()) {
       event.stopPropagation();
       this.open.set(false);
+    }
+  }
+
+  protected closeOnOverlayEscape(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      this.open.set(false);
+      this.button().nativeElement.focus();
     }
   }
 }

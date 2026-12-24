@@ -39,24 +39,25 @@
 }
 
 .hint-panel {
-  flex: 1 0 100%;
   box-sizing: border-box;
-  min-width: 0;
-  max-height: 10rem;
-  padding: var(--space-3);
+  width: min(20rem, calc(100vw - 1rem));
+  max-height: min(12rem, 60dvh);
+  padding: 0.75rem 0.875rem;
   overflow-y: auto;
   overscroll-behavior: contain;
   resize: vertical;
-  border: 1px solid var(--border-2);
+  border: 1px solid color-mix(in srgb, var(--primary) 40%, var(--border));
   border-radius: var(--radius-sm);
-  background: var(--surface-2);
+  background: color-mix(in srgb, var(--primary) 9%, var(--surface));
+  box-shadow: var(--shadow-md);
   color: var(--text);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-md);
   font-weight: 400;
-  line-height: 1.45;
+  line-height: 1.4;
   text-align: left;
   text-wrap: pretty;
   overflow-wrap: anywhere;
+  animation: toast-in 0.45s var(--ease-spring);
 
   &:focus-visible {
     outline: 2px solid var(--primary);

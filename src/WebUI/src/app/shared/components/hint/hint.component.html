@@ -1,6 +1,9 @@
 <button
+  #button
   type="button"
   class="hint-btn"
+  cdkOverlayOrigin
+  #origin="cdkOverlayOrigin"
   [class.active]="open()"
   [attr.aria-label]="label()"
   [attr.aria-expanded]="open()"
@@ -9,8 +12,19 @@
 >
   <i class="fas fa-circle-question" aria-hidden="true"></i>
 </button>
-@if (open()) {
+<ng-template
+  cdkConnectedOverlay
+  [cdkConnectedOverlayOrigin]="origin"
+  [cdkConnectedOverlayOpen]="open()"
+  [cdkConnectedOverlayPositions]="positions"
+  [cdkConnectedOverlayPush]="true"
+  [cdkConnectedOverlayFlexibleDimensions]="true"
+  [cdkConnectedOverlayViewportMargin]="8"
+  (overlayOutsideClick)="closeOnOutside($event)"
+  (overlayKeydown)="closeOnOverlayEscape($event)"
+  (detach)="open.set(false)"
+>
   <div class="hint-panel" role="note" tabindex="0" [id]="id">
     <ng-content />
   </div>
-}
+</ng-template>
