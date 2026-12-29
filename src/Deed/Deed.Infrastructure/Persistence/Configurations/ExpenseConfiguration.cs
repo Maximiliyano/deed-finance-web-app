@@ -17,7 +17,7 @@ internal sealed class ExpenseConfiguration : IEntityTypeConfiguration<Expense>
         builder.HasQueryFilter(c => !c.IsDeleted);
 
         builder.HasIndex(c => c.IsDeleted)
-            .HasFilter("[IsDeleted] = 0");
+            .HasFilter("\"IsDeleted\" = false");
 
         builder.HasIndex(e => new { e.CreatedBy, e.IsDeleted });
         builder.HasIndex(e => new { e.CapitalId, e.IsDeleted });
@@ -42,7 +42,7 @@ internal sealed class ExpenseConfiguration : IEntityTypeConfiguration<Expense>
             .HasMaxLength(128);
 
         builder.HasIndex(e => new { e.CreatedBy, e.BankExternalId })
-            .HasFilter("[BankExternalId] IS NOT NULL");
+            .HasFilter("\"BankExternalId\" IS NOT NULL");
 
         builder.Property(e => e.CreatedBy)
             .IsRequired()

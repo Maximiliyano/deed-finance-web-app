@@ -1,4 +1,5 @@
 ﻿using Deed.Application.Abstractions.Settings;
+using Deed.Domain.Constants;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
 
@@ -13,7 +14,7 @@ public sealed class User(
 
     public string ActorId => IsAuthenticated
         ? GetValue(AuthClaimTypes.Sub) ?? throw new InvalidOperationException("The authenticated user has no sub claim.")
-        : AuthConstants.DefaultUserName;
+        : SystemUser.Name;
 
     public bool IsImpersonating => ActingUserId is not null;
 
@@ -25,7 +26,7 @@ public sealed class User(
 
     public string? Name => IsAuthenticated ? GetValue(AuthClaimTypes.Name) : null;
 
-    public IReadOnlyCollection<string> Roles => GetValueList(authSettings.Value.RolesClaim);
+    public IReadOnlyCollection<string> Roles => accessor.HttpContext?.User?.FindAll(authSettings.Value.RolesClaim).Select(c => c.Value).ToList() ?? [];
 
     public Uri? PictureUrl
     {
@@ -47,10 +48,5 @@ public sealed class User(
     private string? GetValue(string claimType)
     {
         return accessor.HttpContext?.User?.FindFirst(c => c.Type == claimType)?.Value;
-    }
-
-    private List<string> GetValueList(string claimType)
-    {
-        return accessor.HttpContext?.User?.FindAll(claimType).Select(c => c.Value)?.ToList();
     }
 }

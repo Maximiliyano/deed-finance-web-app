@@ -15,7 +15,7 @@ public sealed class GoalsEndpointTests(DeedApiFactory factory) : IntegrationTest
         {
             title,
             targetAmount = 10000m,
-            currency = 1,
+            currency = "UAH",
             currentAmount = 0m,
             deadline = (string?)null,
             note = (string?)null
@@ -51,7 +51,7 @@ public sealed class GoalsEndpointTests(DeedApiFactory factory) : IntegrationTest
         {
             title,
             targetAmount = 10000m,
-            currency = 1,
+            currency = "UAH",
             currentAmount = 500m,
             deadline = (string?)null,
             note = (string?)null,

@@ -22,10 +22,10 @@ internal sealed class BankConnectionConfiguration : IEntityTypeConfiguration<Ban
 
         builder.HasIndex(c => new { c.CreatedBy, c.Provider, c.AccountIban })
             .IsUnique()
-            .HasFilter("[IsDeleted] = 0");
+            .HasFilter("\"IsDeleted\" = false");
 
         builder.HasIndex(c => c.Status)
-            .HasFilter("[IsDeleted] = 0");
+            .HasFilter("\"IsDeleted\" = false");
 
         builder.Property(c => c.Provider)
             .IsRequired()
@@ -53,7 +53,7 @@ internal sealed class BankConnectionConfiguration : IEntityTypeConfiguration<Ban
             .HasMaxLength(64);
 
         builder.HasIndex(c => c.WebhookKey)
-            .HasFilter("[WebhookKey] IS NOT NULL AND [IsDeleted] = 0");
+            .HasFilter("\"WebhookKey\" IS NOT NULL AND \"IsDeleted\" = false");
 
         builder.Property(c => c.IsExcluded)
             .HasDefaultValue(false);

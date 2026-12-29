@@ -1,5 +1,6 @@
 using Deed.Api.Extensions;
 using Deed.Application.TransferRequests.Commands.Accept;
+using Deed.Application.TransferRequests.Requests;
 using Deed.Domain.Results;
 using MediatR;
 

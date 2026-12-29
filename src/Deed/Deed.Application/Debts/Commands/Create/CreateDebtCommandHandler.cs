@@ -23,15 +23,9 @@ internal sealed class CreateDebtCommandHandler(
         CreateDebtCommand command,
         CancellationToken cancellationToken)
     {
-        if (!user.IsAuthenticated)
+        if (await user.CheckAnonymousLimitAsync(() => repository.CountAsync(new DebtsByUserSpecification(user.Id), cancellationToken)) is { } limit)
         {
-            var count = await repository.CountAsync(
-                new DebtsByUserSpecification(user.Id), cancellationToken).ConfigureAwait(false);
-
-            if (count >= AuthConstants.EntityLimit)
-            {
-                return Result.Failure<int>(DomainErrors.Anonymous.LimitReached);
-            }
+            return Result.Failure<int>(limit);
         }
 
         var debt = command.ToEntity();

@@ -445,6 +445,113 @@ public sealed class BankCategoryResolverTests
         result.Should().BeNull("the fallback is a separate, lower-priority step so a connection default can win");
     }
 
+    [Theory]
+    [InlineData("Subscriptions", "Netflix", null)]
+    [InlineData("Subscriptions", "Spotify", null)]
+    [InlineData("Subscriptions", "Apple.com/bill", null)]
+    [InlineData("Subscriptions", "OpenAI", null)]
+    [InlineData("Subscriptions", "Some shop", 5968)]
+    [InlineData("Insurance", "Страхова компанія", null)]
+    [InlineData("Insurance", "Insurance payment", null)]
+    [InlineData("Insurance", "Some company", 6300)]
+    [InlineData("Insurance", "Some company", 6399)]
+    [InlineData("Pets", "Ветеринарна клініка", null)]
+    [InlineData("Pets", "Зоомагазин Лапа", null)]
+    [InlineData("Pets", "Some shop", 5995)]
+    [InlineData("Pets", "Some clinic", 742)]
+    public void Resolve_NewDefaultExpenseCategory_IsPreferredWhenItExists(
+        string categoryName,
+        string counterparty,
+        int? mcc)
+    {
+        // Arrange
+        var categories = new List<CategoryResponse>(Seed) { Expense(60, categoryName) };
+
+        // Act
+        var result = BankCategoryResolver.Resolve(BankTransactionDirection.Outgoing, mcc, counterparty, null, categories);
+
+        // Assert
+        result.Should().NotBeNull();
+        result!.Id.Should().Be(60);
+        result.Name.Should().Be(categoryName);
+    }
+
+    [Theory]
+    [InlineData("Netflix", null, 6)]
+    [InlineData("Spotify", null, 6)]
+    [InlineData("Страхова компанія", null, null)]
+    [InlineData("Some company", 6300, null)]
+    [InlineData("Ветеринарна клініка", null, 5)]
+    [InlineData("Some shop", 5995, null)]
+    public void Resolve_NewDefaultExpenseCategoryMissing_FallsBackOrReturnsNull(
+        string counterparty,
+        int? mcc,
+        int? expectedId)
+    {
+        // Arrange
+        // Act
+        var result = BankCategoryResolver.Resolve(BankTransactionDirection.Outgoing, mcc, counterparty, null, Seed);
+
+        // Assert
+        var id = result?.Id;
+        id.Should().Be(expectedId);
+    }
+
+    [Theory]
+    [InlineData("Interest", "Банк", "Відсотки на залишок")]
+    [InlineData("Interest", "Bank", "Interest for November")]
+    [InlineData("Freelance", "Upwork", null)]
+    [InlineData("Freelance", "Client", "Freelance project")]
+    [InlineData("Freelance", "Fiverr", null)]
+    [InlineData("Refunds", "Shop", "Повернення коштів")]
+    [InlineData("Refunds", "Shop", "Refund for order")]
+    [InlineData("Refunds", "Shop", "Відшкодування витрат")]
+    public void Resolve_NewDefaultIncomeCategory_IsPreferredWhenItExists(
+        string categoryName,
+        string counterparty,
+        string? purpose)
+    {
+        // Arrange
+        var categories = new List<CategoryResponse>(Seed) { Income(61, categoryName) };
+
+        // Act
+        var result = BankCategoryResolver.Resolve(BankTransactionDirection.Incoming, null, counterparty, purpose, categories);
+
+        // Assert
+        result.Should().NotBeNull();
+        result!.Id.Should().Be(61);
+        result.Name.Should().Be(categoryName);
+    }
+
+    [Theory]
+    [InlineData("Банк", "Відсотки на залишок")]
+    [InlineData("Upwork", null)]
+    [InlineData("Shop", "Повернення коштів")]
+    public void Resolve_NewDefaultIncomeCategoryMissing_ReturnsNull(
+        string counterparty,
+        string? purpose)
+    {
+        // Arrange
+        // Act
+        var result = BankCategoryResolver.Resolve(BankTransactionDirection.Incoming, null, counterparty, purpose, Seed);
+
+        // Assert
+        result.Should().BeNull();
+    }
+
+    [Fact]
+    public void Resolve_NewDefaultIncomeCategory_IsNeverReturnedForAnOutgoingRow()
+    {
+        // Arrange
+        var categories = new List<CategoryResponse>(Seed) { Income(61, "Refunds"), Income(62, "Interest") };
+
+        // Act
+        var result = BankCategoryResolver.Resolve(BankTransactionDirection.Outgoing, null, "Refund interest", null, categories);
+
+        // Assert
+        result.Should().BeNull();
+    }
+
     private static CategoryResponse Expense(
         int id,
         string name)

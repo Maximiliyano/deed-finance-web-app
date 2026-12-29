@@ -1,7 +1,6 @@
 using Deed.Application.Auth;
 using Deed.Application.Capitals.Queries.GetReferences;
 using Deed.Application.Capitals.Specifications;
-using Deed.Domain.Entities;
 using Deed.Domain.Errors;
 using Deed.Domain.Repositories;
 using FluentAssertions;

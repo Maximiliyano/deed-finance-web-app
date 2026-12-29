@@ -7,10 +7,8 @@
     <ProjectGuid>fb214397-4a45-44ea-a297-511d02333b1e</ProjectGuid>
   </PropertyGroup>
   <ItemGroup>
-    <None Include="docker-compose.override.yml">
-      <DependentUpon>docker-compose.yml</DependentUpon>
-    </None>
     <None Include="docker-compose.yml" />
+    <None Include=".env.example" />
     <None Include=".dockerignore" />
   </ItemGroup>
   <ItemGroup>

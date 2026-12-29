@@ -4,6 +4,7 @@ using Deed.Application.Auth;
 using Deed.Application.Categories;
 using Deed.Application.Categories.Response;
 using Deed.Application.Categories.Specifications;
+using Deed.Domain.Constants;
 using Deed.Domain.Entities;
 using Deed.Domain.Enums;
 using Deed.Domain.Repositories;
@@ -21,6 +22,8 @@ internal sealed class BankCategorySuggester(
 {
     private const string OtherExpenseName = "Other";
     private const string OtherIncomeName = "Other income";
+    private const string OtherIcon = "fa-ellipsis";
+    private const string OtherColor = "#78716C";
 
     private readonly Dictionary<CategoryType, IReadOnlyList<CategoryResponse>> _loaded = [];
 
@@ -44,7 +47,7 @@ internal sealed class BankCategorySuggester(
             return [];
         }
 
-        return await CategoriesOfAsync(direction == BankTransactionDirection.Outgoing ? CategoryType.Expenses : CategoryType.Incomes, cancellationToken).ConfigureAwait(false);
+        return await CategoriesOfAsync(direction.ToCategoryType(), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<BankCategorySuggestion?> FallbackAsync(
@@ -66,13 +69,8 @@ internal sealed class BankCategorySuggester(
         BankTransactionDirection direction,
         CancellationToken cancellationToken)
     {
-        var type = direction == BankTransactionDirection.Outgoing ? CategoryType.Expenses : CategoryType.Incomes;
-
-        var stored = (await repository
-            .GetAllAsync(new CategoriesByQuerySpecification([], type: type, includeDeleted: false), cancellationToken)
-            .ConfigureAwait(false))
-            .ToResponses()
-            .ToList();
+        var type = direction.ToCategoryType();
+        var stored = await ReadAsync(type, cancellationToken).ConfigureAwait(false);
 
         var fallback = BankCategoryResolver.ResolveFallback(direction, stored);
 
@@ -82,7 +80,9 @@ internal sealed class BankCategorySuggester(
             {
                 Name = type == CategoryType.Expenses ? OtherExpenseName : OtherIncomeName,
                 Type = type,
-                CreatedBy = AuthConstants.DefaultUserName
+                Icon = OtherIcon,
+                Color = OtherColor,
+                CreatedBy = SystemUser.Name
             };
 
             repository.Create(category);
@@ -109,7 +109,7 @@ internal sealed class BankCategorySuggester(
             return null;
         }
 
-        return await CategoriesOfAsync(notification.Direction == BankTransactionDirection.Outgoing ? CategoryType.Expenses : CategoryType.Incomes, cancellationToken).ConfigureAwait(false);
+        return await CategoriesOfAsync(notification.Direction.ToCategoryType(), cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<IReadOnlyList<CategoryResponse>> CategoriesOfAsync(
@@ -125,27 +125,25 @@ internal sealed class BankCategorySuggester(
         return categories;
     }
 
-    private async Task<IReadOnlyList<CategoryResponse>> LoadAsync(
+    private async Task<List<CategoryResponse>> ReadAsync(
         CategoryType type,
         CancellationToken cancellationToken)
-    {
-        var cacheKey = CacheKeys.Category(type, false);
-
-        var cached = await cache.GetAsync<List<CategoryResponse>>(cacheKey, cancellationToken).ConfigureAwait(false);
-
-        if (cached is not null)
-        {
-            return cached;
-        }
-
-        var categories = (await repository
+        => (await repository
             .GetAllAsync(new CategoriesByQuerySpecification([], type: type, includeDeleted: false), cancellationToken)
             .ConfigureAwait(false))
             .ToResponses()
             .ToList();
 
-        await cache.SetAsync(cacheKey, categories, TimeSpan.FromHours(settings.Value.CategoriesTimespanInHours), cancellationToken).ConfigureAwait(false);
-
-        return categories;
+    private async Task<IReadOnlyList<CategoryResponse>> LoadAsync(
+        CategoryType type,
+        CancellationToken cancellationToken)
+    {
+        return await cache
+            .GetOrCreateAsync(
+                CacheKeys.Category(type, false),
+                TimeSpan.FromHours(settings.Value.CategoriesTimespanInHours),
+                () => ReadAsync(type, cancellationToken),
+                cancellationToken)
+            .ConfigureAwait(false);
     }
 }

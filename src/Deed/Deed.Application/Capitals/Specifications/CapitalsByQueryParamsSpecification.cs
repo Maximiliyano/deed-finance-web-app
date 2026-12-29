@@ -3,7 +3,6 @@ using System.Linq.Expressions;
 using Deed.Application.Abstractions;
 using Deed.Domain.Constants;
 using Deed.Domain.Entities;
-using Microsoft.EntityFrameworkCore;
 
 namespace Deed.Application.Capitals.Specifications;
 
@@ -39,13 +38,17 @@ internal sealed class CapitalsByQueryParamsSpecification : BaseSpecification<Cap
             ? c => c.CreatedBy == createdBy
             : null;
 
+        var upperTerm = searchTerm?.ToUpperInvariant() ?? string.Empty;
+
+#pragma warning disable CA1304, CA1311, CA1862
         Expression<Func<Capital, bool>>? additionalFilter = !string.IsNullOrWhiteSpace(searchTerm)
-            ? c => EF.Functions.Like(c.Name, $"%{EscapeLikePattern(searchTerm)}%")
+            ? c => c.Name.ToUpper().Contains(upperTerm)
             : filterBy switch
             {
                 FilterKeysConstants.OnlyForSavings => c => !c.OnlyForSavings,
                 _ => null
             };
+#pragma warning restore CA1304, CA1311, CA1862
 
 #pragma warning disable CA1508
         return userFilter is not null && additionalFilter is not null
@@ -53,9 +56,6 @@ internal sealed class CapitalsByQueryParamsSpecification : BaseSpecification<Cap
             : userFilter ?? additionalFilter;
 #pragma warning restore CA1508
     }
-
-    private static string EscapeLikePattern(string value)
-        => value.Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]");
 
     private static Expression<Func<Capital, object>> GetSortProperties(string? sortBy)
     {

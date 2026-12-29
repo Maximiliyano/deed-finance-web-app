@@ -15,7 +15,7 @@ public sealed class DebtsEndpointTests(DeedApiFactory factory) : IntegrationTest
         {
             item,
             amount = 1500m,
-            currency = 2,
+            currency = "USD",
             source = "John",
             recipient = "Me",
             borrowedAt = "2026-01-01T00:00:00+00:00",
@@ -55,7 +55,7 @@ public sealed class DebtsEndpointTests(DeedApiFactory factory) : IntegrationTest
         {
             item,
             amount = 1500m,
-            currency = 2,
+            currency = "USD",
             source = "John",
             recipient = "Me",
             borrowedAt = "2026-01-01T00:00:00+00:00",

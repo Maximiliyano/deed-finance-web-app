@@ -1,8 +1,9 @@
+using Deed.Application.Abstractions;
 using Deed.Application.Abstractions.Messaging;
 using Deed.Application.Auth;
+using Deed.Application.BankNotifications;
 using Deed.Application.Expenses.Responses;
 using Deed.Application.Expenses.Specifications;
-using Deed.Domain.Enums;
 using Deed.Domain.Repositories;
 using Deed.Domain.Results;
 
@@ -10,7 +11,8 @@ namespace Deed.Application.Expenses.Queries.GetAll;
 
 internal sealed class GetExpensesByCategoryHandler(
     IUser user,
-    IExpenseRepository repository)
+    IExpenseRepository repository,
+    BankRowInfoLoader bankRows)
     : IQueryHandler<GetExpensesByCategoryQuery, IEnumerable<CategoryExpenseResponse>>
 {
     public async Task<Result<IEnumerable<CategoryExpenseResponse>>> Handle(
@@ -18,12 +20,14 @@ internal sealed class GetExpensesByCategoryHandler(
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNullOrEmpty(user.Id);
-        var expenses = await repository.GetAllAsync(new ExpenseByQueriesSpecification(user.Id, query.CapitalId, ToOffset(query.PeriodStart), ToOffset(query.PeriodEnd)), cancellationToken).ConfigureAwait(false);
+        var expenses = await repository.GetAllAsync(new ExpenseByQueriesSpecification(user.Id, query.CapitalId, query.PeriodStart?.ToUtcOffset(), query.PeriodEnd?.ToUtcOffset()), cancellationToken).ConfigureAwait(false);
 
         if (!expenses.Any())
         {
             return Result.Success(Enumerable.Empty<CategoryExpenseResponse>());
         }
+
+        var bank = await bankRows.LoadAsync(expenses.Select(e => e.BankExternalId), cancellationToken).ConfigureAwait(false);
 
         var totalSum = expenses.Sum(e => e.Amount);
 
@@ -48,14 +52,11 @@ internal sealed class GetExpensesByCategoryHandler(
                     category?.MonthlyLimit ?? 0m,
                     category?.Icon,
                     category?.Color,
-                    g.ToResponses()
+                    g.ToResponses(bank)
                 );
 
             });
 
         return Result.Success(grouped);
     }
-
-    private static DateTimeOffset? ToOffset(DateTime? value) =>
-        value.HasValue ? new DateTimeOffset(value.Value) : null;
 }

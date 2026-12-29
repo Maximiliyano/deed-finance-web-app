@@ -33,20 +33,7 @@ internal sealed class UpsertUserSettingsCommandHandler(
                 return Result.Success();
             }
 
-            existing.Currency = Enum.Parse<CurrencyType>(command.Currency);
-            existing.Theme = Enum.Parse<ThemeType>(command.Theme);
-            existing.BalanceReminderEnabled = command.BalanceReminderEnabled;
-            existing.BalanceReminderCron = command.BalanceReminderCron;
-            existing.ExpenseReminderEnabled = command.ExpenseReminderEnabled;
-            existing.ExpenseReminderCron = command.ExpenseReminderCron;
-            existing.DebtReminderEnabled = command.DebtReminderEnabled;
-            existing.DebtReminderCron = command.DebtReminderCron;
-            existing.UtilityBillReminderEnabled = command.UtilityBillReminderEnabled;
-            existing.UtilityBillReminderCron = UserSettingsExtensions.NormalizeCron(command.UtilityBillReminderCron);
-            existing.TimeZoneId = UserSettingsExtensions.NormalizeTimeZone(command.TimeZoneId);
-            existing.EmailNotificationsEnabled = command.EmailNotificationsEnabled;
-            existing.BankAlertsEmailEnabled = command.BankAlertsEmailEnabled;
-            existing.AiCategorySuggestionsEnabled = command.AiCategorySuggestionsEnabled;
+            existing.ApplyUpdate(command);
 
             if (!user.IsImpersonating)
             {
@@ -79,6 +66,6 @@ internal sealed class UpsertUserSettingsCommandHandler(
         existing.TimeZoneId == UserSettingsExtensions.NormalizeTimeZone(command.TimeZoneId) &&
         existing.EmailNotificationsEnabled == command.EmailNotificationsEnabled &&
         existing.BankAlertsEmailEnabled == command.BankAlertsEmailEnabled &&
-        existing.AiCategorySuggestionsEnabled == command.AiCategorySuggestionsEnabled &&
+        existing.KeepBalanceOnConvert == command.KeepBalanceOnConvert &&
         (user.IsImpersonating || existing.Email == user.Email);
 }

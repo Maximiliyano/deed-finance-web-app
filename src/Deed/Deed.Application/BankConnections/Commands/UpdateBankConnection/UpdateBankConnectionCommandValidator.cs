@@ -10,7 +10,7 @@ internal sealed class UpdateBankConnectionCommandValidator : AbstractValidator<U
             .GreaterThan(0);
 
         RuleFor(c => c.Label)
-            .MaximumLength(64);
+            .MaximumLength(BankConnectionExtensions.MaxLabelLength);
 
         RuleFor(c => c.CapitalId)
             .GreaterThan(0)

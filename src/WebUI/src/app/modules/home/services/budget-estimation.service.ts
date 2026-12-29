@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable, catchError, map, tap, throwError } from 'rxjs';
+import { BehaviorSubject, Observable, catchError, map, switchMap, tap, throwError } from 'rxjs';
 import { BudgetEstimation } from '../models/budget-estimation';
 import { QueryTimeRange } from '../models/query-time-range';
 import { CapitalResponse } from '../../capital/models/capital-response';
@@ -16,7 +16,11 @@ export class BudgetEstimationService {
   private readonly state$ = new BehaviorSubject<BudgetEstimation[]>([]);
   readonly estimations$ = this.state$.asObservable();
 
+  private lastQuery: QueryTimeRange | null = null;
+
   load(query: QueryTimeRange): Observable<BudgetEstimation[]> {
+    this.lastQuery = query;
+
     return this.http.post<BudgetEstimation[]>(`${this.baseUrl}/all`, query).pipe(tap(items => this.state$.next(items)));
   }
 
@@ -44,7 +48,11 @@ export class BudgetEstimationService {
       isCancelled: false,
       plannedFor: request.plannedFor,
       repeatMonthly: request.repeatMonthly ?? false,
-      goalId: request.goalId ?? null
+      goalId: request.goalId ?? null,
+      budgetAmountInUserCurrency: request.budgetAmount,
+      capitalCurrency: capital?.currency ?? null,
+      capitalLeft: null,
+      percentOfCapital: 0
     };
 
     this.state$.next([...previous, optimistic]);
@@ -58,6 +66,12 @@ export class BudgetEstimationService {
         return throwError(() => err);
       })
     );
+  }
+
+  recalculateCurrency(capitalId: number): Observable<number> {
+    return this.http
+      .post<number>(`${this.baseUrl}/recalculate-currency`, { capitalId })
+      .pipe(switchMap(count => (this.lastQuery ? this.load(this.lastQuery).pipe(map(() => count)) : [count])));
   }
 
   update(id: number, request: UpdateBudgetEstimationRequest): Observable<void> {

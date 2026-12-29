@@ -24,7 +24,6 @@ Built with Clean Architecture (ASP.NET Core 10 + CQRS/MediatR) and an Angular 20
 | **Bank transactions** | The bank page has one tab per bank, account and currency filters, a summary (in, out, net, by day/month/year, where money came from and went, exchanges shown separately) and a paged list. History is imported in the background, up to 10 years, and can be cancelled. |
 | **User settings & reminders** | Main currency plus optional e-mail reminders (balance summary, expense logging, unpaid debts) on user-defined cron schedules, plus a separate utility-bill report (overdue and due within 5 days) on its own preset or custom cron schedule. Schedules run in a time zone you choose in the profile (UTC when none is set). |
 | **Bank capitals & imports** | A bank account can get a managed capital that follows the bank balance and cannot be edited by hand; categories are suggested from the Monobank MCC and keywords, each transaction shows the balance left, and history imports show progress with Cancel in the notification bell. |
-| **AI category suggestions** | Optional and off by default (`AnthropicSettings` in `appsettings.json` plus a profile opt-in): for pending bank transactions that no rule or keyword recognises, the merchant name, bank category code and direction are sent to Claude to suggest a category. The suggestion is only shown (marked "AI suggestion"), never applied automatically. |
 | **Statement import (XLSX)** | One import button in the capitals panel reads a bank statement spreadsheet (date, category, card, description, amount in card currency, card currency, amount in transaction currency, transaction currency, rest at the end of the period, rest currency). For every card in the file you choose to update one of your capitals or create a new one, pick what happens to the balance (leave it, add the rows, or set it to the statement's rest) and tick the rows. Rows that were already imported, or look like entries you added, are flagged, and the bank's category is used when you have a category with the same name. The file is read in memory and never stored. |
 | **Anonymous demo mode** | Most endpoints work without signing in. Anonymous visitors share the `System` user and are limited to **3 created items per entity**; signing in removes the limit. |
 | **Recently deleted** | Capitals, expenses, incomes, transfers, goals, debts, budget items and utility bills you delete are kept for 6 months. The "Recently deleted" page (`/deleted`, also linked from the profile) lists them with the time left and a Restore button. Restoring puts the balance change back; an item whose capital or category is deleted explains what to restore first, and restoring a capital also brings back the records deleted with it. |
@@ -32,8 +31,8 @@ Built with Clean Architecture (ASP.NET Core 10 + CQRS/MediatR) and an Angular 20
 
 ## Tech stack
 
-- **Backend:** ASP.NET Core 10 (Minimal APIs), EF Core 10 (SQL Server), MediatR (CQRS), FluentValidation, Quartz.NET (background jobs), Serilog, Polly/`Microsoft.Extensions.Http.Resilience`, Swashbuckle (Swagger), health checks.
-- **Infrastructure:** SQL Server 2022, Redis 7 (distributed cache), SMTP (e-mail), Auth0 (OpenID Connect).
+- **Backend:** ASP.NET Core 10 (Minimal APIs), EF Core 10 (PostgreSQL), MediatR (CQRS), FluentValidation, Quartz.NET (background jobs), Serilog, Polly/`Microsoft.Extensions.Http.Resilience`, Swashbuckle (Swagger), health checks.
+- **Infrastructure:** PostgreSQL 17, Redis 7 (distributed cache), SMTP (e-mail), Auth0 (OpenID Connect).
 - **Frontend:** Angular 20 (NgModules + standalone components), SCSS with CSS custom properties, Font Awesome 7, Inter font, RxJS.
 - **Tests:** xUnit, NSubstitute, FluentAssertions, `Microsoft.AspNetCore.Mvc.Testing`.
 - **Delivery:** Docker / Docker Compose, GitHub Actions, Fly.io (API), Netlify (UI).
@@ -51,10 +50,10 @@ Built with Clean Architecture (ASP.NET Core 10 + CQRS/MediatR) and an Angular 20
 │   └── WebUI                      # Angular SPA (+ nginx.conf, Dockerfile, Netlify proxy function)
 ├── tests
 │   ├── Deed.Tests.Unit            # Handler/validator/job unit tests (CI runs these)
-│   ├── Deed.Tests.Integration     # Endpoint tests against a real SQL Server (WebApplicationFactory)
+│   ├── Deed.Tests.Integration     # Endpoint tests against a real PostgreSQL (WebApplicationFactory)
 │   └── Deed.Tests.Common          # Shared test helpers (MockHttpMessageHandler)
 ├── .github/workflows              # backend-deploy, frontend-deploy, claude
-├── docker-compose.yml             # SQL Server + Redis + API (+ UI via profiles)
+├── docker-compose.yml             # one stack: API + PostgreSQL + Redis (+ UI, backup, tunnel via profiles)
 ├── fly.toml                       # Fly.io app config for the API
 ├── Directory.Build.props          # net10.0, nullable, warnings-as-errors, SonarAnalyzer
 └── CLAUDE.md                      # Conventions for AI coding assistants
@@ -94,32 +93,34 @@ HTTP request
 
 - .NET SDK 10.0 (`src/Deed/global.json`)
 - Node.js 20+ and npm
-- Docker (for SQL Server and Redis)
+- Docker (for PostgreSQL and Redis)
 - `dotnet-ef` CLI: `dotnet tool install --global dotnet-ef`
 - An Auth0 application (domain, client id/secret, API audience) if you want to sign in
 
 ### 1. Start dependencies / full backend with Docker
 
+There is one compose file and one `deed.api` service for every environment. Everything that differs comes from a git-ignored `.env` file (copy `.env.example`, at least `POSTGRES_PASSWORD` is required); no password lives in the repository.
+
 ```bash
-# SQL Server (host port 8002) + Redis (6379) + API (8000 http / 8001 https)
-docker compose up -d
+cp .env.example .env            # then set POSTGRES_PASSWORD (and the Auth0 values to sign in)
 
-# Full stack with the UI served by nginx on http://localhost:4200
-docker compose --profile prod up --build
+# API (http://localhost:8000) + PostgreSQL (127.0.0.1:8003) + Redis; the schema is created on start
+docker compose up -d --build
 
-# Full stack with ng serve (HMR) - see "Known limitations" below
-docker compose --profile dev up --build
+# plus the nginx-served UI on http://localhost:4200
+docker compose --profile ui up -d --build
 ```
 
-The compose `Development` override mounts your user secrets and dev HTTPS certificates into the API container (`%APPDATA%/Microsoft/UserSecrets`, `%APPDATA%/ASP.NET/Https`).
+The API container listens on 8080 and is published on `API_PORT` (default 8000), which is also where `ng serve` proxies `/api` (`src/WebUI/proxy.conf.json`). `ASPNETCORE_ENVIRONMENT` defaults to `Development` (no HTTPS redirect, Swagger); set it to `Production` behind a TLS proxy or tunnel. If `ng serve` answers 500 and the API log stays empty, nothing is listening on `localhost:8000`: run `docker compose ps` and check that the API is healthy.
 
 ### 2. Run the API without Docker
 
-Start only the infrastructure (`docker compose up -d deed.db deed.redis`) and point the API at it. `appsettings.Development.json` uses the Docker host name `deed.db`, so override the connection string when running on the host:
+Start only the infrastructure (`docker compose up -d deed.postgres deed.redis`) and give the API the connection string through user secrets or the environment, never through a committed file:
 
 ```bash
-export DatabaseConnection="Server=localhost,8002; Database=DeedDB; User Id=sa; Password=Passw0rd.; TrustServerCertificate=True"
-dotnet run --project src/Deed/Deed.Api --launch-profile http
+cd src/Deed/Deed.Api
+dotnet user-secrets set DatabaseConnection "Host=localhost;Port=8003;Database=deed;Username=<POSTGRES_USER>;Password=<POSTGRES_PASSWORD>"
+dotnet run --launch-profile http
 ```
 
 - API: `http://localhost:8000`, Swagger UI: `http://localhost:8000/swagger` (Development only).
@@ -151,7 +152,7 @@ Backend settings come from `appsettings*.json`, user secrets and environment var
 
 | Key | Purpose |
 | --- | --- |
-| `DatabaseConnection` | SQL Server connection string. |
+| `DatabaseConnection` | PostgreSQL connection string (Npgsql format). |
 | `ConnectionStrings:Redis` | Redis (`host:port` or `redis[s]://:password@host:port`). Default `localhost:6379`; Compose sets `deed.redis:6379`. |
 | `AuthSettings:{Domain,ClientId,ClientSecret,Audience,RolesClaim}` | Auth0 OpenID Connect settings. `RolesClaim` (`https://deed-app/roles`) is the custom claim that carries the roles. |
 | `WebUrlSettings:{UIUrl,AllowedHeaders,AllowedMethods}` | Frontend origin used for CORS (credentials allowed) and post-login/logout redirects. |
@@ -202,7 +203,7 @@ All routes are prefixed with `/api`. Request/response bodies are JSON; errors ar
 | User | `GET /auth/login`, `GET /auth/logout`, `GET /users/me`, `GET /user-settings`, `PUT /user-settings` |
 | Deleted items (signed-in) | `GET /deleted-items` (`retentionMonths`, `items[]` with `kind`, `id`, `title`, `details`, `amount`, `currency`, `direction`, `deletedAt`, `expiresAt`, `restoreBlockedReason`), `POST /deleted-items/{kind}/{id}/restore` (`kind`: `Capital`, `Expense`, `Income`, `Transfer`, `Goal`, `Debt`, `BudgetEstimation`, `UtilityBill`; returns `{restored}`) |
 
-Operational endpoints (no `/api` prefix): `GET /health/live` (liveness, no dependency checks) and `GET /health` (SQL Server + Redis checks).
+Operational endpoints (no `/api` prefix): `GET /health/live` (liveness, no dependency checks) and `GET /health` (PostgreSQL + Redis checks).
 
 ## Background jobs (Quartz.NET)
 
@@ -222,16 +223,16 @@ Reminders require `EmailNotificationsEnabled`, an e-mail address and a working `
 ## Testing
 
 - **Unit tests** (`tests/Deed.Tests.Unit`): one test class per handler/validator/job, `Arrange / Act / Assert` comments, `NSubstitute` mocks for all dependencies, `FluentAssertions`. Run with `dotnet test tests/Deed.Tests.Unit`. This is what CI runs.
-- **Integration tests** (`tests/Deed.Tests.Integration`): boot the real API through `WebApplicationFactory` with a fake auth handler (user `integration-test-user`), Quartz and health checks removed, and a throwaway `DeedDB_IntegrationTests` database that is dropped, migrated and dropped again by the fixture. They need SQL Server on `localhost,8002` (`docker compose up -d deed.db`) and EF migrations present locally. Not run in CI.
+- **Integration tests** (`tests/Deed.Tests.Integration`): boot the real API through `WebApplicationFactory` with a fake auth handler (user `integration-test-user`), Quartz and health checks removed, and a throwaway `deed_integration_tests` database that is dropped, migrated and dropped again by the fixture. They need PostgreSQL on `localhost:8003` (`docker compose up -d deed.postgres`); the connection is the `DatabaseConnection` environment variable, else the `POSTGRES_*` values of your `.env` (so the compose container works without any setup), else `DatabaseConnection` in `tests/Deed.Tests.Integration/appsettings.Testing.json` (user `deed`, password `deed`) and the role needs `CREATEDB` (`scripts/setup-database.sh --for-tests` prepares it). A 5xx answer fails the test with the response body, and outside Production the problem details carry the exception type and message. The CI job `postgres-tests` runs the provider tests.
 - **Frontend:** Karma/Jasmine is configured (`ng test`), but no spec files exist yet. `ng lint` runs ESLint with the Angular rules.
 
 ## CI/CD and hosting
 
 | Part | Hosting | Pipeline |
 | --- | --- | --- |
-| Backend API | [Fly.io](https://fly.io) app `deed-api` (region `cdg`, rolling deploys, 1 shared CPU / 1 GB, health check `/health/live` on port 8080) | `.github/workflows/backend-deploy.yml`: build + unit tests on PRs and `master`; on `master` runs `flyctl deploy --remote-only` (secret `FLY_API_TOKEN`). |
+| Backend API | Google Cloud `e2-micro` VM (Always Free, Docker, Cloudflare Tunnel; see "Free hosting on a Google Cloud e2-micro") | `.github/workflows/backend-deploy.yml`: build + unit tests on PRs and `master`; on `master` builds the image, pushes it to `ghcr.io/<owner>/deed-api` and runs `docker compose pull` + `up -d` on the VM over SSH (secrets `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_PATH`, `API_URL`). |
 | Frontend | [Netlify](https://www.netlify.com) | `.github/workflows/frontend-deploy.yml`: `ng build --configuration=production` on PRs and `master`; on `master` publishes `dist/deed/browser` (secrets `NETLIFY_AUTH_TOKEN`, `NETLIFY_SITE_ID`). |
-| Database | FreeAspNetHosting (SQL Server) | Connection string supplied through `DatabaseConnection`. |
+| Database | Aiven free PostgreSQL (see the PostgreSQL section) | Connection string supplied through `DatabaseConnection`. |
 | AI assistant | GitHub Action `claude.yml` | Responds to `@claude` mentions in issues/PRs (secret `ANTHROPIC_API_KEY`). |
 
 On Netlify the SPA talks to the API through the serverless function `src/WebUI/netlify/functions/api.mts`, which proxies `/api/*`, `/signin-oidc` and `/signout-callback-oidc` to `BACKEND_URL` and adds an `X-Internal-Proxy-Key` header (`PROXY_SECRET`). This keeps the auth cookie first-party to the Netlify domain. `src/WebUI/src/_redirects` provides the SPA fallback. In the nginx image, `/api/` is proxied to `deed.api:8000` instead.
@@ -240,40 +241,120 @@ On Netlify the SPA talks to the API through the serverless function `src/WebUI/n
 
 <h2>Creating migrations</h2>
 
-> **Note:** the `Persistence/Migrations` folder is git-ignored, so a fresh clone has **no migrations**. Generate the initial one locally before running the API (Development applies pending migrations on startup) or the integration tests.
+> **Note:** PostgreSQL is the only database. Its migrations live in the **tracked** project `src/Deed/Deed.Infrastructure.Postgres`, so a fresh clone already has them.
 
-1. To create a migration, open the repository root in a terminal.
+1. To create a migration, open the repository root in a terminal and install the EF Core tools once: `dotnet tool install --global dotnet-ef`.
 
-1.1. Install EF Core tools for CLI:
+2. Set `DEED_DESIGN_CONNECTION` to a PostgreSQL connection string (the design-time factory has no default) and run, with the desired name instead of `Template`:
 '<code>
-dotnet tool install --global dotnet-ef
+dotnet ef migrations add Template --project src/Deed/Deed.Infrastructure.Postgres --startup-project src/Deed/Deed.Infrastructure.Postgres --output-dir Migrations
 </code>'
-
-2. The next step is to delete the old migrations (if it has the same name of yours), if any, and that is the folder '<b>Migrations</b>' and enter:
-'<code>
-dotnet ef migrations add Template --startup-project src/Deed/Deed.Api --project src/Deed/Deed.Infrastructure --output-dir Persistence/Migrations
-</code>', instead of '<b>Template</b>' specify the desired name. After that, a new folder '<b>Migrations</b>' will appear with the current date and a snapshot of the database.
 
 <h2>DB update via migrations</h2>
 
 '<code>
-dotnet ef database update --project src\Deed\Deed.Infrastructure\Deed.Infrastructure.csproj --startup-project src\Deed\Deed.Api\Deed.Api.csproj --context DeedDbContext
+dotnet ef database update --project src/Deed/Deed.Infrastructure.Postgres --startup-project src/Deed/Deed.Infrastructure.Postgres
 </code>'
 
-Seed data (4 capitals from `capitals.json`, 16 categories from `categories.json`) is declared with `HasData` in the entity configurations and is therefore part of the generated migration.
+Seed data (15 categories from `categories.json`; no capitals are seeded) is declared with `HasData` in the entity configurations and is therefore part of the baseline migration.
 
-Production does **not** migrate on startup (only Development does), so run `dotnet ef database update` against the production database as part of a release.
+Production does **not** migrate on startup (only Development does, or any environment with `MigrateOnStartup=true`), so run `dotnet ef database update` against the production database as part of a release. For PostgreSQL use `--project src/Deed/Deed.Infrastructure.Postgres --startup-project src/Deed/Deed.Infrastructure.Postgres` with `DEED_DESIGN_CONNECTION` set. An error like `relation "__EFMigrationsHistory" does not exist` means the migrations were never applied to that database.
+
+<h2>PostgreSQL</h2>
+
+PostgreSQL is the only supported database; the connection string is `DatabaseConnection`. Migrations live in the **tracked** project `src/Deed/Deed.Infrastructure.Postgres` (baseline `InitialPostgres` plus `AddPostgresDatabaseObjects`, which installs the database objects below from `Sql/*.sql`).
+
+PostgreSQL specifics (model rules in `Deed.Infrastructure/Persistence/Postgres`, filtered indexes written natively in the entity configurations):
+
+- Filtered indexes use PostgreSQL syntax, for example `"IsDeleted" = false`.
+- Columns that must compare case-insensitively (tag names, bank external ids, IBANs, rule counterparties, capital/category/bill names ...) are `citext` (see `CaseInsensitiveColumns`); free-text searches use `ToUpper().Contains(...)` (the database locale must know the alphabet, e.g. `en_US.UTF-8`, to fold Cyrillic).
+- Specifications always end their `ORDER BY` with the entity `Id`, because PostgreSQL does not return ties in primary-key order; the bank summary loads one slim point per transaction and buckets it by day, month or year in the user's time zone (`UserSettings.TimeZoneId`, UTC when empty) in the handler.
+- `RowVersion` (Capital, TransferRequest) is a `bytea` concurrency token filled by the trigger `deed_set_row_version`.
+- Every `DateTimeOffset` is converted to UTC before it is written (Npgsql rejects other offsets). PostgreSQL keeps microseconds.
+- The procedure `deed_reset_sequences()` moves every identity sequence to `MAX(id)` (called by the migration).
+
+<h3>Local PostgreSQL</h3>
+
+One command creates the role and database, enables `citext` and applies the migrations (`psql` and `dotnet-ef` are needed; run it again at any time, it only creates what is missing):
+
+```bash
+bash scripts/setup-database.sh --port 5432 --admin-password '<postgres superuser password>'   # a PostgreSQL installed on the host
+bash scripts/setup-database.sh --admin-user deed --admin-password '<POSTGRES_PASSWORD>'        # the docker compose container on 8003
+bash scripts/setup-database.sh --help                                                        # all options
+```
+```bash
+# Docker (matches docker-compose, host port POSTGRES_PORT=8003, user POSTGRES_USER=deed, password from .env)
+docker compose up -d deed.postgres
+# Connection string:
+#   Host=localhost;Port=8003;Database=deed;Username=deed;Password=<POSTGRES_PASSWORD>
+```
+
+Rider / DataGrip: add a PostgreSQL data source with host `localhost`, port `8003`, the user and password from `.env` and database `deed`, and tick "Show all databases" if the list only shows `postgres`. If port 8003 is not open, the container is not running (`docker compose ps`). A PostgreSQL installed on the host listens on 5432 and does not contain `deed` unless you create it. The Docker volume keeps the user and password of its first start: after changing them in `.env`, run `docker compose down -v` (this deletes the local data).
+
+Without Docker: install PostgreSQL 17 and its contrib package from your distribution (for example `sudo apt install postgresql-17 postgresql-client-17`; `citext` ships with it), run `bash scripts/setup-database.sh --port 5432 --admin-password <postgres password>` and use `Host=localhost; Port=5432; Database=deed; Username=deed; Password=deed`.
+
+Run the API on it (Development applies the migrations on startup):
+
+```bash
+export DatabaseConnection='Host=localhost;Port=8003;Database=deed;Username=<user>;Password=<password>'
+dotnet run --project src/Deed/Deed.Api
+```
+
+Create or apply PostgreSQL migrations (the design-time factory requires `DEED_DESIGN_CONNECTION`, there is no default):
+
+```bash
+dotnet ef migrations add <Name> --project src/Deed/Deed.Infrastructure.Postgres --startup-project src/Deed/Deed.Infrastructure.Postgres --output-dir Migrations
+dotnet ef database update --project src/Deed/Deed.Infrastructure.Postgres --startup-project src/Deed/Deed.Infrastructure.Postgres
+```
+
+<h3>Self-hosting on a Raspberry Pi 5</h3>
+
+The whole backend (API, PostgreSQL, Redis, daily backups and a Cloudflare tunnel) runs from the same `docker-compose.yml` with the `backup` and `tunnel` profiles. The Dockerfile picks `linux-arm64` or `linux-x64` from the build platform (`TARGETARCH`), so the same file builds for Fly.io and for the Pi.
+
+1. Install Raspberry Pi OS 64-bit and Docker (with the compose plugin) and mount an SSD for the data (`DATA_DIR`, `BACKUP_DIR`); PostgreSQL wears an SD card out.
+2. In Cloudflare Zero Trust create a tunnel, add the public hostname (for example `api.example.com`) with the service `http://deed.api:8080` and copy its token.
+3. Copy `.env.example` to `.env` and fill it in (database password, `PROXY_SECRET`, `ASPNETCORE_ENVIRONMENT=Production`, Auth0 values, UI address, tunnel token, `POSTGRES_DATA`/`BACKUP_DIR` on the SSD).
+4. `docker compose --profile backup --profile tunnel up -d --build` builds the arm64 image on the Pi (a few minutes) and starts everything. `MIGRATE_ON_STARTUP=true` (the default) creates or updates the PostgreSQL schema when the API starts.
+5. Netlify: set `BACKEND_URL` to the tunnel address and keep `PROXY_SECRET` equal to the API's `ProxySettings__Key`. Auth0: update the callback and logout URLs. Set `PUBLIC_API_URL` (becomes `MonobankWebhookSettings__PublicBaseUrl`) so the Monobank webhook keeps working.
+6. To bring existing data along, restore a `pg_dump` into the Pi's database over an SSH tunnel (`ssh -L 8003:127.0.0.1:8003 pi@<host>`, PostgreSQL only listens on the Pi's loopback).
+
+Backups: `deed.backup` writes a `pg_dump` per day (7 daily, 4 weekly, 3 monthly) to `BACKUP_DIR`; copy that folder off the Pi. Updating: `git pull` and re-run the `up -d --build` command. Unlike Fly.io nothing restarts the machine for you, so add a UPS and an external uptime check. The compose file was written without access to a Raspberry Pi or Docker, so run the first start while watching `docker compose logs -f deed.api`.
+
+<h3>Free hosting on a Google Cloud e2-micro</h3>
+
+The Always Free `e2-micro` (1 GB RAM, 2 shared vCPUs, 30 GB standard disk, regions `us-west1`, `us-central1`, `us-east1`; a card is required, re-check the limits on the Google Cloud free tier page) never sleeps, which the Quartz jobs and the Monobank webhook need. It only fits the light pieces, so the layout is: API + Redis + Cloudflare tunnel on the VM, PostgreSQL on Aiven (next section), UI on Netlify.
+
+1. Create the VM (Debian/Ubuntu, standard persistent disk), a $1 budget alert, a 2 GB swapfile, and install Docker with the compose plugin. Clone the repository and copy `.env.example` to `.env`.
+2. In `.env` set `DATABASE_CONNECTION` (Aiven, `SSL Mode=Require`), `API_IMAGE=ghcr.io/<owner>/deed-api:latest`, `ASPNETCORE_ENVIRONMENT=Production`, `CLOUDFLARE_TUNNEL_TOKEN`, `PROXY_SECRET`, `PUBLIC_API_URL`, the Auth0 and SMTP values. `POSTGRES_PASSWORD` is still required by the compose file; any value works because the PostgreSQL container is not started.
+3. Redis is capped at 64 MB with LRU eviction. `ConnectionStrings:Redis` must exist (the API refuses to start without it) but a Redis outage only costs cache hits.
+4. Start once by hand: `docker login ghcr.io`, then `docker compose --profile tunnel up -d --no-deps deed.api deed.redis deed.tunnel` (`--no-deps` keeps the local `deed.postgres` container down). After that every push to `master` deploys through the workflow.
+5. Restore a `pg_dump` of the old data into Aiven if you have one (stop the API first), then point Netlify `BACKEND_URL` and the Auth0 callback and logout URLs at the tunnel hostname.
+6. Add an external uptime check on `/health/live`. The free outbound traffic is small (about 1 GB per month from North America), so never serve the UI from the VM.
+
+<h3>Free hosting for the PostgreSQL database</h3>
+
+Checked against the providers' pricing pages in December 2026, re-check before signing up. The API runs scheduled jobs every 5 and 15 minutes, so the database never idles.
+
+| Provider | Free plan | Fit |
+| --- | --- | --- |
+| Aiven for PostgreSQL | 1 CPU, 1 GB RAM, 1 GB storage, no credit card, daily backups, single node, powers off when idle | Recommended: plain PostgreSQL, stays active because of the jobs |
+| Supabase | 500 MB, 2 active projects, paused after 1 week of inactivity | Fallback; use the session pooler (IPv4) from the VM |
+| Neon | 1 GB per project, 100 compute-hours per month, auto-suspend after 5 min | Not recommended: the 5-minute bank sync keeps the compute awake and uses the monthly quota up |
+
+Use `SSL Mode=Require` in the hosted connection string and create the database in the region closest to the API VM.
+
+Integration tests: `dotnet test tests/Deed.Tests.Integration` (connection from `appsettings.Testing.json`, overridable with the `DatabaseConnection` environment variable). The CI job `postgres-tests` runs `DatabaseProviderBehaviourTests` and `ProviderParityEndpointTests` on a PostgreSQL 17 service. The default `docker compose up -d --build` already runs the API on PostgreSQL (port 8000). The PostgreSQL image must be Debian-based with a UTF-8 locale (`postgres:17`), because `citext` and `ToUpper()` need Unicode case mapping for Cyrillic names.
 
 <h2>Project overview</h2>
 
-- Backend > fly.io
+- Backend > Google Cloud e2-micro (Docker, Cloudflare Tunnel)
 - Frontend > netlify
-- Database > FreeAspNetHosting
+- Database > Aiven PostgreSQL
 
 # Tests
 
 - Unit tests (xUnit, NSubstitute, FluentAssertions) - `dotnet test tests/Deed.Tests.Unit`
-- Integration tests (real SQL Server) - `dotnet test tests/Deed.Tests.Integration`
+- Integration tests (real PostgreSQL) - `dotnet test tests/Deed.Tests.Integration`
 
 # API
 
@@ -287,7 +368,6 @@ Production does **not** migrate on startup (only Development does), so run `dotn
 
 ## Known limitations
 
-- `docker compose --profile dev` references `src/WebUI/Dockerfile.dev`, which is not in the repository; use `ng serve` on the host instead until it is added.
-- `src/Deed/docker-compose*.yml` and `src/Deed/launchSettings.json` are Visual Studio Docker-tooling copies (build context `src/Deed`); the root `docker-compose.yml` is the one to use from the command line.
-- The Docker SQL Server password (`Passw0rd.`) is for local development only.
+- There is a single compose setup at the repo root (`docker-compose.yml`, `docker-compose.dcproj`, `.env.example`); Visual Studio uses the same files through `Deed.slnx`. Secrets live only in the git-ignored `.env`, user secrets or the environment.
+- The integration tests read their connection string from `tests/Deed.Tests.Integration/appsettings.Testing.json`; override it with the `DatabaseConnection` environment variable.
 - `SECURITY.md` describes how to report vulnerabilities.

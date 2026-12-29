@@ -1,5 +1,6 @@
 using Deed.Application.Abstractions.Messaging;
 using Deed.Application.Auth;
+using Deed.Application.Capitals;
 using Deed.Application.Capitals.Specifications;
 using Deed.Application.Exchanges;
 using Deed.Application.Expenses.Specifications;
@@ -25,16 +26,9 @@ internal sealed class PayUtilityBillCommandHandler(
         PayUtilityBillCommand command,
         CancellationToken cancellationToken)
     {
-        if (!user.IsAuthenticated)
+        if (await user.CheckAnonymousLimitAsync(() => expenseRepository.CountAsync(new ExpenseByQueriesSpecification(user.Id), cancellationToken)) is { } limit)
         {
-            var count = await expenseRepository
-                .CountAsync(new ExpenseByQueriesSpecification(user.Id), cancellationToken)
-                .ConfigureAwait(false);
-
-            if (count >= AuthConstants.EntityLimit)
-            {
-                return Result.Failure<int>(DomainErrors.Anonymous.LimitReached);
-            }
+            return Result.Failure<int>(limit);
         }
 
         var bill = await billRepository
@@ -55,14 +49,9 @@ internal sealed class PayUtilityBillCommandHandler(
             return Result.Failure<int>(DomainErrors.General.NotFound(nameof(capital)));
         }
 
-        if (capital.IsManaged)
+        if (capital.GetSpendingBlock() is { } block)
         {
-            return Result.Failure<int>(DomainErrors.Capital.Managed);
-        }
-
-        if (capital.OnlyForSavings)
-        {
-            return Result.Failure<int>(DomainErrors.Capital.ForSavingsOnly);
+            return Result.Failure<int>(block);
         }
 
         var paymentDate = command.PaymentDate ?? DateTimeOffset.UtcNow;

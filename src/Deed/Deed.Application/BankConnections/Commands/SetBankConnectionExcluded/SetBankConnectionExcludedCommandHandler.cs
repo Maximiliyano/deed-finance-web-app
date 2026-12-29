@@ -35,10 +35,7 @@ internal sealed class SetBankConnectionExcludedCommandHandler(
 
         if (command.Excluded)
         {
-            connection.BackfillFrom = null;
-            connection.BackfillCursor = null;
-            connection.BackfillStartedAt = null;
-            connection.BackfillFailures = 0;
+            connection.StopBackfill();
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

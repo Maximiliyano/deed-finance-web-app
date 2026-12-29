@@ -1,0 +1,122 @@
+@let s = state();
+@let c = config();
+<div [id]="c.id" class="card">
+  <div class="card-header panel-head">
+    <h2>
+      <span class="icon-chip chip-{{ c.tone }}"><i class="fas {{ c.headIcon }}"></i></span> {{ c.title }}
+    </h2>
+    <span class="badge badge-{{ c.tone }} panel-total">{{ s.total() | currencySymbol: s.userCurrency() }}</span>
+    <div class="card-header-actions panel-actions">
+      @if (!s.reordering()) {
+        <button type="button" class="btn btn-{{ c.tone }} btn-sm" (click)="s.add()">
+          <i class="fas fa-plus"></i> Add
+        </button>
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm panel-icon"
+          aria-label="Categories"
+          title="Categories"
+          (click)="s.manageCategories()"
+        >
+          <i class="fas fa-tags"></i><span class="btn-label"> Categories</span>
+        </button>
+      }
+      @if (s.canReorder()) {
+        <button
+          type="button"
+          class="btn btn-sm panel-reorder"
+          [class.btn-primary]="s.reordering()"
+          [class.btn-secondary]="!s.reordering()"
+          [class.panel-reorder--done]="s.reordering()"
+          [attr.aria-pressed]="s.reordering()"
+          (click)="s.toggleReorder()"
+        >
+          <i class="fas" [class.fa-check]="s.reordering()" [class.fa-arrows-up-down]="!s.reordering()"></i>
+          {{ s.reordering() ? 'Done' : 'Reorder' }}
+        </button>
+      }
+    </div>
+  </div>
+  @if (s.allGroups().length > 0) {
+    <div class="toolbar">
+      <input
+        class="toolbar-search toolbar-search--grow"
+        type="search"
+        enterkeyhint="search"
+        autocomplete="off"
+        maxlength="40"
+        placeholder="Search category, purpose or tag"
+        aria-label="Search category, purpose or tag"
+        [value]="s.search.input()"
+        (input)="s.search.set($event)"
+      />
+    </div>
+  }
+  @if (s.search.active()) {
+    <div class="filter-note">
+      <i class="fas fa-magnifying-glass"></i> {{ s.matchCount() }} of {{ s.allCount() }}
+      {{ s.allCount() === 1 ? 'transaction matches' : 'transactions match' }}. The total above counts matches only.
+      <button type="button" class="btn btn-ghost btn-sm" (click)="s.search.clear()">Clear search</button>
+    </div>
+  }
+  @if (s.groups().length > 1) {
+    <app-sort-toolbar [options]="s.sortOptions" [value]="s.sortBy()" (changed)="s.sort($event)" />
+  }
+  @if (s.groups().length > 0) {
+    <div class="item-order">
+      <span class="item-order-label">Transactions</span>
+      <div class="segmented item-order-switch" role="group" aria-label="Order of transactions inside a category">
+        <button
+          type="button"
+          class="segmented-btn"
+          [class.active]="s.itemOrder() === 'oldest'"
+          [attr.aria-pressed]="s.itemOrder() === 'oldest'"
+          (click)="s.setItemOrder('oldest')"
+        >
+          <i class="fas fa-arrow-down-1-9" aria-hidden="true"></i> Oldest first
+        </button>
+        <button
+          type="button"
+          class="segmented-btn"
+          [class.active]="s.itemOrder() === 'newest'"
+          [attr.aria-pressed]="s.itemOrder() === 'newest'"
+          (click)="s.setItemOrder('newest')"
+        >
+          <i class="fas fa-arrow-up-9-1" aria-hidden="true"></i> Newest first
+        </button>
+      </div>
+    </div>
+  }
+  <app-panel-state
+    [loading]="s.loading()"
+    [empty]="s.groups().length === 0"
+    [icon]="s.search.active() ? 'fa-magnifying-glass' : c.emptyIcon"
+    [title]="s.search.active() ? 'No matches' : c.emptyTitle"
+    [hint]="
+      s.search.active()
+        ? 'Try another category, purpose or tag. Search covers this period only.'
+        : 'Log one with Add, or switch to another period.'
+    "
+  >
+    <app-category-breakdown
+      [groups]="s.groups()"
+      [currency]="s.userCurrency()"
+      [entity]="c.entity"
+      [tone]="c.tone"
+      [percentFormat]="c.percentFormat"
+      [reorderable]="s.reorderable()"
+      [touchMode]="s.reorderMode.touch()"
+      [reorderActive]="s.reordering()"
+      [autoExpand]="s.search.active()"
+      [readonly]="s.isAnonymous()"
+      [lockedCapitalIds]="s.store.managedCapitalIds()"
+      [capitalNames]="s.capitalNames()"
+      (reordered)="s.reorder($event)"
+      (edit)="s.edit($event)"
+      (removed)="s.remove($event)"
+      (duplicate)="s.duplicate($event)"
+      (convert)="s.convert($event)"
+      (recordAs)="s.recordAs($event)"
+    />
+  </app-panel-state>
+</div>

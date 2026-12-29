@@ -96,26 +96,31 @@ public sealed class BudgetEstimationsEndpointTests(DeedApiFactory factory)
         id.Should().BeGreaterThan(0);
     }
     
-    public static IEnumerable<object[]> EstimationsTestData =>
-    [
-        // Day
-        [
-            new DateTime(2026, 9, 6, 0, 0, 0, DateTimeKind.Utc),
-            new DateTime(2026, 9, 6, 0, 0, 0, DateTimeKind.Utc)
-        ],
+    public static IEnumerable<object[]> EstimationsTestData
+    {
+        get
+        {
+            DateTime today = DateTime.SpecifyKind(DateTime.UtcNow.Date, DateTimeKind.Utc);
 
-        // Month
-        [
-            new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc),
-            new DateTime(2026, 9, 30, 0, 0, 0, DateTimeKind.Utc)
-        ],
+            return
+            [
+                // Day
+                [today, today.AddDays(1)],
 
-        // Year
-        [
-            new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
-            new DateTime(2026, 12, 31, 0, 0, 0, DateTimeKind.Utc)
-        ],
-    ];
+                // Month
+                [
+                    new DateTime(today.Year, today.Month, 1, 0, 0, 0, DateTimeKind.Utc),
+                    new DateTime(today.Year, today.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(1)
+                ],
+
+                // Year
+                [
+                    new DateTime(today.Year, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+                    new DateTime(today.Year + 1, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+                ]
+            ];
+        }
+    }
     
     [Theory]
     [MemberData(nameof(EstimationsTestData))]

@@ -9,19 +9,5 @@ public sealed class DailyMaintenanceJobSetup(
     : IConfigureOptions<QuartzOptions>
 {
     public void Configure(QuartzOptions options)
-    {
-        var jobKey = JobKey.Create(nameof(DailyMaintenanceJob));
-
-        options
-            .AddJob<DailyMaintenanceJob>(jobBuilder => jobBuilder
-            .WithIdentity(jobKey));
-
-        options.AddTrigger(trigger => trigger
-            .ForJob(jobKey)
-            .WithCronSchedule(settings.Value.CronMaintenanceSchedule));
-
-        options.AddTrigger(trigger => trigger
-            .ForJob(jobKey)
-            .StartNow());
-    }
+        => options.AddCronJob<DailyMaintenanceJob>(settings.Value.CronMaintenanceSchedule, runAtStartup: true);
 }

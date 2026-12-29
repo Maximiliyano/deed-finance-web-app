@@ -17,7 +17,7 @@ internal sealed class UtilityBillConfiguration : IEntityTypeConfiguration<Utilit
         builder.HasQueryFilter(b => !b.IsDeleted);
 
         builder.HasIndex(b => b.IsDeleted)
-            .HasFilter("[IsDeleted] = 0");
+            .HasFilter("\"IsDeleted\" = false");
 
         builder.HasIndex(b => new { b.CreatedBy, b.IsDeleted });
 

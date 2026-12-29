@@ -47,7 +47,7 @@ export class AddCapitalDialogComponent implements OnInit {
       {
         label: 'Balance',
         controlName: 'Balance',
-        input: { type: 'number', placeholder: 'Type a balance...' }
+        input: { type: 'number', placeholder: 'Type a balance...', calculator: true, currencyControl: 'Currency' }
       },
       {
         label: 'Currency',

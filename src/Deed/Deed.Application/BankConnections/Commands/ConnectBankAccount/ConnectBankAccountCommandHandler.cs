@@ -21,9 +21,6 @@ internal sealed class ConnectBankAccountCommandHandler(
     IBankConnectionConnector connector)
     : ICommandHandler<ConnectBankAccountCommand>
 {
-    private const int MaxLabelLength = 64;
-    private const int FullHistoryDays = 3650;
-
     public async Task<Result> Handle(
         ConnectBankAccountCommand command,
         CancellationToken cancellationToken)
@@ -67,11 +64,10 @@ internal sealed class ConnectBankAccountCommandHandler(
             Label = label,
             Currency = string.IsNullOrWhiteSpace(account.Currency) ? null : account.Currency,
             Status = BankConnectionStatus.Active,
-            LastSyncAt = now,
-            BackfillFrom = now.AddDays(-FullHistoryDays),
-            BackfillCursor = now,
-            BackfillStartedAt = now
+            LastSyncAt = now
         };
+
+        connection.StartBackfill(now.AddDays(-BankConnectionConnector.FullHistoryDays), now);
 
         connectionRepository.Create(connection);
 
@@ -90,6 +86,6 @@ internal sealed class ConnectBankAccountCommandHandler(
     {
         var label = $"{(string.IsNullOrWhiteSpace(account.Name) ? source.Label : account.Name)} {account.Iban[^4..]}";
 
-        return label.Length <= MaxLabelLength ? label : label[..MaxLabelLength];
+        return label.Length <= BankConnectionExtensions.MaxLabelLength ? label : label[..BankConnectionExtensions.MaxLabelLength];
     }
 }

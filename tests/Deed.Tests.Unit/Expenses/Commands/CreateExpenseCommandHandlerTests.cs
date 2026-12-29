@@ -131,15 +131,20 @@ public sealed class CreateExpenseCommandHandlerTests
 
         var command = new CreateExpenseCommand(capital.Id, 1, 10m, DateTimeOffset.UtcNow, null, ["food", "fun"]);
 
+        Expense? createdExpense = null;
+
         _capitalRepositoryMock.GetAsync(Arg.Any<CapitalByIdSpecification>()).Returns(capital);
         _tagRepositoryMock.GetAllAsync(Arg.Any<ISpecification<Tag>>()).Returns([]);
+        _expenseRepositoryMock.When(r => r.Create(Arg.Any<Expense>())).Do(ci => createdExpense = ci.Arg<Expense>());
 
         // Act
         var result = await _handler.Handle(command, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
-        _tagRepositoryMock.Received(2).Create(Arg.Any<Tag>());
+        createdExpense.Should().NotBeNull();
+        createdExpense!.Tags.Select(t => t.Tag.Name).Should().BeEquivalentTo("food", "fun");
+        createdExpense.Tags.Should().OnlyContain(t => t.Expense == createdExpense);
     }
 
     [Fact]
@@ -169,9 +174,9 @@ public sealed class CreateExpenseCommandHandlerTests
         // Assert
         result.IsSuccess.Should().BeTrue();
 
-        _tagRepositoryMock.Received(1).Create(Arg.Any<Tag>());
-
         createdExpense.Should().NotBeNull();
-        createdExpense!.Tags.Should().ContainSingle(t => t.Tag == existingTag);
+        createdExpense!.Tags.Select(t => t.Tag.Name).Should().BeEquivalentTo("food", "fun");
+        createdExpense.Tags.Should().ContainSingle(t => t.Tag == existingTag);
+        createdExpense.Tags.Should().ContainSingle(t => t.Tag != existingTag && t.Tag.Name == "fun");
     }
 }

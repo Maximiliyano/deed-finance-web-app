@@ -1,8 +1,228 @@
 @use '../../../../../assets/scss/mixins.scss' as *;
 
+:host {
+  display: contents;
+}
+
+.period-dock {
+  position: sticky;
+  top: calc(var(--header-h) + env(safe-area-inset-top) + var(--links-h));
+  z-index: 80;
+  margin-inline: calc(var(--space-4) * -1);
+  background: var(--surface);
+  border-block: 1px solid var(--border);
+  box-shadow: var(--shadow);
+
+  @include respond-to('sm') {
+    margin-inline: calc(var(--space-6) * -1);
+  }
+
+  @include respond-to('md') {
+    margin-block-start: calc(var(--space-6) * -1);
+    margin-inline: 0;
+    background: transparent;
+    border-block: none;
+    box-shadow: none;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0 -100vmax;
+      z-index: -1;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--t);
+    }
+
+    &.stuck::before {
+      opacity: 1;
+    }
+
+    &.stuck .period-panel {
+      background: transparent;
+      border-color: transparent;
+      border-radius: 0;
+      box-shadow: none;
+    }
+  }
+}
+
+.dock-summary {
+  position: absolute;
+  top: 100%;
+  inset-inline: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--shadow);
+
+  @include respond-to('md') {
+    padding-inline: 0;
+    background: transparent;
+    border-bottom: none;
+    box-shadow: none;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0 -100vmax;
+      z-index: -1;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+  }
+}
+
+.dock-term {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.0625rem;
+  min-width: 0;
+
+  @include respond-to('md') {
+    flex-direction: row;
+    justify-content: center;
+    gap: var(--space-2);
+  }
+}
+
+.dock-term-label {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.dock-term-value {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-md);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.period-compact {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  padding-inline: max(var(--space-3), env(safe-area-inset-left)) max(var(--space-3), env(safe-area-inset-right));
+
+  @include respond-to('md') {
+    display: none;
+  }
+}
+
+.period-step {
+  width: var(--ctl-h);
+  height: var(--ctl-h);
+  font-size: var(--fs-sm);
+}
+
+.period-summary {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 0;
+  height: var(--ctl-h);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.period-summary-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.period-summary-dot {
+  flex-shrink: 0;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+}
+
+.period-summary-caret {
+  flex-shrink: 0;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  transition: transform var(--t);
+}
+
+.period-dock.open .period-summary-caret {
+  transform: rotate(180deg);
+}
+
+.period-panel {
+  display: none;
+  flex-direction: column;
+  max-height: calc(
+    100dvh - var(--header-h) - var(--links-h) - 9rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+  );
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-top: 1px solid var(--border);
+
+  @include respond-to('md') {
+    display: flex;
+    max-height: none;
+    overflow-y: visible;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: none;
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  @include respond-to('lg') {
+    flex-direction: row;
+    align-items: stretch;
+  }
+}
+
+.period-dock.open .period-panel {
+  display: flex;
+}
+
+app-period-bar {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.period-filter {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
 .ledger {
   display: grid;
   grid-template-columns: 1fr;
+  overflow: hidden;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -10,12 +230,20 @@
 
   @include respond-to('lg') {
     grid-template-columns: minmax(15rem, 1fr) 2.6fr;
+
+    &.ledger-wide {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @include respond-to('md') {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
   }
 }
 
-.ledger-bar {
-  grid-column: 1 / -1;
-  border-top: 1px solid var(--border);
+.ledger-charts {
+  margin-top: var(--space-2);
 }
 
 .ledger-lead,
@@ -25,6 +253,39 @@
   gap: var(--space-1);
   min-width: 0;
   padding: var(--space-4) var(--space-5);
+
+  @include respond-below('s') {
+    padding: var(--space-3) var(--space-4);
+  }
+}
+
+.ledger-period-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ledger-period-head .ledger-label {
+  flex: 1 1 9rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.ledger-view {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+
+  @include respond-below('sm') {
+    flex: 1 1 100%;
+
+    .segmented-btn {
+      flex: 1;
+    }
+  }
 }
 
 .ledger-lead {
@@ -115,7 +376,12 @@
   width: 100%;
   font-size: var(--fs-xs);
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
   color: var(--text-muted);
+
+  @include respond-below('sm') {
+    text-align: right;
+  }
 }
 
 .ledger-empty {

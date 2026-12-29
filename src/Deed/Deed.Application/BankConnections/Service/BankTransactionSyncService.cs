@@ -1,6 +1,5 @@
 using Deed.Application.Abstractions.Services;
 using Deed.Application.BankConnections.Specifications;
-using Deed.Application.BankNotifications.Import;
 using Deed.Domain.Entities;
 using Deed.Domain.Enums;
 using Deed.Domain.Providers;
@@ -41,12 +40,6 @@ public sealed class BankTransactionSyncService(
 
         return ingested;
     }
-
-    public Task<int> ImportStatementAsync(
-        BankConnection connection,
-        IReadOnlyCollection<BankTransaction> transactions,
-        CancellationToken cancellationToken)
-        => ingestor.IngestStatementAsync(connection, transactions, cancellationToken);
 
     private async Task<int> SyncAsync(
         ActiveBankConnectionsSpecification specification,

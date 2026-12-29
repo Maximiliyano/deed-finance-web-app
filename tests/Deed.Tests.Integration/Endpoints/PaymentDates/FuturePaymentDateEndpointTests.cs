@@ -41,9 +41,9 @@ public sealed class FuturePaymentDateEndpointTests(DeedApiFactory factory)
         }
 
         response.EnsureSuccessStatusCode();
-        IncomesResponse? body = await response.Content.ReadFromJsonAsync<IncomesResponse>();
+        List<IncomeResponse>? body = await response.Content.ReadFromJsonAsync<List<IncomeResponse>>();
 
-        return body?.Incomes.Where(i => i.CapitalId == capitalId).ToList() ?? [];
+        return body?.Where(i => i.CapitalId == capitalId).ToList() ?? [];
     }
 
     private static async Task<List<ExpenseResponse>> ListExpensesAsync(

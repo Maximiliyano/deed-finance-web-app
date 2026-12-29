@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { DashboardMonthly } from '../models/dashboard-monthly';
 import { DashboardSummary } from '../models/dashboard-summary';
 import { DashboardSummaryParams } from '../models/dashboard-summary-params';
 
@@ -11,6 +12,10 @@ export class DashboardService {
 
   load(params: DashboardSummaryParams = {}): Observable<DashboardSummary> {
     return this.http.get<DashboardSummary>(this.baseUrl, { params: this.toHttpParams(params) });
+  }
+
+  loadMonthly(params: DashboardSummaryParams): Observable<DashboardMonthly> {
+    return this.http.get<DashboardMonthly>('/api/dashboard/monthly', { params: this.toHttpParams(params) });
   }
 
   private toHttpParams(params: DashboardSummaryParams): HttpParams {

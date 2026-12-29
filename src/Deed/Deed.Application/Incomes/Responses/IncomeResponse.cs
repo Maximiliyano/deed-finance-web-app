@@ -1,3 +1,5 @@
+using Deed.Application.BankNotifications.Responses;
+
 namespace Deed.Application.Incomes.Responses;
 
 public sealed record IncomeResponse(
@@ -7,4 +9,5 @@ public sealed record IncomeResponse(
     decimal Amount,
     DateTimeOffset PaymentDate,
     string? Purpose,
-    string[] Tags);
+    string[] Tags,
+    BankRowInfo? Bank = null);

@@ -1,5 +1,6 @@
 using Deed.Application.Abstractions.Messaging;
 using Deed.Application.Auth;
+using Deed.Application.Capitals;
 using Deed.Application.Capitals.Specifications;
 using Deed.Application.Expenses.Specifications;
 using Deed.Application.Tags;
@@ -65,14 +66,9 @@ internal sealed class UpdateExpenseCommandHandler(
                 return Result.Failure(DomainErrors.General.NotFound("capital"));
             }
 
-            if (target.IsManaged)
+            if (target.GetSpendingBlock() is { } block)
             {
-                return Result.Failure(DomainErrors.Capital.Managed);
-            }
-
-            if (target.OnlyForSavings)
-            {
-                return Result.Failure(DomainErrors.Capital.ForSavingsOnly);
+                return Result.Failure(block);
             }
 
             expense.Capital.Balance += expense.Amount;

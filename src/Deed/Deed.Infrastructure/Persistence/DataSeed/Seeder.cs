@@ -22,7 +22,7 @@ internal static class Seeder
 
         if (!File.Exists(filePath))
         {
-            return [];
+            throw new FileNotFoundException($"Seed file '{name}.json' was not found next to the application.", filePath);
         }
 
         var text = File.ReadAllText(filePath);

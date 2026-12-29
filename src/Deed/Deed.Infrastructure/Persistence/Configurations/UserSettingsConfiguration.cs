@@ -56,7 +56,7 @@ internal sealed class UserSettingsConfiguration : IEntityTypeConfiguration<UserS
         builder.Property(s => s.BankAlertsEmailEnabled)
             .HasDefaultValue(false);
 
-        builder.Property(s => s.AiCategorySuggestionsEnabled)
+        builder.Property(s => s.KeepBalanceOnConvert)
             .HasDefaultValue(false);
 
         builder.Property(s => s.Email)

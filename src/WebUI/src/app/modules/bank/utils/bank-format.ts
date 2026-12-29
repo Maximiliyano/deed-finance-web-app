@@ -21,8 +21,23 @@ export const formatMoney = (amount: number, currency: string): string => {
   return symbol ? `${symbol} ${text}` : text;
 };
 
+export const normalizeName = (text: string | null | undefined): string =>
+  (text ?? '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+
 export const bankTypeLabel = (item: BankNotification): string =>
   BANK_TYPE_LABELS[item.type] || (item.direction === 'Incoming' ? 'Incoming' : 'Outgoing');
+
+export const signedMoney = (item: BankNotification): string =>
+  `${item.direction === 'Incoming' ? '+' : '-'}${formatMoney(item.amount, item.currency ?? '')}`;
+
+export const canRecordBankRowAs = (item: BankNotification): boolean =>
+  item.kind === 'Transaction' &&
+  item.direction !== 'None' &&
+  item.type !== 'Exchange' &&
+  (item.importStatus === 'Imported' || item.importStatus === 'Pending');
 
 export const balanceText = (item: BankNotification): string | null =>
   item.kind === 'Transaction' && item.balanceAfter != null
@@ -30,9 +45,7 @@ export const balanceText = (item: BankNotification): string | null =>
     : null;
 
 export const suggestedCategoryText = (item: BankNotification): string | null =>
-  item.importStatus === 'Pending' && item.suggestedCategoryName
-    ? `Category: ${item.suggestedCategoryName}${item.suggestedByAi ? ' (AI suggestion)' : ''}`
-    : null;
+  item.importStatus === 'Pending' && item.suggestedCategoryName ? `Category: ${item.suggestedCategoryName}` : null;
 
 export const hasClockTime = (isoDate: string): boolean => {
   const date = new Date(isoDate);

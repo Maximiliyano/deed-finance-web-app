@@ -1,1 +1,1 @@
-export type ChartStyle = 'donut' | 'bars' | 'stacked' | 'tiles';
+export type ChartStyle = 'donut' | 'bars' | 'columns' | 'stacked' | 'tiles';

@@ -49,35 +49,6 @@ internal sealed class BankNotificationIngestor(
             cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<int> IngestStatementAsync(
-        BankConnection connection,
-        IReadOnlyCollection<BankTransaction> transactions,
-        CancellationToken cancellationToken)
-    {
-        var baseline = BaselineOf(connection);
-
-        var history = transactions.Where(t => t.OccurredAt < baseline).ToList();
-
-        if (history.Count > 0)
-        {
-            await StageHistoryAsync(connection.CreatedBy, connection.Label, connection.Id, connection.Currency, history, cancellationToken).ConfigureAwait(false);
-        }
-
-        var created = await IngestCurrentAsync(
-            connection,
-            transactions.Where(t => t.OccurredAt >= baseline).ToList(),
-            transactions.Count,
-            true,
-            cancellationToken).ConfigureAwait(false);
-
-        if (history.Count > 0)
-        {
-            await AddHistoryToCapitalAsync(connection, history.Min(t => t.OccurredAt), cancellationToken).ConfigureAwait(false);
-        }
-
-        return created;
-    }
-
     public async Task<int> StageHistoryAsync(
         string createdBy,
         string label,
@@ -86,17 +57,7 @@ internal sealed class BankNotificationIngestor(
         IReadOnlyCollection<BankTransaction> transactions,
         CancellationToken cancellationToken)
     {
-        var candidates = InAccountCurrency(transactions, currency)
-            .GroupBy(t => t.ExternalId, StringComparer.OrdinalIgnoreCase)
-            .Select(g => g.First())
-            .ToList();
-
-        if (connectionId is { } id)
-        {
-            await RepairAttributionAsync(createdBy, label, id, candidates, cancellationToken).ConfigureAwait(false);
-        }
-
-        var fresh = await FilterNewAsync(createdBy, candidates, cancellationToken).ConfigureAwait(false);
+        var fresh = await NewTransactionsAsync(createdBy, label, connectionId, currency, transactions, cancellationToken).ConfigureAwait(false);
 
         if (fresh.Count > 0)
         {
@@ -138,14 +99,7 @@ internal sealed class BankNotificationIngestor(
     {
         var now = dateTimeProvider.UtcNow;
 
-        var candidates = InAccountCurrency(current, connection.Currency)
-            .GroupBy(t => t.ExternalId, StringComparer.OrdinalIgnoreCase)
-            .Select(g => g.First())
-            .ToList();
-
-        await RepairAttributionAsync(connection.CreatedBy, connection.Label, connection.Id, candidates, cancellationToken).ConfigureAwait(false);
-
-        var fresh = await FilterNewAsync(connection.CreatedBy, candidates, cancellationToken).ConfigureAwait(false);
+        var fresh = await NewTransactionsAsync(connection.CreatedBy, connection.Label, connection.Id, connection.Currency, current, cancellationToken).ConfigureAwait(false);
 
         if (markSynced)
         {
@@ -235,6 +189,27 @@ internal sealed class BankNotificationIngestor(
         }
     }
 
+    private async Task<List<BankTransaction>> NewTransactionsAsync(
+        string createdBy,
+        string label,
+        int? connectionId,
+        string? currency,
+        IEnumerable<BankTransaction> transactions,
+        CancellationToken cancellationToken)
+    {
+        var candidates = InAccountCurrency(transactions, currency)
+            .GroupBy(t => t.ExternalId, StringComparer.OrdinalIgnoreCase)
+            .Select(g => g.First())
+            .ToList();
+
+        if (connectionId is { } id)
+        {
+            await RepairAttributionAsync(createdBy, label, id, candidates, cancellationToken).ConfigureAwait(false);
+        }
+
+        return await FilterNewAsync(createdBy, candidates, cancellationToken).ConfigureAwait(false);
+    }
+
     private async Task RepairAttributionAsync(
         string createdBy,
         string label,
@@ -269,7 +244,7 @@ internal sealed class BankNotificationIngestor(
             return candidates;
         }
 
-        var ids = candidates.Select(t => StoredId(t)).ToList();
+        var ids = candidates.Select(StoredId).ToList();
         var known = (await notificationRepository
             .GetExternalIdsAsync(new BankNotificationsByExternalIdsSpecification(createdBy, ids), cancellationToken)
             .ConfigureAwait(false)).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -308,6 +283,7 @@ internal sealed class BankNotificationIngestor(
             Currency = BankStrings.Truncate(transaction.Currency, 8),
             Counterparty = BankStrings.Truncate(transaction.Counterparty, 256),
             Purpose = BankStrings.Truncate(transaction.Purpose, 512),
+            CounterpartyAccount = BankStrings.Truncate(transaction.CounterpartyAccount, 64),
             OccurredAt = transaction.OccurredAt,
             Mcc = transaction.Mcc,
             BalanceAfter = transaction.BalanceAfter,
@@ -333,7 +309,7 @@ internal sealed class BankNotificationIngestor(
         }
 
         var zone = UserTimeZone.Resolve(settings.TimeZoneId);
-        var responses = await notifications.ToResponsesAsync(suggester, null, cancellationToken).ConfigureAwait(false);
+        var responses = await notifications.ToResponsesAsync(suggester, cancellationToken).ConfigureAwait(false);
 
         var rows = string.Concat(notifications.Zip(responses, (notification, response) => RenderRow(notification, response, zone)));
 

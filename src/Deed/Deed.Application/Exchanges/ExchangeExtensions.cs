@@ -15,13 +15,4 @@ internal static class ExchangeExtensions
 
     internal static IEnumerable<ExchangeResponse> ToResponses(this IEnumerable<Exchange> exchanges)
         => exchanges.Select(e => e.ToResponse());
-
-    internal static Exchange ToEntity(this ExchangeResponse response)
-        => new()
-        {
-            NationalCurrencyCode = response.NationalCurrency,
-            TargetCurrencyCode = response.TargetCurrency,
-            Buy = response.Buy,
-            Sale = response.Sale
-        };
 }

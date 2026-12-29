@@ -14,8 +14,6 @@ public static class AuthConstants
 
     public const string ActingAsItemKey = "deed.acting-as";
 
-    public const string DefaultUserName = "System";
-
     public const int SessionHours = 8;
 
     public const int EntityLimit = 3;

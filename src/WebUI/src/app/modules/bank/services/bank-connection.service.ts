@@ -1,7 +1,7 @@
-import { HttpClient, HttpContext } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { BehaviorSubject, Observable, map, switchMap, tap } from 'rxjs';
-import { SKIP_ERROR_TOAST } from '../../../core/interceptors/error.interceptor';
+import { BehaviorSubject, EMPTY, Observable, catchError, filter, interval, map, switchMap, tap } from 'rxjs';
+import { SILENT_HTTP_CONTEXT } from '../../../shared/utils/silent-http-context';
 import { BankCapitalGeneration } from '../models/bank-capital-generation';
 import { BankConnection } from '../models/bank-connection';
 import { BankProvider } from '../models/bank-provider';
@@ -12,6 +12,9 @@ import { ConnectPrivatRequest } from '../models/connect-privat-request';
 import { MonobankAccount } from '../models/monobank-account';
 import { PrivatAccount } from '../models/privat-account';
 import { UpdateBankConnectionRequest } from '../models/update-bank-connection-request';
+import { isBackfilling } from '../utils/backfill-progress';
+
+const IMPORT_POLL_MS = 4_000;
 
 @Injectable({ providedIn: 'root' })
 export class BankConnectionService {
@@ -25,41 +28,50 @@ export class BankConnectionService {
     return this.http.get<BankConnection[]>(this.baseUrl).pipe(tap(connections => this.state$.next(connections)));
   }
 
-  connectPrivat(request: ConnectPrivatRequest): Observable<BankConnection[]> {
-    const context = new HttpContext().set(SKIP_ERROR_TOAST, true);
+  pollWhileBackfilling(): Observable<BankConnection[]> {
+    return interval(IMPORT_POLL_MS).pipe(
+      filter(() => this.state$.value.some(isBackfilling)),
+      switchMap(() => this.load().pipe(catchError(() => EMPTY)))
+    );
+  }
 
-    return this.http.post<void>(`${this.baseUrl}/privat`, request, { context }).pipe(switchMap(() => this.load()));
+  connectPrivat(request: ConnectPrivatRequest): Observable<BankConnection[]> {
+    return this.http
+      .post<void>(`${this.baseUrl}/privat`, request, { context: SILENT_HTTP_CONTEXT })
+      .pipe(switchMap(() => this.load()));
   }
 
   privatAccounts(token: string): Observable<PrivatAccount[]> {
-    const context = new HttpContext().set(SKIP_ERROR_TOAST, true);
-
-    return this.http.post<PrivatAccount[]>(`${this.baseUrl}/privat/accounts`, { token }, { context });
+    return this.http.post<PrivatAccount[]>(
+      `${this.baseUrl}/privat/accounts`,
+      { token },
+      { context: SILENT_HTTP_CONTEXT }
+    );
   }
 
   monobankAccounts(token: string): Observable<MonobankAccount[]> {
-    const context = new HttpContext().set(SKIP_ERROR_TOAST, true);
-
-    return this.http.post<MonobankAccount[]>(`${this.baseUrl}/monobank/accounts`, { token }, { context });
+    return this.http.post<MonobankAccount[]>(
+      `${this.baseUrl}/monobank/accounts`,
+      { token },
+      { context: SILENT_HTTP_CONTEXT }
+    );
   }
 
   connectMonobank(request: ConnectMonobankRequest): Observable<BankConnection[]> {
-    const context = new HttpContext().set(SKIP_ERROR_TOAST, true);
-
-    return this.http.post<void>(`${this.baseUrl}/monobank`, request, { context }).pipe(switchMap(() => this.load()));
+    return this.http
+      .post<void>(`${this.baseUrl}/monobank`, request, { context: SILENT_HTTP_CONTEXT })
+      .pipe(switchMap(() => this.load()));
   }
 
   update(id: number, request: UpdateBankConnectionRequest): Observable<BankConnection[]> {
-    const context = new HttpContext().set(SKIP_ERROR_TOAST, true);
-
-    return this.http.put<void>(`${this.baseUrl}/${id}`, request, { context }).pipe(switchMap(() => this.load()));
+    return this.http
+      .put<void>(`${this.baseUrl}/${id}`, request, { context: SILENT_HTTP_CONTEXT })
+      .pipe(switchMap(() => this.load()));
   }
 
   generateCapital(id: number): Observable<BankCapitalGeneration> {
-    const context = new HttpContext().set(SKIP_ERROR_TOAST, true);
-
     return this.http
-      .post<BankCapitalGeneration>(`${this.baseUrl}/${id}/capital`, null, { context })
+      .post<BankCapitalGeneration>(`${this.baseUrl}/${id}/capital`, null, { context: SILENT_HTTP_CONTEXT })
       .pipe(switchMap(result => this.load().pipe(map(() => result))));
   }
 
@@ -76,9 +88,9 @@ export class BankConnectionService {
   }
 
   importHistory(request: BankHistoryImportRequest): Observable<BankHistoryImportResponse> {
-    const context = new HttpContext().set(SKIP_ERROR_TOAST, true);
-
-    return this.http.post<BankHistoryImportResponse>(`${this.baseUrl}/history`, request, { context });
+    return this.http.post<BankHistoryImportResponse>(`${this.baseUrl}/history`, request, {
+      context: SILENT_HTTP_CONTEXT
+    });
   }
 
   cancelHistory(): Observable<BankConnection[]> {

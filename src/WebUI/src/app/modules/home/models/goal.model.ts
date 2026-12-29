@@ -8,4 +8,5 @@ export interface Goal {
   note: string | null;
   isCompleted: boolean;
   orderIndex: number;
+  remainingInUserCurrency: number;
 }

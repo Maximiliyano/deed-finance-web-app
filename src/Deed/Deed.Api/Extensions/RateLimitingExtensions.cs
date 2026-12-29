@@ -24,27 +24,14 @@ internal static class RateLimitingExtensions
 
                 options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
                     ProxyKeyMiddleware.IsBankWebhook(context)
-                        ? RateLimitPartition.GetFixedWindowLimiter(
-                            $"webhook:{ResolveKey(context)}",
-                            _ => PerMinute(limits.WebhookPermitsPerMinute))
-                        : RateLimitPartition.GetFixedWindowLimiter(
-                            $"api:{ResolveKey(context)}",
-                            _ => PerMinute(limits.ApiPermitsPerMinute)));
+                        ? PerMinute("webhook", context, limits.WebhookPermitsPerMinute)
+                        : PerMinute("api", context, limits.ApiPermitsPerMinute));
 
-                options.AddPolicy(RateLimitPolicies.Bank, context =>
-                    RateLimitPartition.GetFixedWindowLimiter(
-                        $"bank:{ResolveKey(context)}",
-                        _ => PerMinute(limits.BankPermitsPerMinute)));
+                options.AddPolicy(RateLimitPolicies.Bank, context => PerMinute(RateLimitPolicies.Bank, context, limits.BankPermitsPerMinute));
 
-                options.AddPolicy(RateLimitPolicies.Auth, context =>
-                    RateLimitPartition.GetFixedWindowLimiter(
-                        $"auth:{ResolveKey(context)}",
-                        _ => PerMinute(limits.AuthPermitsPerMinute)));
+                options.AddPolicy(RateLimitPolicies.Auth, context => PerMinute(RateLimitPolicies.Auth, context, limits.AuthPermitsPerMinute));
 
-                options.AddPolicy(RateLimitPolicies.Search, context =>
-                    RateLimitPartition.GetFixedWindowLimiter(
-                        $"search:{ResolveKey(context)}",
-                        _ => PerMinute(limits.SearchPermitsPerMinute)));
+                options.AddPolicy(RateLimitPolicies.Search, context => PerMinute(RateLimitPolicies.Search, context, limits.SearchPermitsPerMinute));
 
                 options.OnRejected = async (context, _) =>
                 {
@@ -63,13 +50,18 @@ internal static class RateLimitingExtensions
         return services;
     }
 
-    private static FixedWindowRateLimiterOptions PerMinute(int permits)
-        => new()
-        {
-            PermitLimit = permits,
-            Window = TimeSpan.FromMinutes(1),
-            QueueLimit = 0
-        };
+    private static RateLimitPartition<string> PerMinute(
+        string name,
+        HttpContext context,
+        int permits)
+        => RateLimitPartition.GetFixedWindowLimiter(
+            $"{name}:{ResolveKey(context)}",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = permits,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            });
 
     private static string ResolveKey(HttpContext context)
     {

@@ -37,10 +37,7 @@ internal sealed class BankBackfillService(
 
         foreach (var connection in connections)
         {
-            connection.BackfillFrom = from;
-            connection.BackfillCursor = to;
-            connection.BackfillStartedAt = to;
-            connection.BackfillFailures = 0;
+            connection.StartBackfill(from, to);
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -110,9 +107,7 @@ internal sealed class BankBackfillService(
 
         if (secret is null || provider is null)
         {
-            connection.BackfillFrom = null;
-            connection.BackfillCursor = null;
-            connection.BackfillStartedAt = null;
+            connection.StopBackfill();
 
             if (secret is null)
             {
@@ -157,10 +152,7 @@ internal sealed class BankBackfillService(
 
                 if (connection.BackfillFailures >= MaxBackfillFailures)
                 {
-                    connection.BackfillFrom = null;
-                    connection.BackfillCursor = null;
-                    connection.BackfillStartedAt = null;
-                    connection.BackfillFailures = 0;
+                    connection.StopBackfill();
                 }
             }
 
@@ -196,9 +188,7 @@ internal sealed class BankBackfillService(
                 start,
                 floor);
 
-            connection.BackfillFrom = null;
-            connection.BackfillCursor = null;
-            connection.BackfillStartedAt = null;
+            connection.StopBackfill();
         }
         else
         {
@@ -240,9 +230,7 @@ internal sealed class BankBackfillService(
         BankConnection connection,
         CancellationToken cancellationToken)
     {
-        connection.BackfillFrom = null;
-        connection.BackfillCursor = null;
-        connection.BackfillStartedAt = null;
+        connection.StopBackfill();
 
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }

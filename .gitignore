@@ -418,11 +418,14 @@ src/Deed/.idea/
 # Local Netlify folder
 .netlify
 
-# Migrations
-/src/Deed/Deed.Infrastructure/Persistence/Migrations
 src/WebUI/deno.lock
 /docs
 /.impeccable
 /.claude
 /.idea
 /src/Deed/mssql-data/
+
+# Local environment and runtime data
+.env
+/data/
+/backups/

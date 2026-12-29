@@ -21,7 +21,7 @@ internal sealed class UpdateIncomeCommandHandler(
         CancellationToken cancellationToken)
     {
         var income = await incomeRepository.GetAsync(
-            new IncomeByIdSpecification(command.Id, user.Id, includeTags: command.TagNames is not null, enableTracking: true), cancellationToken)
+            new IncomeByIdSpecification(command.Id, user.Id, includeCapital: true, includeCategory: true, includeTags: command.TagNames is not null, enableTracking: true), cancellationToken)
             .ConfigureAwait(false);
 
         if (income?.Capital is null || income?.Category is null)

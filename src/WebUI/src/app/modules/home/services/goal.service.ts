@@ -37,7 +37,8 @@ export class GoalService {
       deadline: request.deadline,
       note: request.note,
       isCompleted: false,
-      orderIndex: previous.length
+      orderIndex: previous.length,
+      remainingInUserCurrency: request.targetAmount - request.currentAmount
     };
     this.state$.next([...previous, optimistic]);
 
@@ -53,10 +54,23 @@ export class GoalService {
     );
   }
 
+  complete(goal: Goal): Observable<void> {
+    return this.update(goal.id, {
+      title: goal.title,
+      targetAmount: goal.targetAmount,
+      currency: goal.currency,
+      currentAmount: goal.currentAmount,
+      deadline: goal.deadline,
+      note: goal.note,
+      isCompleted: true
+    });
+  }
+
   update(id: number, request: UpdateGoalRequest): Observable<void> {
     const previous = this.state$.value;
     this.state$.next(previous.map(g => (g.id === id ? { ...g, ...request } : g)));
     return this.http.put<void>(`${this.baseUrl}/${id}`, request).pipe(
+      tap(() => this.refresh()),
       catchError(err => {
         this.state$.next(previous);
         return throwError(() => err);

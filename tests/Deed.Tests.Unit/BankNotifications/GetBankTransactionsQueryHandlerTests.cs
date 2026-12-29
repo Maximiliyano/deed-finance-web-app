@@ -1,6 +1,5 @@
 using Deed.Application.Auth;
 using Deed.Application.BankConnections.Specifications;
-using Deed.Application.BankNotifications.Ai;
 using Deed.Application.BankNotifications.Import;
 using Deed.Application.BankNotifications.Queries.GetPage;
 using Deed.Domain.Entities;
@@ -18,7 +17,6 @@ public sealed class GetBankTransactionsQueryHandlerTests
     private readonly IBankNotificationRepository _repositoryMock = Substitute.For<IBankNotificationRepository>();
     private readonly IBankConnectionRepository _connectionsMock = Substitute.For<IBankConnectionRepository>();
     private readonly IBankCategorySuggester _suggesterMock = Substitute.For<IBankCategorySuggester>();
-    private readonly IAiCategorySuggestion _aiMock = Substitute.For<IAiCategorySuggestion>();
     private readonly List<ISpecification<BankNotification>> _specifications = [];
 
     private readonly GetBankTransactionsQueryHandler _handler;
@@ -42,7 +40,7 @@ public sealed class GetBankTransactionsQueryHandlerTests
             .GetAllAsync(Arg.Do<ISpecification<BankNotification>>(_specifications.Add), Arg.Any<CancellationToken>())
             .Returns(new List<BankNotification>());
 
-        _handler = new GetBankTransactionsQueryHandler(user, _repositoryMock, _connectionsMock, _suggesterMock, _aiMock);
+        _handler = new GetBankTransactionsQueryHandler(user, _repositoryMock, _connectionsMock, _suggesterMock);
     }
 
     [Fact]

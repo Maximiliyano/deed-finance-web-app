@@ -44,7 +44,7 @@ public sealed class BankHistoryCapitalImporterTests
             .GetAllAsync(Arg.Any<BankHistoryImportNotificationsSpecification>(), Arg.Any<CancellationToken>())
             .Returns(_ => _own.Where(n => n.ImportStatus is BankImportStatus.None or BankImportStatus.Pending).ToList());
 
-        _sut = new BankHistoryCapitalImporter(_capitals, _notifications, _expenses, _incomes, _transfers, _suggester, _unitOfWork);
+        _sut = new BankHistoryCapitalImporter(_capitals, _notifications, new BankCountedRecords(_expenses, _incomes), _transfers, _suggester, _unitOfWork);
     }
 
     [Fact]

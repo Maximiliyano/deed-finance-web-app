@@ -17,7 +17,7 @@ internal sealed class GetAllExpenseTagsQueryHandler(
         CancellationToken cancellationToken)
     {
         var expenseTags = await expenseTagRepository
-            .GetAllAsync(new ExpenseTagsByQuerySpefication(query.Term, user.Id), cancellationToken)
+            .GetAllAsync(new ExpenseTagsByQuerySpecification(query.Term, user.Id), cancellationToken)
             .ConfigureAwait(false);
 
         return TagExtensions.ToResponse(expenseTags);

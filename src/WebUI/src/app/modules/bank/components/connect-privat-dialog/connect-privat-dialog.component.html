@@ -4,12 +4,6 @@
   </div>
 
   <div class="dialog-body">
-    <ol class="steps">
-      <li>Open the Privat24 for Business app and go to Settings, then Integrations.</li>
-      <li>Create an Autoclient integration and copy the token it gives you.</li>
-      <li>Paste the token and load your accounts. Pick the ones to watch. The rest stay available to connect later.</li>
-    </ol>
-
     <div class="form-group">
       <label for="label" class="form-label">Name</label>
       <input
@@ -24,7 +18,20 @@
 
     <div class="form-group">
       <div class="label-row">
-        <label for="token" class="form-label">Autoclient token</label>
+        <span class="with-hint">
+          <label for="token" class="form-label">Autoclient token</label>
+          <app-hint label="How to get the token">
+            <ol class="steps">
+              <li>Open the Privat24 for Business app and go to Settings, then Integrations.</li>
+              <li>Create an Autoclient integration and copy the token it gives you.</li>
+              <li>
+                Paste the token and load your accounts. Pick the ones to watch. The rest stay available to connect
+                later.
+              </li>
+            </ol>
+            <p class="hint-note">Stored encrypted and never shown again. You can disconnect at any time.</p>
+          </app-hint>
+        </span>
         <button type="button" class="quick-chip" (click)="paste()"><i class="fas fa-paste"></i> Paste</button>
       </div>
       <div class="token-field">
@@ -47,14 +54,18 @@
           <i class="fas" [class.fa-eye]="!tokenVisible()" [class.fa-eye-slash]="tokenVisible()"></i>
         </button>
       </div>
-      <span class="form-hint">Stored encrypted and never shown again. You can disconnect at any time.</span>
     </div>
 
     @if (accounts(); as list) {
       @if (list.length > 0) {
         <div class="form-group">
           <div class="label-row">
-            <span class="form-label">Accounts</span>
+            <span class="with-hint">
+              <span class="form-label">Accounts</span>
+              <app-hint label="About selected accounts">
+                Each selected account is connected separately and can be linked to its own capital.
+              </app-hint>
+            </span>
             <button type="button" class="quick-chip" (click)="toggleAll()">
               {{ allSelected() ? 'Clear' : 'Select all' }}
             </button>
@@ -76,19 +87,18 @@
               </label>
             }
           </div>
-          <span class="form-hint"
-            >Each selected account is connected separately and can be linked to its own capital.</span
-          >
         </div>
 
-        <label class="checkbox-row">
-          <input type="checkbox" class="checkbox" formControlName="generateCapital" />
-          <span class="checkbox-label">Create a capital for each account automatically</span>
-        </label>
-        <span class="form-hint"
-          >A created capital follows the bank balance and its records are added by the bank sync. It cannot be edited by
-          hand.</span
-        >
+        <div class="with-hint">
+          <label class="checkbox-row">
+            <input type="checkbox" class="checkbox" formControlName="generateCapital" />
+            <span class="checkbox-label">Create a capital for each account automatically</span>
+          </label>
+          <app-hint label="About created capitals">
+            A created capital follows the bank balance and its records are added by the bank sync. It cannot be edited
+            by hand.
+          </app-hint>
+        </div>
       }
     }
 

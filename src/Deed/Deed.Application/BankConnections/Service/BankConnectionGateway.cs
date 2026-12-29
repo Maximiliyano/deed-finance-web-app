@@ -62,9 +62,7 @@ internal sealed class BankConnectionGateway(
         CancellationToken cancellationToken)
     {
         connection.Status = BankConnectionStatus.TokenInvalid;
-        connection.BackfillFrom = null;
-        connection.BackfillCursor = null;
-        connection.BackfillStartedAt = null;
+        connection.StopBackfill();
 
         var issue = new BankNotification
         {

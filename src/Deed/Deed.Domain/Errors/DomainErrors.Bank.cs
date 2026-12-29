@@ -60,6 +60,9 @@ public static partial class DomainErrors
         public static Error PairAmbiguous
             => Error.Conflict("Bank.PairAmbiguous", "Several transactions on your other accounts could be the other side of this transfer, choose how to record it.");
 
+        public static Error TransferNeedsAccount
+            => Error.Conflict("Bank.TransferNeedsAccount", "This looks like a move between your own cards but the other side is not known, choose where it went.");
+
         public static Error ContactNeedsChoice
             => Error.Conflict("Bank.ContactNeedsChoice", "This person has no default action, choose how to record the transaction.");
 

@@ -1,7 +1,9 @@
+using System.Linq.Expressions;
 using Deed.Application.Abstractions.Messaging;
 using Deed.Application.Abstractions.Settings;
 using Deed.Application.Auth;
 using Deed.Application.DeletedItems.Responses;
+using Deed.Application.Transfers;
 using Deed.Domain.Entities;
 using Deed.Domain.Errors;
 using Deed.Domain.Providers;
@@ -56,9 +58,9 @@ internal sealed class RestoreDeletedItemCommandHandler(
         DateTimeOffset since,
         CancellationToken cancellationToken)
     {
-        var capital = await repository.GetAsync<Capital>(id, user.Id, cancellationToken).ConfigureAwait(false);
+        var capital = await FindRestorableAsync<Capital>(id, since, cancellationToken).ConfigureAwait(false);
 
-        if (!DeletedItemRules.IsRestorable(capital, since))
+        if (capital is null)
         {
             return Result.Failure<int>(DomainErrors.DeletedItem.NotFound);
         }
@@ -77,7 +79,7 @@ internal sealed class RestoreDeletedItemCommandHandler(
             return Result.Failure<int>(blocked);
         }
 
-        var otherSides = children.Transfers.Select(t => OtherSide(capital, t)).OfType<Capital>().ToList();
+        var otherSides = children.Transfers.Select(t => t.OtherSide(capital)).OfType<Capital>().ToList();
 
         if (otherSides.Any(other => other.IsManaged))
         {
@@ -86,7 +88,7 @@ internal sealed class RestoreDeletedItemCommandHandler(
 
         foreach (var transfer in children.Transfers)
         {
-            if (OtherSide(capital, transfer) is { } other)
+            if (transfer.OtherSide(capital) is { } other)
             {
                 other.Balance += transfer.SourceCapitalId == capital.Id ? transfer.DestinationAmount : -transfer.Amount;
             }
@@ -119,11 +121,9 @@ internal sealed class RestoreDeletedItemCommandHandler(
         DateTimeOffset since,
         CancellationToken cancellationToken)
     {
-        var expense = await repository
-            .GetAsync<Expense>(id, user.Id, cancellationToken, e => e.Capital, e => e.Category)
-            .ConfigureAwait(false);
+        var expense = await FindRestorableAsync<Expense>(id, since, cancellationToken, e => e.Capital, e => e.Category).ConfigureAwait(false);
 
-        if (!DeletedItemRules.IsRestorable(expense, since))
+        if (expense is null)
         {
             return Result.Failure<int>(DomainErrors.DeletedItem.NotFound);
         }
@@ -143,11 +143,9 @@ internal sealed class RestoreDeletedItemCommandHandler(
         DateTimeOffset since,
         CancellationToken cancellationToken)
     {
-        var income = await repository
-            .GetAsync<Income>(id, user.Id, cancellationToken, i => i.Capital, i => i.Category)
-            .ConfigureAwait(false);
+        var income = await FindRestorableAsync<Income>(id, since, cancellationToken, i => i.Capital, i => i.Category).ConfigureAwait(false);
 
-        if (!DeletedItemRules.IsRestorable(income, since))
+        if (income is null)
         {
             return Result.Failure<int>(DomainErrors.DeletedItem.NotFound);
         }
@@ -167,11 +165,9 @@ internal sealed class RestoreDeletedItemCommandHandler(
         DateTimeOffset since,
         CancellationToken cancellationToken)
     {
-        var transfer = await repository
-            .GetAsync<Transfer>(id, user.Id, cancellationToken, t => t.SourceCapital, t => t.DestinationCapital)
-            .ConfigureAwait(false);
+        var transfer = await FindRestorableAsync<Transfer>(id, since, cancellationToken, t => t.SourceCapital, t => t.DestinationCapital).ConfigureAwait(false);
 
-        if (!DeletedItemRules.IsRestorable(transfer, since))
+        if (transfer is null)
         {
             return Result.Failure<int>(DomainErrors.DeletedItem.NotFound);
         }
@@ -192,11 +188,9 @@ internal sealed class RestoreDeletedItemCommandHandler(
         DateTimeOffset since,
         CancellationToken cancellationToken)
     {
-        var bill = await repository
-            .GetAsync<UtilityBill>(id, user.Id, cancellationToken, b => b.Capital, b => b.Category)
-            .ConfigureAwait(false);
+        var bill = await FindRestorableAsync<UtilityBill>(id, since, cancellationToken, b => b.Capital, b => b.Category).ConfigureAwait(false);
 
-        if (!DeletedItemRules.IsRestorable(bill, since))
+        if (bill is null)
         {
             return Result.Failure<int>(DomainErrors.DeletedItem.NotFound);
         }
@@ -214,9 +208,9 @@ internal sealed class RestoreDeletedItemCommandHandler(
         DateTimeOffset since,
         CancellationToken cancellationToken)
     {
-        var debt = await repository.GetAsync<Debt>(id, user.Id, cancellationToken, d => d.Capital).ConfigureAwait(false);
+        var debt = await FindRestorableAsync<Debt>(id, since, cancellationToken, d => d.Capital).ConfigureAwait(false);
 
-        if (!DeletedItemRules.IsRestorable(debt, since))
+        if (debt is null)
         {
             return Result.Failure<int>(DomainErrors.DeletedItem.NotFound);
         }
@@ -234,11 +228,9 @@ internal sealed class RestoreDeletedItemCommandHandler(
         DateTimeOffset since,
         CancellationToken cancellationToken)
     {
-        var estimation = await repository
-            .GetAsync<BudgetEstimation>(id, user.Id, cancellationToken, e => e.Capital)
-            .ConfigureAwait(false);
+        var estimation = await FindRestorableAsync<BudgetEstimation>(id, since, cancellationToken, e => e.Capital).ConfigureAwait(false);
 
-        if (!DeletedItemRules.IsRestorable(estimation, since))
+        if (estimation is null)
         {
             return Result.Failure<int>(DomainErrors.DeletedItem.NotFound);
         }
@@ -256,11 +248,23 @@ internal sealed class RestoreDeletedItemCommandHandler(
         DateTimeOffset since,
         CancellationToken cancellationToken)
     {
-        var goal = await repository.GetAsync<Goal>(id, user.Id, cancellationToken).ConfigureAwait(false);
+        var goal = await FindRestorableAsync<Goal>(id, since, cancellationToken).ConfigureAwait(false);
 
-        return DeletedItemRules.IsRestorable(goal, since)
-            ? RestoreOne(goal)
-            : Result.Failure<int>(DomainErrors.DeletedItem.NotFound);
+        return goal is null
+            ? Result.Failure<int>(DomainErrors.DeletedItem.NotFound)
+            : RestoreOne(goal);
+    }
+
+    private async Task<TEntity?> FindRestorableAsync<TEntity>(
+        int id,
+        DateTimeOffset since,
+        CancellationToken cancellationToken,
+        params Expression<Func<TEntity, object?>>[] includes)
+        where TEntity : Entity, IAuditableEntity, ISoftDeletableEntity
+    {
+        var entity = await repository.GetAsync(id, user.Id, cancellationToken, includes).ConfigureAwait(false);
+
+        return DeletedItemRules.IsRestorable(entity, since) ? entity : null;
     }
 
     private static Result<int> RestoreOne(ISoftDeletableEntity entity)
@@ -272,9 +276,4 @@ internal sealed class RestoreDeletedItemCommandHandler(
 
     private static void Restore(ISoftDeletableEntity entity)
         => entity.IsDeleted = false;
-
-    private static Capital? OtherSide(
-        Capital capital,
-        Transfer transfer)
-        => transfer.SourceCapitalId == capital.Id ? transfer.DestinationCapital : transfer.SourceCapital;
 }

@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, Observable, catchError, tap, throwError } from 'rxjs';
+import { ConvertToTransferRequest } from '../../home/models/convert-to-transfer-request';
 import { QueryTimeRange, withTimeRange } from '../../home/models/query-time-range';
 import { IncomeResponse } from '../models/income-response';
 import { CreateIncomeRequest } from '../models/create-income-request';
@@ -88,6 +89,10 @@ export class IncomeService {
         return throwError(() => err);
       })
     );
+  }
+
+  convertToTransfer(id: number, request: ConvertToTransferRequest): Observable<number> {
+    return this.http.post<number>(`${this.baseUrl}/${id}/as-transfer`, request).pipe(tap(() => this.refresh()));
   }
 
   delete(id: number): Observable<void> {

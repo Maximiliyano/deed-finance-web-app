@@ -20,7 +20,6 @@ using Deed.Infrastructure.Persistence.Repositories;
 using Deed.Infrastructure.Services;
 using Deed.Infrastructure.Statements;
 using Microsoft.AspNetCore.DataProtection;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -210,12 +209,11 @@ public static class DependencyInjection
 
         services.AddDbContextPool<DeedDbContext>((sp, options) =>
         {
-            var databaseSettings = sp.GetRequiredService<IConfiguration>().GetValue<string>(ConfigurationKeys.DatabaseConnection);
+            var configuration = sp.GetRequiredService<IConfiguration>();
+            var databaseSettings = configuration.GetValue<string>(ConfigurationKeys.DatabaseConnection);
             var auditableInterceptor = sp.GetRequiredService<UpdateAuditableEntitiesInterceptor>();
 
-            options.UseSqlServer(databaseSettings, sql => sql
-                    .EnableRetryOnFailure(maxRetryCount: 3, maxRetryDelay: TimeSpan.FromSeconds(5), errorNumbersToAdd: null)
-                    .CommandTimeout(30))
+            options.UseDeedDatabase(databaseSettings)
                 .ConfigureWarnings(w =>
                     w.Ignore(RelationalEventId.PendingModelChangesWarning))
                 .AddInterceptors(auditableInterceptor);

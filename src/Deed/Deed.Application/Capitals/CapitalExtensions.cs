@@ -2,7 +2,9 @@ using Deed.Application.Capitals.Commands.Create;
 using Deed.Application.Capitals.Responses;
 using Deed.Domain.Entities;
 using Deed.Domain.Enums;
+using Deed.Domain.Errors;
 using Deed.Domain.Repositories;
+using Deed.Domain.Results;
 
 namespace Deed.Application.Capitals;
 
@@ -26,6 +28,16 @@ internal static class CapitalExtensions
             summary.Capital.UpdatedAt,
             summary.Capital.UpdatedBy
     );
+
+    internal static Error? GetSpendingBlock(this Capital capital)
+    {
+        if (capital.IsManaged)
+        {
+            return DomainErrors.Capital.Managed;
+        }
+
+        return capital.OnlyForSavings ? DomainErrors.Capital.ForSavingsOnly : null;
+    }
 
     internal static IEnumerable<CapitalResponse> ToResponses(this IEnumerable<CapitalSummary> summaries)
         => summaries.Select(e => e.ToResponse());

@@ -3,6 +3,7 @@ using Deed.Application.BankConnections.Specifications;
 using Deed.Application.BankNotifications.Commands.Import;
 using Deed.Application.BankNotifications.Import;
 using Deed.Application.BankNotifications.Specifications;
+using Deed.Application.BankRules;
 using Deed.Domain.Entities;
 using Deed.Domain.Enums;
 using Deed.Domain.Errors;
@@ -42,7 +43,10 @@ public sealed class ImportBankNotificationCommandHandlerTests
             .ImportAsync(Arg.Any<BankConnection>(), Arg.Any<BankNotification>(), Arg.Any<int?>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success());
 
-        _handler = new ImportBankNotificationCommandHandler(user, _notificationsMock, _connectionsMock, _categoriesMock, _importerMock, _unitOfWorkMock);
+        _handler = new ImportBankNotificationCommandHandler(
+            new BankNotificationConverter(user, _notificationsMock, _connectionsMock, _categoriesMock, new BankRuleManager(user, Substitute.For<IBankRuleRepository>(), _notificationsMock, _connectionsMock), _unitOfWorkMock),
+            _importerMock,
+            _unitOfWorkMock);
     }
 
     [Fact]

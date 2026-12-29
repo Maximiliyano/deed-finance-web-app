@@ -2,7 +2,6 @@ using System.Text.Json;
 using Deed.Api.Extensions;
 using Deed.Application.BankConnections.Commands.ReceiveMonobankWebhook;
 using MediatR;
-using Microsoft.AspNetCore.Http.Metadata;
 
 namespace Deed.Api.Endpoints.BankWebhooks;
 

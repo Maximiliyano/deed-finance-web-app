@@ -4,6 +4,7 @@ import { UserSettingsService } from '../../modules/home/services/user-settings.s
 import { AuthService } from '../../modules/auth/services/auth-service';
 import { ThemeSetting } from '../../modules/home/models/theme-setting';
 import { prefersReducedMotion } from '../../shared/utils/motion';
+import { readStorage, writeStorage } from '../../shared/utils/safe-storage';
 
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
@@ -72,21 +73,14 @@ export class ThemeService {
   }
 
   private readCached(): boolean | null {
-    try {
-      const saved = localStorage.getItem(this.storageKey);
-      return saved ? saved === 'dark' : null;
-    } catch {
-      return null;
-    }
+    const saved = readStorage(this.storageKey);
+
+    return saved ? saved === 'dark' : null;
   }
 
   private apply(): void {
     document.documentElement.setAttribute('data-theme', this.isDark ? 'dark' : 'light');
 
-    try {
-      localStorage.setItem(this.storageKey, this.isDark ? 'dark' : 'light');
-    } catch {
-      return;
-    }
+    writeStorage(this.storageKey, this.isDark ? 'dark' : 'light');
   }
 }

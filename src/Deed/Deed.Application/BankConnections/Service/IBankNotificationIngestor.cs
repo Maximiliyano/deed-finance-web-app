@@ -10,11 +10,6 @@ public interface IBankNotificationIngestor
         bool markSynced,
         CancellationToken cancellationToken);
 
-    Task<int> IngestStatementAsync(
-        BankConnection connection,
-        IReadOnlyCollection<BankTransaction> transactions,
-        CancellationToken cancellationToken);
-
     Task<int> StageHistoryAsync(
         string createdBy,
         string label,

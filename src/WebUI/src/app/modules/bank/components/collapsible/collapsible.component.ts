@@ -1,5 +1,6 @@
 import { NgClass } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, input, signal } from '@angular/core';
+import { readStorage, writeStorage } from '../../../../shared/utils/safe-storage';
 
 let nextId = 0;
 
@@ -24,11 +25,7 @@ export class CollapsibleComponent implements OnInit {
 
     if (!key) return;
 
-    try {
-      this.open.set(localStorage.getItem(key) !== 'closed');
-    } catch {
-      this.open.set(true);
-    }
+    this.open.set(readStorage(key) !== 'closed');
   }
 
   protected toggle(): void {
@@ -38,10 +35,6 @@ export class CollapsibleComponent implements OnInit {
 
     if (!key) return;
 
-    try {
-      localStorage.setItem(key, this.open() ? 'open' : 'closed');
-    } catch {
-      return;
-    }
+    writeStorage(key, this.open() ? 'open' : 'closed');
   }
 }

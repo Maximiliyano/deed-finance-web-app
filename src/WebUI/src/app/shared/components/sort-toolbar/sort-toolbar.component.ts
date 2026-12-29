@@ -3,14 +3,14 @@ import { AmountSort } from './amount-sort';
 import { SortOption } from './sort-option';
 
 export const NAMED_AMOUNT_SORT_OPTIONS: SortOption[] = [
-  { key: 'custom', title: 'Custom order', icon: 'fa-grip-vertical' },
+  { key: 'custom', title: 'Custom order (drag to reorder)', icon: 'fa-grip-vertical' },
   { key: 'amount-desc', title: 'Highest first', icon: 'fa-arrow-down-wide-short' },
   { key: 'amount-asc', title: 'Lowest first', icon: 'fa-arrow-up-short-wide' },
   { key: 'name', title: 'A to Z', icon: 'fa-arrow-down-a-z' }
 ];
 
 export const AMOUNT_SORT_OPTIONS: SortOption<AmountSort>[] = [
-  { key: 'custom', title: 'Custom order', icon: 'fa-grip-vertical' },
+  { key: 'custom', title: 'Custom order (drag to reorder)', icon: 'fa-grip-vertical' },
   { key: 'default', title: 'Default order', icon: 'fa-percent' },
   { key: 'amount-desc', title: 'Highest first', icon: 'fa-arrow-down-wide-short' },
   { key: 'amount-asc', title: 'Lowest first', icon: 'fa-arrow-up-short-wide' },

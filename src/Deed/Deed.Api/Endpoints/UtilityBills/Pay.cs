@@ -1,5 +1,6 @@
 using Deed.Api.Extensions;
 using Deed.Application.UtilityBills.Commands.Pay;
+using Deed.Application.UtilityBills.Requests;
 using MediatR;
 
 namespace Deed.Api.Endpoints.UtilityBills;

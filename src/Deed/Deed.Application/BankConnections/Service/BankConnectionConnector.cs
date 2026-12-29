@@ -23,7 +23,8 @@ internal sealed class BankConnectionConnector(
     IMonobankWebhookRegistrar webhookRegistrar)
     : IBankConnectionConnector
 {
-    private const int FullHistoryDays = 3650;
+    internal const int FullHistoryDays = 3650;
+    internal const int RecentHistoryDays = 30;
 
     public async Task<Result> ConnectAsync(
         BankConnectionDraft draft,

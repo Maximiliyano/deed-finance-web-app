@@ -1,5 +1,6 @@
 using Deed.Api.Extensions;
 using Deed.Application.Transfers.Commands.Create;
+using Deed.Application.Transfers.Requests;
 using MediatR;
 
 namespace Deed.Api.Endpoints.Transfers;

@@ -1,1 +1,1 @@
-export type Mode = 'account' | 'category' | 'debt';
+export type Mode = 'account' | 'category' | 'debt' | 'repayment';

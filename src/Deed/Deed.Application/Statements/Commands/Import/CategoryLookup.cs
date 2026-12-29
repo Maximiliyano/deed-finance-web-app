@@ -1,12 +1,10 @@
 using Deed.Application.Categories;
 using Deed.Application.Categories.Response;
 using Deed.Application.Categories.Specifications;
-using Deed.Domain.Entities;
 using Deed.Domain.Enums;
 using Deed.Domain.Errors;
 using Deed.Domain.Repositories;
 using Deed.Domain.Results;
-using Serilog;
 
 namespace Deed.Application.Statements.Commands.Import;
 

@@ -31,8 +31,7 @@ internal sealed class GoalEstimationRecalculator(
             .GetAllAsync(new OpenGoalEstimationsSpecification(goal.Id, userId), cancellationToken)
             .ConfigureAwait(false);
 
-        var settings = await userSettingsRepository.GetAsync(userId, cancellationToken).ConfigureAwait(false);
-        var zone = UserTimeZone.Resolve(settings?.TimeZoneId);
+        var zone = await userSettingsRepository.GetTimeZoneAsync(userId, cancellationToken).ConfigureAwait(false);
         var currentMonth = MonthIndex(TimeZoneInfo.ConvertTime(dateTimeProvider.UtcNow, zone));
 
         var open = linked

@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
 import { DIALOG_DATA } from '../../../../shared/components/dialogs/models/dialog-consts';
 import { DialogRef } from '../../../../shared/components/dialogs/models/dialog-ref';
+import { HintComponent } from '../../../../shared/components/hint/hint.component';
 import { SharedModule } from '../../../../shared/shared.module';
 import { BankContactIdentifier } from '../../models/bank-contact-identifier';
 import { BankContactIdentifierType } from '../../models/bank-contact-identifier-type';
@@ -11,6 +12,7 @@ import { BankContactKind } from '../../models/bank-contact-kind';
 import { BankContactService } from '../../services/bank-contact.service';
 import { BankContactDialogData } from './bank-contact-dialog-data';
 import { IdentifierOption } from './identifier-option';
+import { apiErrorMessage } from '../../../../shared/utils/api-error';
 
 const OPTIONS: IdentifierOption[] = [
   { value: 'Card', label: 'Card', placeholder: 'Last 4 digits or the full number' },
@@ -31,7 +33,7 @@ const KINDS: { value: BankContactKind; label: string; hint: string }[] = [
   templateUrl: './bank-contact-dialog.component.html',
   styleUrl: './bank-contact-dialog.component.scss',
   standalone: true,
-  imports: [SharedModule],
+  imports: [SharedModule, HintComponent],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class BankContactDialogComponent {
@@ -122,7 +124,7 @@ export class BankContactDialogComponent {
       next: () => this.dialogRef.close(true),
       error: (response: HttpErrorResponse) => {
         this.submitting.set(false);
-        this.error.set(response.error?.errors?.[0]?.message ?? response.error?.title ?? 'Could not save.');
+        this.error.set(apiErrorMessage(response, response.error?.title ?? 'Could not save.'));
       }
     });
   }

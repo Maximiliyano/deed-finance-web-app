@@ -15,4 +15,5 @@ public sealed record DebtResponse(
     string? CapitalName,
     int OrderIndex,
     string Direction,
-    bool IsBankLinked);
+    bool IsBankLinked,
+    decimal RepaidAmount = 0m);

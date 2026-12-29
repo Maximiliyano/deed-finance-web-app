@@ -1,3 +1,5 @@
+using Deed.Application.BankNotifications.Responses;
+
 namespace Deed.Application.Expenses.Responses;
 
 public sealed record ExpenseResponse(
@@ -7,4 +9,5 @@ public sealed record ExpenseResponse(
     decimal Amount,
     DateTimeOffset PaymentDate,
     string? Purpose,
-    List<string> TagNames);
+    List<string> TagNames,
+    BankRowInfo? Bank = null);

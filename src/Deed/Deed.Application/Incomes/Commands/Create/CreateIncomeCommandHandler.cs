@@ -3,7 +3,7 @@ using Deed.Application.Auth;
 using Deed.Application.Capitals.Specifications;
 using Deed.Application.Incomes.Specifications;
 using Deed.Application.Tags;
-using Deed.Application.Tags.Specifications;
+using Deed.Domain.Entities;
 using Deed.Domain.Errors;
 using Deed.Domain.Repositories;
 using Deed.Domain.Results;
@@ -23,15 +23,9 @@ internal sealed class CreateIncomeCommandHandler(
         CreateIncomeCommand command,
         CancellationToken cancellationToken)
     {
-        if (!user.IsAuthenticated)
+        if (await user.CheckAnonymousLimitAsync(() => incomeRepository.CountAsync(new IncomesByQuerySpecification(user.Id), cancellationToken)) is { } limit)
         {
-            var count = await incomeRepository.CountAsync(
-                new IncomesByQuerySpecification(user.Id), cancellationToken).ConfigureAwait(false);
-            
-            if (count >= AuthConstants.EntityLimit)
-            {
-                return Result.Failure<int>(DomainErrors.Anonymous.LimitReached);
-            }
+            return Result.Failure<int>(limit);
         }
 
         var capital = await capitalRepository.GetAsync(new CapitalByIdSpecification(command.CapitalId, user.Id), cancellationToken).ConfigureAwait(false);
@@ -48,30 +42,9 @@ internal sealed class CreateIncomeCommandHandler(
 
         var income = command.ToEntity();
 
-        var tagNames = TagLinkSynchronizer.Normalize(command.TagNames ?? []);
-
-        if (tagNames.Count > 0)
-        {
-            var existingByName = (await tagRepository
-                    .GetAllAsync(new TagsByNamesSpecification(tagNames, tracking: true), cancellationToken)
-                    .ConfigureAwait(false))
-                .ToDictionary(t => t.Name, StringComparer.CurrentCultureIgnoreCase);
-
-            foreach (var tagName in tagNames)
-            {
-                if (existingByName.TryGetValue(tagName, out var tag))
-                {
-                    income.Tags.Add(new() { Tag = tag });
-                    continue;
-                }
-
-                tagRepository.Create(new()
-                {
-                    Name = tagName,
-                    IncomeTags = [new() { Income = income }]
-                });
-            }
-        }
+        await TagLinkSynchronizer
+            .SyncAsync(income.Tags, TagLinkSynchronizer.Normalize(command.TagNames ?? []), tagRepository, tag => new IncomeTag { Income = income, Tag = tag }, cancellationToken)
+            .ConfigureAwait(false);
 
         capital.Balance += command.Amount;
 

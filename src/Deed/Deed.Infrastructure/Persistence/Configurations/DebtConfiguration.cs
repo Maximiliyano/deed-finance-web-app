@@ -18,7 +18,7 @@ internal sealed class DebtConfiguration : IEntityTypeConfiguration<Debt>
         builder.HasQueryFilter(d => !d.IsDeleted);
 
         builder.HasIndex(d => d.IsDeleted)
-            .HasFilter("[IsDeleted] = 0");
+            .HasFilter("\"IsDeleted\" = false");
 
         builder.HasIndex(d => new { d.CreatedBy, d.IsDeleted });
 
@@ -31,6 +31,10 @@ internal sealed class DebtConfiguration : IEntityTypeConfiguration<Debt>
         builder.Property(d => d.Amount)
             .IsRequired()
             .HasPrecision(18, 2);
+
+        builder.Property(d => d.RepaidAmount)
+            .HasPrecision(18, 2)
+            .HasDefaultValue(0m);
 
         builder.Property(d => d.Currency)
             .IsRequired()
@@ -58,13 +62,13 @@ internal sealed class DebtConfiguration : IEntityTypeConfiguration<Debt>
             .HasMaxLength(128);
 
         builder.HasIndex(d => new { d.CreatedBy, d.BankExternalId })
-            .HasFilter("[BankExternalId] IS NOT NULL");
+            .HasFilter("\"BankExternalId\" IS NOT NULL");
 
         builder.Property(d => d.RepaidByExternalId)
             .HasMaxLength(128);
 
         builder.HasIndex(d => new { d.CreatedBy, d.ContactId })
-            .HasFilter("[ContactId] IS NOT NULL");
+            .HasFilter("\"ContactId\" IS NOT NULL");
 
         builder.HasOne(d => d.Capital)
             .WithMany()

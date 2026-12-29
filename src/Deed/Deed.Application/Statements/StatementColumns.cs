@@ -34,7 +34,6 @@ internal static class StatementColumns
         Add(StatementColumnRole.OriginalAmount, "сума в валюті транзакції", "сума в валюті операції", "amount in transaction currency", "transaction amount");
         Add(StatementColumnRole.OriginalCurrency, "валюта транзакції", "валюта операції", "transaction currency");
         Add(StatementColumnRole.Balance, "залишок на кінець періоду", "залишок після операції", "залишок", "rest at the end of the period", "balance", "rest");
-        Add(StatementColumnRole.BalanceCurrency, "валюта залишку", "rest currency", "balance currency");
 
         return map;
     }

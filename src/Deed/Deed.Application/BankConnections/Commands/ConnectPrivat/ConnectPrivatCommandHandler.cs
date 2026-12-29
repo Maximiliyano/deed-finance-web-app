@@ -13,7 +13,6 @@ internal sealed class ConnectPrivatCommandHandler(
     : ICommandHandler<ConnectPrivatCommand>
 {
     private const string DefaultLabel = "Business";
-    private const int HistoryDays = 30;
 
     public async Task<Result> Handle(
         ConnectPrivatCommand command,
@@ -24,7 +23,7 @@ internal sealed class ConnectPrivatCommandHandler(
         var now = dateTimeProvider.UtcNow;
 
         var check = await bank
-            .GetTransactionsAsync(token, iban, now.AddDays(-HistoryDays), now, cancellationToken)
+            .GetTransactionsAsync(token, iban, now.AddDays(-BankConnectionConnector.RecentHistoryDays), now, cancellationToken)
             .ConfigureAwait(false);
 
         if (!check.IsSuccess)
@@ -42,7 +41,7 @@ internal sealed class ConnectPrivatCommandHandler(
                 command.Label,
                 command.Currency,
                 check.Value,
-                now.AddDays(-HistoryDays),
+                now.AddDays(-BankConnectionConnector.RecentHistoryDays),
                 command.GenerateCapital,
                 null),
             cancellationToken).ConfigureAwait(false);

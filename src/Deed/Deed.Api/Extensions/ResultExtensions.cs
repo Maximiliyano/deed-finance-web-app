@@ -32,13 +32,16 @@ internal static class ResultExtensions
             _ => throw new ArgumentException(ResultConstants.InvalidResultTypeMessage)
         };
 
-    internal static IResult ToProblemDetails(IList<Error> errors)
+    internal static IResult ToProblemDetails(
+        IList<Error> errors,
+        string? detail = null)
     {
         var error = errors[0];
 
         return Results.Problem(
             statusCode: error.Type.GetStatusCode(),
             title: error.Code,
+            detail: detail,
             type: error.Type.ToString(),
             extensions: new Dictionary<string, object?>
             {

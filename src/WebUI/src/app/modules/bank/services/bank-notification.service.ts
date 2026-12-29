@@ -1,15 +1,17 @@
-import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { HttpTransportType, HubConnection, HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
 import { EMPTY, Observable, Subscription, catchError, filter, fromEvent, switchMap, tap, timer } from 'rxjs';
-import { SKIP_ERROR_TOAST } from '../../../core/interceptors/error.interceptor';
 import { PopupMessageService } from '../../../shared/services/popup-message.service';
+import { SILENT_HTTP_CONTEXT } from '../../../shared/utils/silent-http-context';
 import { BANK_TYPE_LABELS } from '../models/bank.model';
 import { BankNotification } from '../models/bank-notification';
 import { BankNotifications } from '../models/bank-notifications';
 import { ImportAsCategoryRequest } from '../models/import-as-category-request';
 import { ImportAsDebtRequest } from '../models/import-as-debt-request';
+import { ImportAsRepaymentRequest } from '../models/import-as-repayment-request';
 import { ImportAsTransferRequest } from '../models/import-as-transfer-request';
+import { signedMoney } from '../utils/bank-format';
 
 const HUB_URL = '/api/hubs/notifications';
 const HUB_EVENT = 'bankNotifications';
@@ -19,17 +21,14 @@ const MAX_INDIVIDUAL_TOASTS = 3;
 const MAX_ITEMS = 30;
 const EMPTY_STATE: BankNotifications = { unreadCount: 0, items: [] };
 
-const money = new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-export function describeBankNotification(notification: BankNotification): string {
+function describeBankNotification(notification: BankNotification): string {
   const account = notification.accountLabel ?? 'Your bank';
 
   if (notification.kind === 'ConnectionIssue') {
     return `${account} connection needs attention. Reconnect it in your profile.`;
   }
 
-  const sign = notification.direction === 'Incoming' ? '+' : '-';
-  const amount = `${sign}${money.format(notification.amount)} ${notification.currency ?? ''}`.trim();
+  const amount = signedMoney(notification);
   const type = BANK_TYPE_LABELS[notification.type];
   const counterparty = notification.counterparty ? ` - ${notification.counterparty}` : '';
   const source = notification.accountLabel ? ` (${notification.accountLabel})` : '';
@@ -42,7 +41,6 @@ export class BankNotificationService {
   private readonly http = inject(HttpClient);
   private readonly popup = inject(PopupMessageService);
   private readonly baseUrl = '/api/bank-notifications';
-  private readonly silent = new HttpContext().set(SKIP_ERROR_TOAST, true);
 
   private readonly state = signal<BankNotifications>(EMPTY_STATE);
   private readonly seen = new Set<number>();
@@ -55,15 +53,19 @@ export class BankNotificationService {
   readonly unreadCount = computed(() => this.state().unreadCount);
 
   importAsTransfer(id: number, request: ImportAsTransferRequest): Observable<number> {
-    return this.http.post<number>(`${this.baseUrl}/${id}/as-transfer`, request, { context: this.silent });
+    return this.http.post<number>(`${this.baseUrl}/${id}/as-transfer`, request, { context: SILENT_HTTP_CONTEXT });
   }
 
   importAsDebt(id: number, request: ImportAsDebtRequest): Observable<number> {
-    return this.http.post<number>(`${this.baseUrl}/${id}/as-debt`, request, { context: this.silent });
+    return this.http.post<number>(`${this.baseUrl}/${id}/as-debt`, request, { context: SILENT_HTTP_CONTEXT });
   }
 
   importAsCategory(id: number, request: ImportAsCategoryRequest): Observable<number> {
-    return this.http.post<number>(`${this.baseUrl}/${id}/as-category`, request, { context: this.silent });
+    return this.http.post<number>(`${this.baseUrl}/${id}/as-category`, request, { context: SILENT_HTTP_CONTEXT });
+  }
+
+  asRepayment(id: number, request: ImportAsRepaymentRequest): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/${id}/as-repayment`, request, { context: SILENT_HTTP_CONTEXT });
   }
 
   connect(destroyRef: DestroyRef): void {
@@ -81,7 +83,7 @@ export class BankNotificationService {
   load(): Observable<BankNotifications> {
     const params = new HttpParams().set('limit', MAX_ITEMS);
 
-    return this.http.get<BankNotifications>(this.baseUrl, { params, context: this.silent }).pipe(
+    return this.http.get<BankNotifications>(this.baseUrl, { params, context: SILENT_HTTP_CONTEXT }).pipe(
       tap(response => {
         this.announce(response);
         this.state.set(response);
@@ -96,7 +98,7 @@ export class BankNotificationService {
 
     this.state.set({ items, unreadCount: items.filter(item => !item.isRead).length });
 
-    this.http.post<void>(`${this.baseUrl}/read`, { ids: ids ?? null }, { context: this.silent }).subscribe({
+    this.http.post<void>(`${this.baseUrl}/read`, { ids: ids ?? null }, { context: SILENT_HTTP_CONTEXT }).subscribe({
       error: () => this.state.set(previous)
     });
   }

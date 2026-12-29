@@ -2,6 +2,7 @@ using Deed.Api.Extensions;
 using Deed.Api.Hubs;
 using Deed.Api.Middlewares;
 using Deed.Application.Abstractions.Services;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.SignalR;
 using Deed.Domain.Providers;
 
@@ -28,6 +29,7 @@ internal static class DependencyInjection
 
         services.AddExceptionHandler<GlobalExceptionHandler>();
         services.AddProblemDetails();
+        services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
 
         services.AddRateLimiting();
 

@@ -1,3 +1,4 @@
+using Deed.Application.Abstractions;
 using Deed.Application.Abstractions.Messaging;
 using Deed.Application.Auth;
 using Deed.Application.Capitals.Responses;
@@ -20,14 +21,11 @@ internal sealed class GetCapitalPeriodTotalsQueryHandler(
         var totals = await repository
             .GetPeriodTotalsAsync(
                 new CapitalsByQueryParamsSpecification(user.Id),
-                ToUtc(query.PeriodStart),
-                ToUtc(query.PeriodEnd),
+                query.PeriodStart?.ToUtcOffset(),
+                query.PeriodEnd?.ToUtcOffset(),
                 cancellationToken)
             .ConfigureAwait(false);
 
         return Result.Success(totals.Select(t => new CapitalPeriodTotalsResponse(t.CapitalId, t.Income, t.Expense, t.TransferIn, t.TransferOut)));
     }
-
-    private static DateTimeOffset? ToUtc(DateTime? value) =>
-        value.HasValue ? new DateTimeOffset(value.Value) : null;
 }

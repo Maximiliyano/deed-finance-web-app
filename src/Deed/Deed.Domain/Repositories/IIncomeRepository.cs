@@ -36,4 +36,11 @@ public interface IIncomeRepository
         DateTimeOffset? periodStart,
         DateTimeOffset? periodEnd,
         CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<CategoryPoint>> GetCategoryPointsAsync(
+        string createdBy,
+        IReadOnlyCollection<int>? capitalIds,
+        DateTimeOffset periodStart,
+        DateTimeOffset periodEnd,
+        CancellationToken cancellationToken = default);
 }

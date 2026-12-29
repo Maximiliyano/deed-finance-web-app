@@ -1,11 +1,14 @@
 using Deed.Application.Abstractions.Messaging;
 using Deed.Application.AdminUsers.Responses;
+using Deed.Application.Auth;
 using Deed.Domain.Repositories;
 using Deed.Domain.Results;
 
 namespace Deed.Application.AdminUsers.Queries.GetAll;
 
-internal sealed class GetAdminUsersQueryHandler(IUserDirectoryRepository repository)
+internal sealed class GetAdminUsersQueryHandler(
+    IUserDirectoryRepository repository,
+    IUser user)
     : IQueryHandler<GetAdminUsersQuery, AdminUsersPageResponse>
 {
     public async Task<Result<AdminUsersPageResponse>> Handle(
@@ -13,7 +16,12 @@ internal sealed class GetAdminUsersQueryHandler(IUserDirectoryRepository reposit
         CancellationToken cancellationToken)
     {
         var page = await repository
-            .GetPageAsync(query.Search, (query.Page - 1) * query.PageSize, query.PageSize, cancellationToken)
+            .GetPageAsync(
+                query.Search,
+                user.ActorId,
+                (query.Page - 1) * query.PageSize,
+                query.PageSize,
+                cancellationToken)
             .ConfigureAwait(false);
 
         var counts = await repository

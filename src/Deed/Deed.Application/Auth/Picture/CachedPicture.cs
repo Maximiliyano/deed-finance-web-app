@@ -1,5 +1,3 @@
-using Serilog;
-
 namespace Deed.Application.Auth.Picture;
 
 internal sealed record CachedPicture(

@@ -1,0 +1,47 @@
+@use '../../../../../assets/scss/mixins.scss' as *;
+@use './panel-head' as *;
+
+:host {
+  display: contents;
+}
+
+@include panel-head;
+
+.item-order {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border);
+
+  @include respond-to('sm') {
+    padding-inline: var(--space-5);
+  }
+}
+
+.item-order-label {
+  flex-shrink: 0;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-light);
+
+  @include respond-below('sm') {
+    display: none;
+  }
+}
+
+.item-order-switch {
+  flex: 1;
+  flex-wrap: nowrap;
+
+  .segmented-btn {
+    flex: 1;
+
+    @include respond-to('sm') {
+      flex: none;
+      padding-inline: var(--space-4);
+    }
+  }
+}

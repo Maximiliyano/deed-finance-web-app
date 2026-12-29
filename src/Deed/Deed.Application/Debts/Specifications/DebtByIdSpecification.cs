@@ -7,8 +7,10 @@ internal sealed class DebtByIdSpecification : BaseSpecification<Debt>
 {
     public DebtByIdSpecification(
         int id,
-        string? createdBy = null)
+        string? createdBy = null,
+        bool tracking = false)
         : base(d => d.Id == id && (createdBy == null || d.CreatedBy == createdBy))
     {
+        Tracking = tracking;
     }
 }

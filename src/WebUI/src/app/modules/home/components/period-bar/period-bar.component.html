@@ -42,7 +42,7 @@
             class="input period-input"
             [attr.aria-label]="selectedPeriodLabel()"
             [value]="selectedDay()"
-            (change)="onDayChange($any($event.target).value)"
+            (change)="onDayChange($event)"
           />
         }
         @case ('month') {
@@ -51,7 +51,7 @@
             class="input period-input"
             [attr.aria-label]="selectedPeriodLabel()"
             [value]="selectedMonth()"
-            (change)="onMonthChange($any($event.target).value)"
+            (change)="onMonthChange($event)"
           />
         }
         @case ('year') {
@@ -60,7 +60,7 @@
             class="input period-input period-input-year"
             [attr.aria-label]="selectedPeriodLabel()"
             [value]="selectedYear()"
-            (change)="onYearChange($any($event.target).value)"
+            (change)="onYearChange($event)"
           />
         }
         @case ('custom') {
@@ -70,7 +70,7 @@
             aria-label="From date"
             [value]="customFrom()"
             [max]="customTo()"
-            (change)="onFromChange($any($event.target).value)"
+            (change)="onFromChange($event)"
           />
           <span class="period-sep" aria-hidden="true">&ndash;</span>
           <input
@@ -79,7 +79,7 @@
             aria-label="To date"
             [value]="customTo()"
             [min]="customFrom()"
-            (change)="onToChange($any($event.target).value)"
+            (change)="onToChange($event)"
           />
         }
       }
@@ -91,4 +91,6 @@
       }
     </div>
   }
+
+  <ng-content />
 </div>

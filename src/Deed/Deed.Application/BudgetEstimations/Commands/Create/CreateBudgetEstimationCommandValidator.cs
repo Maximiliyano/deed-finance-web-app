@@ -1,6 +1,5 @@
 using Deed.Application.Abstractions;
 using Deed.Domain.Constants;
-using Deed.Domain.Enums;
 using Deed.Domain.Errors;
 using FluentValidation;
 
@@ -18,7 +17,7 @@ internal sealed class CreateBudgetEstimationCommandValidator : AbstractValidator
             .GreaterThanOrEqualTo(ValidationConstants.ZeroValue);
 
         RuleFor(c => c.BudgetCurrency)
-            .Must(c => Enum.TryParse<CurrencyType>(c, out var pc) && !pc.Equals(CurrencyType.None))
+            .MustBeSupportedCurrency()
             .WithError(DomainErrors.General.InvalidCurrency);
     }
 }

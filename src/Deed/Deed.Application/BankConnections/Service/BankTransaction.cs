@@ -12,4 +12,5 @@ public sealed record BankTransaction(
     DateTimeOffset OccurredAt,
     int? Mcc = null,
     decimal? BalanceAfter = null,
-    string? Account = null);
+    string? Account = null,
+    string? CounterpartyAccount = null);

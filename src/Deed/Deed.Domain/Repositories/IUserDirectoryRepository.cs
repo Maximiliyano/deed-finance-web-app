@@ -4,6 +4,7 @@ public interface IUserDirectoryRepository
 {
     Task<UserDirectoryPage> GetPageAsync(
         string? search,
+        string excludeUserId,
         int skip,
         int take,
         CancellationToken cancellationToken = default);

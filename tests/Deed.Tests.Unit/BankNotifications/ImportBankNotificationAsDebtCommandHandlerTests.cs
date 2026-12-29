@@ -37,7 +37,7 @@ public sealed class ImportBankNotificationAsDebtCommandHandlerTests
             .ImportAsync(Arg.Any<BankConnection>(), Arg.Any<BankNotification>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success());
 
-        _sut = new ImportBankNotificationAsDebtCommandHandler(_user, _notifications, _connections, _importer, new BankRuleManager(_user, _rules, _notifications, _connections), _unitOfWork);
+        _sut = new ImportBankNotificationAsDebtCommandHandler(new BankNotificationConverter(_user, _notifications, _connections, Substitute.For<ICategoryRepository>(), new BankRuleManager(_user, _rules, _notifications, _connections), _unitOfWork), _importer);
     }
 
     [Fact]

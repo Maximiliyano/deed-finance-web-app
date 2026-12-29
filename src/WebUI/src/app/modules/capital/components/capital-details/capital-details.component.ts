@@ -93,7 +93,9 @@ export class CapitalDetailsComponent implements OnInit {
         label: 'Balance',
         controlName: 'Balance',
         input: {
-          type: 'number'
+          type: 'number',
+          calculator: true,
+          currencyControl: 'Currency'
         }
       },
       {

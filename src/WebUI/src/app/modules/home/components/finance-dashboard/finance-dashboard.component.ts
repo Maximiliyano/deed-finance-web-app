@@ -1,8 +1,21 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+  viewChild
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { animationFrameScheduler, auditTime, fromEvent } from 'rxjs';
 import { CURRENCY_DEFAULT } from '../../../../core/types/currency-type';
 import { SharedModule } from '../../../../shared/shared.module';
-import { DashboardSummary } from '../../models/dashboard-summary';
 import { DashboardStore } from '../../services/dashboard-store.service';
+import { BudgetChartsComponent } from '../budget-planner/budget-charts/budget-charts.component';
+import { CapitalFilterComponent } from '../capital-filter/capital-filter.component';
 import { PeriodBarComponent } from '../period-bar/period-bar.component';
 
 @Component({
@@ -10,14 +23,17 @@ import { PeriodBarComponent } from '../period-bar/period-bar.component';
   templateUrl: './finance-dashboard.component.html',
   styleUrl: './finance-dashboard.component.scss',
   standalone: true,
-  imports: [SharedModule, PeriodBarComponent],
+  imports: [SharedModule, PeriodBarComponent, CapitalFilterComponent, BudgetChartsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class FinanceDashboardComponent {
   protected readonly store = inject(DashboardStore);
   protected readonly defaultCurrency = CURRENCY_DEFAULT;
+  protected readonly periodOpen = signal(false);
+  protected readonly stuck = signal(false);
 
-  summary = input.required<DashboardSummary>();
+  private readonly dock = viewChild<ElementRef<HTMLElement>>('dock');
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly periodLabel = computed(() => {
     const start = this.store.period().periodStart;
@@ -35,11 +51,35 @@ export class FinanceDashboardComponent {
   });
 
   protected readonly profit = computed(() => {
-    const summary = this.summary();
+    const summary = this.store.summary();
+
+    if (!summary) {
+      return { amount: 0, inDefaultCurrency: 0 };
+    }
 
     return {
       amount: summary.totalIncome - summary.totalExpense,
       inDefaultCurrency: summary.totalIncomeInDefaultCurrency - summary.totalExpenseInDefaultCurrency
     };
   });
+
+  constructor() {
+    afterNextRender(() => {
+      this.updateStuck();
+
+      fromEvent(window, 'scroll', { passive: true })
+        .pipe(auditTime(0, animationFrameScheduler), takeUntilDestroyed(this.destroyRef))
+        .subscribe(() => this.updateStuck());
+    });
+  }
+
+  private updateStuck(): void {
+    const dock = this.dock()?.nativeElement;
+
+    if (!dock) return;
+
+    const stickyTop = parseFloat(getComputedStyle(dock).top) || 0;
+
+    this.stuck.set(dock.getBoundingClientRect().top <= stickyTop + 1);
+  }
 }

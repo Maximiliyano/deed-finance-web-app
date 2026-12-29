@@ -19,17 +19,17 @@ internal sealed class GetAllCategoryQueryHandler(
         GetAllCategoryQuery query,
         CancellationToken cancellationToken)
     {
-        var cacheKey = CacheKeys.Category(query.Type, query.IncludeDeleted);
-
-        var cached = await cache.GetAsync<List<CategoryResponse>>(cacheKey, cancellationToken).ConfigureAwait(false);
-        if (cached is not null)
-        {
-            return Result.Success<IEnumerable<CategoryResponse>>(cached);
-        }
-
-        var categories = (await repository.GetAllAsync(new CategoriesByQuerySpecification([], type: query.Type, includeDeleted: query.IncludeDeleted), cancellationToken).ConfigureAwait(false)).ToResponses().ToList();
-
-        await cache.SetAsync(cacheKey, categories, TimeSpan.FromHours(settings.Value.CategoriesTimespanInHours), cancellationToken).ConfigureAwait(false);
+        var categories = await cache
+            .GetOrCreateAsync(
+                CacheKeys.Category(query.Type, query.IncludeDeleted),
+                TimeSpan.FromHours(settings.Value.CategoriesTimespanInHours),
+                async () => (await repository
+                    .GetAllAsync(new CategoriesByQuerySpecification([], type: query.Type, includeDeleted: query.IncludeDeleted), cancellationToken)
+                    .ConfigureAwait(false))
+                    .ToResponses()
+                    .ToList(),
+                cancellationToken)
+            .ConfigureAwait(false);
 
         return Result.Success<IEnumerable<CategoryResponse>>(categories);
     }

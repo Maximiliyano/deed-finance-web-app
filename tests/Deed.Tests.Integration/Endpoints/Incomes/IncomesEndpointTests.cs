@@ -13,7 +13,7 @@ public sealed class IncomesEndpointTests(DeedApiFactory factory) : IntegrationTe
         {
             name = $"Cap_{Guid.NewGuid().ToString("N")[..8]}",
             balance = 5000m,
-            currency = 1,
+            currency = "UAH",
             includeInTotal = true,
             onlyForSavings = false
         });

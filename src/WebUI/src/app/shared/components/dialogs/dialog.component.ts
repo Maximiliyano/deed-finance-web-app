@@ -17,7 +17,7 @@ import { DialogDraftService } from './services/dialog-draft.service';
 
 const DISMISS_DISTANCE = 120;
 const DISMISS_VELOCITY = 0.6;
-const SHEET_QUERY = '(max-width: 575px)';
+const SHEET_QUERY = '(max-width: 575.98px)';
 const NO_DRAG_SELECTOR = 'input, textarea, select, [cdkDrag], [cdkDragHandle]';
 
 @Component({

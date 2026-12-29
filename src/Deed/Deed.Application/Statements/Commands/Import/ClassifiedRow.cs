@@ -1,5 +1,3 @@
-using Serilog;
-
 namespace Deed.Application.Statements.Commands.Import;
 
 internal sealed class ClassifiedRow(

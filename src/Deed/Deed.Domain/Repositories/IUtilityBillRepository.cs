@@ -18,10 +18,6 @@ public interface IUtilityBillRepository
 
     void Delete(UtilityBill utilityBill);
 
-    Task<bool> AnyAsync(
-        ISpecification<UtilityBill> specification,
-        CancellationToken cancellationToken = default);
-
     Task<int> CountAsync(
         ISpecification<UtilityBill> specification,
         CancellationToken cancellationToken = default);

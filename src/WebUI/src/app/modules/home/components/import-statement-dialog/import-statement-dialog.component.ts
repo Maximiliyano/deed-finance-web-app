@@ -6,39 +6,27 @@ import { CategoryType } from '../../../../core/types/category-type';
 import { DIALOG_DATA } from '../../../../shared/components/dialogs/models/dialog-consts';
 import { DialogRef } from '../../../../shared/components/dialogs/models/dialog-ref';
 import { SharedModule } from '../../../../shared/shared.module';
-import { CapitalResponse } from '../../../capital/models/capital-response';
+import { inputValue } from '../../../../shared/utils/input-event';
 import { CategoryResponse } from '../../../category/models/category-model';
 import { CategoryService } from '../../../category/services/category.service';
 import { StatementBalanceMode } from '../../models/statement-balance-mode';
-import { StatementCard } from '../../models/statement-card';
 import { StatementCardTarget } from '../../models/statement-card-target';
 import { StatementImport } from '../../models/statement-import';
-import { StatementRow } from '../../models/statement-row';
-import { StatementRowStatus } from '../../models/statement-row-status';
 import { StatementService } from '../../services/statement.service';
 import { CardState } from './card-state';
+import { cardTargets, defaultCategoryId, initialCardState, isCardValid } from './card-state-rules';
+import { ImportStatementCardComponent } from './import-statement-card.component';
 import { ImportStatementDialogData } from './import-statement-dialog-data';
+import { RowToggle } from './row-toggle';
+import { isSelectable } from './statement-row-rules';
 import { TargetMode } from './target-mode';
-
-const STATUS_LABELS: Record<StatementRowStatus, string> = {
-  New: 'New',
-  Duplicate: 'Already imported',
-  PossibleDuplicate: 'Looks like an entry you added',
-  CurrencyMismatch: 'Other currency',
-  FutureDate: 'Future date',
-  SavingsOnly: 'Savings only'
-};
-
-const isSelectable = (row: StatementRow): boolean => row.status === 'New' || row.status === 'PossibleDuplicate';
-
-const digitsOf = (text: string): string => text.replace(/\D/g, '');
 
 @Component({
   selector: 'app-import-statement-dialog',
   templateUrl: './import-statement-dialog.component.html',
   styleUrl: './import-statement-dialog.component.scss',
   standalone: true,
-  imports: [SharedModule],
+  imports: [SharedModule, ImportStatementCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ImportStatementDialogComponent {
@@ -70,19 +58,10 @@ export class ImportStatementDialogComponent {
   );
   protected readonly needsIncomeCategory = computed(() => this.chosenRows().some(row => row.amount > 0));
   protected readonly needsExpenseCategory = computed(() => this.chosenRows().some(row => row.amount < 0));
-  protected readonly cardsValid = computed(() =>
-    this.cards().every(state => {
-      if (state.mode === 'skip') return true;
-      if (state.mode === 'existing' && state.capitalId === null) return false;
-      if (state.mode === 'new' && state.newName.trim() === '') return false;
-
-      return state.balanceMode !== 'SetClosing' || state.card.closingBalance !== null;
-    })
-  );
   protected readonly canImport = computed(
     () =>
       this.chosenRows().length > 0 &&
-      this.cardsValid() &&
+      this.cards().every(isCardValid) &&
       (!this.needsIncomeCategory() || this.incomeCategoryId() !== null) &&
       (!this.needsExpenseCategory() || this.expenseCategoryId() !== null)
   );
@@ -96,12 +75,8 @@ export class ImportStatementDialogComponent {
 
         this.incomeCategories.set(liveIncomes);
         this.expenseCategories.set(liveExpenses);
-        this.incomeCategoryId.set(
-          (liveIncomes.find(category => /other|інше|інші/i.test(category.name)) ?? liveIncomes[0])?.id ?? null
-        );
-        this.expenseCategoryId.set(
-          (liveExpenses.find(category => /other|інше|інші/i.test(category.name)) ?? liveExpenses[0])?.id ?? null
-        );
+        this.incomeCategoryId.set(defaultCategoryId(liveIncomes));
+        this.expenseCategoryId.set(defaultCategoryId(liveExpenses));
       });
 
     this.requests
@@ -127,32 +102,6 @@ export class ImportStatementDialogComponent {
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe();
-  }
-
-  protected label(status: StatementRowStatus): string {
-    return STATUS_LABELS[status];
-  }
-
-  protected selectable(row: StatementRow): boolean {
-    return isSelectable(row);
-  }
-
-  protected newCount(state: CardState): number {
-    return state.card.rows.filter(row => row.status === 'New').length;
-  }
-
-  protected chosenCount(state: CardState): number {
-    return state.mode === 'skip'
-      ? 0
-      : state.card.rows.filter(row => isSelectable(row) && this.selected().has(row.id)).length;
-  }
-
-  protected capitalsFor(state: CardState): CapitalResponse[] {
-    const currency = state.card.currency;
-
-    return [...this.capitals].sort(
-      (a, b) => Number(b.currency === currency) - Number(a.currency === currency) || a.name.localeCompare(b.name)
-    );
   }
 
   protected onFile(event: Event): void {
@@ -181,28 +130,32 @@ export class ImportStatementDialogComponent {
     this.requests.next(false);
   }
 
-  protected setCapital(index: number, value: string): void {
-    this.patch(index, state => ({ ...state, capitalId: value === '' ? null : Number(value) }));
+  protected setCapital(index: number, capitalId: number | null): void {
+    this.patch(index, state => ({ ...state, capitalId }));
     this.requests.next(false);
   }
 
-  protected setName(index: number, name: string): void {
-    this.patch(index, state => ({ ...state, newName: name }));
+  protected setName(index: number, newName: string): void {
+    this.patch(index, state => ({ ...state, newName }));
   }
 
-  protected setBalanceMode(index: number, mode: string): void {
-    this.patch(index, state => ({ ...state, balanceMode: mode as StatementBalanceMode }));
+  protected setBalanceMode(index: number, balanceMode: StatementBalanceMode): void {
+    this.patch(index, state => ({ ...state, balanceMode }));
   }
 
-  protected setIncomeCategory(value: string): void {
+  protected setIncomeCategory(event: Event): void {
+    const value = inputValue(event);
+
     this.incomeCategoryId.set(value === '' ? null : Number(value));
   }
 
-  protected setExpenseCategory(value: string): void {
+  protected setExpenseCategory(event: Event): void {
+    const value = inputValue(event);
+
     this.expenseCategoryId.set(value === '' ? null : Number(value));
   }
 
-  protected toggle(row: StatementRow, checked: boolean): void {
+  protected toggle({ row, checked }: RowToggle): void {
     this.selected.update(current => {
       const next = new Set(current);
 
@@ -266,18 +219,13 @@ export class ImportStatementDialogComponent {
     expenseCategoryId: number | null;
     include: string[] | null;
   } {
-    const targets = this.cards()
-      .filter(
-        state =>
-          state.mode !== 'skip' && (state.mode === 'new' ? state.newName.trim() !== '' : state.capitalId !== null)
-      )
-      .map<StatementCardTarget>(state =>
-        state.mode === 'new'
-          ? { card: state.card.card, newCapitalName: state.newName.trim(), balanceMode: state.balanceMode }
-          : { card: state.card.card, capitalId: state.capitalId, balanceMode: state.balanceMode }
-      );
-
-    return { dryRun, targets, incomeCategoryId: null, expenseCategoryId: null, include: null };
+    return {
+      dryRun,
+      targets: cardTargets(this.cards()),
+      incomeCategoryId: null,
+      expenseCategoryId: null,
+      include: null
+    };
   }
 
   private applyPreview(result: StatementImport, initial: boolean): void {
@@ -288,28 +236,12 @@ export class ImportStatementDialogComponent {
       result.cards.map(card => {
         const known = previous.get(card.card);
 
-        return known && !initial ? { ...known, card } : this.initialState(card);
+        return known && !initial ? { ...known, card } : initialCardState(card, this.capitals);
       })
     );
     this.selected.set(
       new Set(result.cards.flatMap(card => card.rows.filter(row => row.status === 'New').map(row => row.id)))
     );
-  }
-
-  private initialState(card: StatementCard): CardState {
-    const last = digitsOf(card.card).slice(-4);
-    const match =
-      last.length === 4
-        ? this.capitals.find(capital => capital.currency === card.currency && digitsOf(capital.name).includes(last))
-        : undefined;
-
-    return {
-      card,
-      mode: match ? 'existing' : 'new',
-      capitalId: match?.id ?? null,
-      newName: `Card ${card.card}`,
-      balanceMode: match ? 'Leave' : card.closingBalance !== null ? 'SetClosing' : 'Apply'
-    };
   }
 
   private patch(index: number, change: (state: CardState) => CardState): void {

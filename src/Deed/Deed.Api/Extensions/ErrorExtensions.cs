@@ -13,7 +13,6 @@ internal static class ErrorExtensions
             ErrorType.Conflict => StatusCodes.Status409Conflict,
             ErrorType.TooManyRequests => StatusCodes.Status429TooManyRequests,
             ErrorType.Forbidden => StatusCodes.Status403Forbidden,
-            ErrorType.Failure => StatusCodes.Status500InternalServerError,
             _ => StatusCodes.Status500InternalServerError
         };
 }

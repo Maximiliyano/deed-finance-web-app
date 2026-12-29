@@ -17,20 +17,16 @@
   }
 }
 
-.activity {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-}
-
 .dashboard > .page-header {
   margin-bottom: 0;
 }
 
 .dashboard {
+  --links-h: 3rem;
   padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
 
   @include respond-to('md') {
+    --links-h: 0rem;
     padding-bottom: var(--space-6);
   }
 }
@@ -41,9 +37,11 @@
   z-index: 90;
   display: flex;
   flex-wrap: nowrap;
+  align-items: center;
   gap: var(--space-2);
+  height: var(--links-h);
   margin: calc(var(--space-3) * -1) calc(var(--space-4) * -1) 0;
-  padding: var(--space-2) var(--space-4);
+  padding: 0 var(--space-4);
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
@@ -57,7 +55,9 @@
   @include respond-to('md') {
     position: static;
     flex-wrap: wrap;
+    align-items: stretch;
     gap: var(--space-1) var(--space-2);
+    height: auto;
     margin: calc(var(--space-3) * -1) 0 0;
     padding: 0;
     overflow: visible;

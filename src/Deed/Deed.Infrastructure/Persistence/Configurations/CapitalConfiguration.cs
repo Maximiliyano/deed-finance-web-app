@@ -1,7 +1,6 @@
 using Deed.Domain.Constants;
 using Deed.Domain.Entities;
 using Deed.Infrastructure.Persistence.Constants;
-using Deed.Infrastructure.Persistence.DataSeed;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -19,7 +18,7 @@ internal sealed class CapitalConfiguration : IEntityTypeConfiguration<Capital>
         builder.HasQueryFilter(c => !c.IsDeleted);
 
         builder.HasIndex(c => c.IsDeleted)
-            .HasFilter("[IsDeleted] = 0");
+            .HasFilter("\"IsDeleted\" = false");
 
         builder.HasIndex(c => new { c.CreatedBy, c.IsDeleted });
 
@@ -43,7 +42,7 @@ internal sealed class CapitalConfiguration : IEntityTypeConfiguration<Capital>
         builder.Property(x => x.OrderIndex).HasDefaultValue(0);
 
         builder.HasIndex(c => c.BankConnectionId)
-            .HasFilter("[BankConnectionId] IS NOT NULL");
+            .HasFilter("\"BankConnectionId\" IS NOT NULL");
 
         builder.Property(c => c.CreatedBy)
             .IsRequired()
@@ -53,7 +52,9 @@ internal sealed class CapitalConfiguration : IEntityTypeConfiguration<Capital>
             .HasMaxLength(256);
 
         builder.Property(p => p.RowVersion)
-            .IsRowVersion();
+            .HasColumnType("bytea")
+            .IsConcurrencyToken()
+            .ValueGeneratedOnAddOrUpdate();
 
         builder.HasMany(c => c.Incomes)
             .WithOne(i => i.Capital)

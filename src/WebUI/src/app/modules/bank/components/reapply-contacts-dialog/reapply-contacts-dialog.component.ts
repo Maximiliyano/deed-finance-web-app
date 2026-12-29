@@ -8,6 +8,7 @@ import { BankContactReapplyItem } from '../../models/bank-contact-reapply-item';
 import { BankContactReapplyKind } from '../../models/bank-contact-reapply-kind';
 import { BankContactService } from '../../services/bank-contact.service';
 import { formatMoney } from '../../utils/bank-format';
+import { apiErrorMessage } from '../../../../shared/utils/api-error';
 
 const KIND_LABELS: Record<BankContactReapplyKind, string> = {
   OwnTransfer: 'Own transfer',
@@ -109,7 +110,7 @@ export class ReapplyContactsDialogComponent implements OnInit {
         error: (response: HttpErrorResponse) => {
           this.loading.set(false);
           this.applying.set(false);
-          this.error.set(response.error?.errors?.[0]?.message ?? 'Could not check your past transactions.');
+          this.error.set(apiErrorMessage(response, 'Could not check your past transactions.'));
         }
       });
   }

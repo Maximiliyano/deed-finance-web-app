@@ -31,8 +31,16 @@
     } @else if (users().length === 0) {
       <div class="empty-state">
         <i class="fas fa-users empty-icon"></i>
-        <p class="empty-title">No users found</p>
-        <p class="empty-hint">Users appear here after they create their first capital or save their settings.</p>
+        @if (search()) {
+          <p class="empty-title">No users found</p>
+          <p class="empty-hint">No other user matches "{{ search() }}". Try a different e-mail or user id.</p>
+        } @else {
+          <p class="empty-title">No other users yet</p>
+          <p class="empty-hint">
+            Other users appear here after they create their first capital or save their settings. Your own account is
+            not listed.
+          </p>
+        }
       </div>
     } @else {
       <div class="table-wrap" [class.is-loading]="loading()">
@@ -52,10 +60,12 @@
             @for (user of users(); track user.userId) {
               <tr>
                 <td class="admin-user">
-                  <span class="admin-user-name">{{ user.email ?? user.userId }}</span>
-                  @if (user.email) {
-                    <span class="admin-user-id">{{ user.userId }}</span>
-                  }
+                  <div class="admin-user-text">
+                    <span class="admin-user-name">{{ user.email ?? user.userId }}</span>
+                    @if (user.email) {
+                      <span class="admin-user-id">{{ user.userId }}</span>
+                    }
+                  </div>
                 </td>
                 <td data-label="Capitals">{{ user.counts.capitals }}</td>
                 <td data-label="Expenses">{{ user.counts.expenses }}</td>

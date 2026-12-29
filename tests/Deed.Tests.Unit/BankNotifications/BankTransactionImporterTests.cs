@@ -20,6 +20,7 @@ public sealed class BankTransactionImporterTests
     private readonly IBankRuleRepository _rules = Substitute.For<IBankRuleRepository>();
     private readonly ICategoryRepository _categories = Substitute.For<ICategoryRepository>();
     private readonly IBankAutomation _automation = Substitute.For<IBankAutomation>();
+    private readonly IDebtRepository _debtRepository = Substitute.For<IDebtRepository>();
     private readonly BankTransactionImporter _sut;
     private readonly Capital _capital = new(1) { Name = "Card", Balance = 1000m, Currency = CurrencyType.UAH };
     private readonly BankConnection _connection = new(7)
@@ -47,7 +48,50 @@ public sealed class BankTransactionImporterTests
             .DecideAsync(Arg.Any<BankConnection>(), Arg.Any<BankNotification>(), Arg.Any<CancellationToken>())
             .Returns(BankAutomationDecision.Continue);
 
-        _sut = new BankTransactionImporter(_capitals, _expenses, _incomes, _suggester, _transfers, _debts, _rules, _categories, _automation);
+        _debtRepository.GetAllAsync(Arg.Any<ISpecification<Debt>>(), Arg.Any<CancellationToken>()).Returns(new List<Debt>());
+
+        _sut = new BankTransactionImporter(_capitals, new BankCountedRecords(_expenses, _incomes), _suggester, _transfers, _debts, _rules, _categories, _automation, _debtRepository);
+    }
+
+    [Fact]
+    public async Task ImportAsync_DebtRuleWhileTheSamePersonOwesYou_StaysPendingInsteadOfCreatingAReverseDebt()
+    {
+        // Arrange
+        ReturnRules(new BankRule { Counterparty = "darynka", Direction = BankTransactionDirection.Incoming, Action = BankRuleAction.Debt });
+        var lent = new Debt(5) { Item = "Darynka", Amount = 500m, Currency = CurrencyType.UAH, Source = "Me", Recipient = "Darynka", BorrowedAt = DateTimeOffset.UtcNow.AddDays(-5), Direction = DebtDirection.Lent };
+        _debtRepository.GetAllAsync(Arg.Any<ISpecification<Debt>>(), Arg.Any<CancellationToken>()).Returns(new List<Debt> { lent });
+        var notification = Notification(BankTransactionDirection.Incoming, 500m, counterparty: "Darynka", purpose: "back");
+
+        // Act
+        var result = await _sut.ImportAsync(_connection, notification, null, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.Errors.Should().ContainSingle(e => e.Code == DomainErrors.Bank.RepaymentUnclear.Code);
+        notification.ReviewReason.Should().Be(DomainErrors.Bank.RepaymentUnclear.Code);
+        notification.ImportStatus.Should().Be(BankImportStatus.Pending);
+        await _debts.DidNotReceive().ImportAsync(Arg.Any<BankConnection>(), Arg.Any<BankNotification>(), Arg.Any<CancellationToken>());
+        _incomes.DidNotReceive().Create(Arg.Any<Income>());
+        _capital.Balance.Should().Be(1000m);
+    }
+
+    [Fact]
+    public async Task ImportAsync_AutomationAsksForADecision_RemembersTheReason()
+    {
+        // Arrange
+        _automation
+            .DecideAsync(Arg.Any<BankConnection>(), Arg.Any<BankNotification>(), Arg.Any<CancellationToken>())
+            .Returns(BankAutomationDecision.Stop(Result.Failure(DomainErrors.Bank.TransferNeedsAccount)));
+        var notification = Notification(BankTransactionDirection.Outgoing, 150m, counterparty: "На свою картку");
+
+        // Act
+        var result = await _sut.ImportAsync(_connection, notification, null, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        notification.ReviewReason.Should().Be(DomainErrors.Bank.TransferNeedsAccount.Code);
+        _expenses.DidNotReceive().Create(Arg.Any<Expense>());
+        _capital.Balance.Should().Be(1000m);
     }
 
     [Fact]

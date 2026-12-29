@@ -16,4 +16,5 @@ export interface Debt {
   orderIndex: number;
   direction: DebtDirection;
   isBankLinked: boolean;
+  repaidAmount: number;
 }

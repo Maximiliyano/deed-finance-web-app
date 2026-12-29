@@ -23,8 +23,8 @@ internal static class DebtExtensions
             debt.Capital?.Name,
             debt.OrderIndex,
             debt.Direction.ToString(),
-            debt.BankExternalId is not null
-        );
+            debt.BankExternalId is not null,
+            debt.RepaidAmount);
 
     internal static IEnumerable<DebtResponse> ToResponses(this IEnumerable<Debt> debts)
         => debts.Select(d => d.ToResponse());

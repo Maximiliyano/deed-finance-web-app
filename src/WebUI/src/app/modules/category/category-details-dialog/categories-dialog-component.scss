@@ -1,9 +1,11 @@
+@use '../../../../assets/scss/mixins.scss' as *;
+
 :host {
   display: block;
 }
 
 .cat-scroll {
-  max-height: 22rem;
+  max-height: min(22rem, 55dvh);
   overflow: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--border);
@@ -64,10 +66,15 @@
 
 .cat-name {
   display: block;
+  min-width: 0;
   max-width: 14rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+
+  @include respond-below('sm') {
+    max-width: 100%;
+  }
 }
 
 .cat-num {
@@ -93,6 +100,7 @@
   margin: 0;
   font-size: var(--fs-sm);
   color: var(--text-muted);
+  text-wrap: pretty;
 }
 
 .sr-only {

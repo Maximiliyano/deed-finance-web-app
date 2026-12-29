@@ -42,8 +42,9 @@ public sealed class ImportBankNotificationAsCategoryCommandHandlerTests
             .Returns(Result.Success());
 
         _sut = new ImportBankNotificationAsCategoryCommandHandler(
-            _user, _notifications, _connections, _categories, _expenses, _incomes, _importer,
-            new BankRuleManager(_user, _rules, _notifications, _connections), _unitOfWork);
+            new BankNotificationConverter(_user, _notifications, _connections, _categories, new BankRuleManager(_user, _rules, _notifications, _connections), _unitOfWork),
+            new BankCountedRecords(_expenses, _incomes),
+            _importer);
     }
 
     [Fact]

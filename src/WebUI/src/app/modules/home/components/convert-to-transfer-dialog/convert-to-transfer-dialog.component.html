@@ -1,0 +1,72 @@
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <div class="dialog-header">
+    <h2 class="dialog-title">Convert to transfer</h2>
+  </div>
+
+  <div class="dialog-body">
+    <p class="form-hint">
+      This {{ incoming ? 'income' : 'expense' }} of
+      <strong>{{ item.amount | currencySymbol: rowCapital?.currency ?? '' }}</strong>
+      @if (rowCapital) {
+        on {{ rowCapital.name }}
+      }
+      becomes a transfer {{ incoming ? 'into' : 'out of' }} that capital. The {{ incoming ? 'income' : 'expense' }} is
+      removed from your {{ incoming ? 'incomes' : 'expenses' }}.
+    </p>
+
+    <div class="form-group">
+      <label for="capitalId" class="form-label">{{ incoming ? 'Taken from' : 'Sent to' }}</label>
+      <select id="capitalId" class="input" formControlName="capitalId">
+        <option [ngValue]="null" disabled>Select capital</option>
+        @for (capital of others; track capital.id) {
+          <option [ngValue]="capital.id" [disabled]="capital.isManaged && !keep()">
+            {{ capital.name }} ({{ capital.currency }}){{ capital.isManaged ? ' - bank' : '' }}
+          </option>
+        }
+      </select>
+    </div>
+
+    @if (selected(); as capital) {
+      @if (needsAmount()) {
+        <div class="form-group">
+          <label for="otherAmount" class="form-label">
+            {{ incoming ? 'Amount taken from' : 'Amount received on' }} {{ capital.name }} in {{ capital.currency }}
+          </label>
+          <input id="otherAmount" appNumeric="calc" class="input" formControlName="otherAmount" placeholder="0.00" />
+        </div>
+      }
+    }
+
+    <label class="check-row">
+      <input type="checkbox" class="checkbox" formControlName="keepBalances" />
+      <span>
+        Keep current capital balances (do not recalculate)
+        <small class="form-hint">
+          @if (keep()) {
+            Neither capital's balance changes. Use it when the money is already counted, for example on a bank card.
+          } @else {
+            {{ rowCapital?.name ?? 'This capital' }} stays as it is and the other capital
+            {{ incoming ? 'pays' : 'receives' }} the money. Your choice is remembered for next time.
+          }
+        </small>
+      </span>
+    </label>
+
+    @if (blockedByBank()) {
+      <p class="field-error" role="alert">
+        A bank capital keeps the bank's balance. Tick “Keep current capital balances” to use it.
+      </p>
+    }
+
+    @if (error(); as message) {
+      <p class="field-error" role="alert">{{ message }}</p>
+    }
+  </div>
+
+  <div class="dialog-footer">
+    <button type="button" class="btn btn-secondary btn-sm" (click)="cancel()">Cancel</button>
+    <button type="submit" class="btn btn-primary btn-sm" [disabled]="!canSubmit() || submitting()">
+      {{ submitting() ? 'Converting...' : 'Convert to transfer' }}
+    </button>
+  </div>
+</form>

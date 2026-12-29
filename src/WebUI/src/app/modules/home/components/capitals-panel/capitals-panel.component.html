@@ -5,21 +5,23 @@
     </h2>
     <div class="card-header-actions panel-actions">
       @if (!reordering()) {
-        <button type="button" class="btn btn-primary btn-sm" (click)="openAddCapital()">
+        <button type="button" class="btn btn-primary btn-sm" (click)="actions.openAdd()">
           <i class="fas fa-plus"></i> Add
         </button>
+
         @if (!isAnonymous()) {
-          <button type="button" class="btn btn-secondary btn-sm" (click)="openTransferDialog()">
+          <button type="button" class="btn btn-secondary btn-sm" (click)="actions.openTransfer()">
             <i class="fas fa-exchange-alt"></i> Transfer
           </button>
-          <button type="button" class="btn btn-secondary btn-sm" (click)="sendToPerson()">
+          <button type="button" class="btn btn-secondary btn-sm" (click)="actions.sendToPerson()">
             <i class="fas fa-user-group"></i> To person
           </button>
-          <button type="button" class="btn btn-secondary btn-sm" (click)="importStatement()">
+          <button type="button" class="btn btn-secondary btn-sm" (click)="actions.importStatement(store.capitals())">
             <i class="fas fa-file-excel"></i> Import
           </button>
         }
       }
+
       @if (canReorder()) {
         <button
           type="button"
@@ -36,6 +38,7 @@
       }
     </div>
   </div>
+
   @if (store.capitals().length > 0) {
     <div class="toolbar cap-toolbar">
       <input
@@ -58,6 +61,7 @@
     </div>
     <app-sort-toolbar [options]="sortOptions" [value]="sortBy()" (changed)="sortCapitals($event)" />
   }
+
   <app-panel-state
     [loading]="loading()"
     [empty]="capitals().length === 0"
@@ -86,7 +90,7 @@
           appSwipeRow
           swipeRightIcon="fa-trash-can"
           [swipeEnabled]="!isAnonymous() && !cap.isManaged && !reordering()"
-          (swipedRight)="deleteCapital(cap)"
+          (swipedRight)="actions.delete(cap)"
           cdkDrag
           [cdkDragDisabled]="!dragEnabled()"
           [class.summary-card--excluded]="!cap.includeInTotal && !cap.onlyForSavings"
@@ -105,7 +109,7 @@
                 type="button"
                 class="summary-card-name summary-card-name--link"
                 [title]="'Edit ' + cap.name"
-                (click)="openCapitalDetail(cap)"
+                (click)="actions.openDetail(cap)"
               >
                 {{ cap.name }}
               </button>
@@ -199,7 +203,7 @@
                   class="icon-btn cap-send"
                   title="Transfer from this capital"
                   aria-label="Transfer from this capital"
-                  (click)="openTransferDialog(cap.id)"
+                  (click)="actions.openTransfer(cap.id)"
                 >
                   <i class="fas fa-paper-plane"></i><span class="cap-send-text">Transfer</span>
                 </button>
@@ -222,7 +226,7 @@
                     class="icon-btn cap-send"
                     title="Unlink this capital from the bank"
                     aria-label="Unlink this capital from the bank"
-                    (click)="unlinkBank(cap, connection)"
+                    (click)="actions.unlinkBank(cap, connection)"
                   >
                     <i class="fas fa-link-slash"></i><span class="cap-send-text">Unlink</span>
                   </button>
@@ -234,7 +238,7 @@
                   class="icon-btn cap-edit"
                   title="Edit capital"
                   aria-label="Edit capital"
-                  (click)="openCapitalDetail(cap)"
+                  (click)="actions.openDetail(cap)"
                 >
                   <i class="fas fa-pen"></i>
                 </button>
@@ -247,7 +251,7 @@
                   "
                   [attr.aria-label]="cap.includeInTotal ? 'Exclude from total' : 'Include in total'"
                   [attr.aria-pressed]="cap.includeInTotal"
-                  (click)="toggleIncludeInTotal(cap)"
+                  (click)="actions.toggleIncludeInTotal(cap)"
                 >
                   <i class="fas" [class]="cap.includeInTotal ? 'fa-eye' : 'fa-eye-slash'"></i>
                 </button>
@@ -258,7 +262,7 @@
                   [title]="cap.onlyForSavings ? 'Savings only, click to make regular' : 'Make savings only'"
                   [attr.aria-label]="cap.onlyForSavings ? 'Make regular capital' : 'Make savings only'"
                   [attr.aria-pressed]="cap.onlyForSavings"
-                  (click)="toggleSavingsOnly(cap)"
+                  (click)="actions.toggleSavingsOnly(cap)"
                 >
                   <i class="fas fa-piggy-bank"></i>
                 </button>
@@ -267,7 +271,7 @@
                   class="icon-btn icon-btn-danger cap-delete"
                   title="Delete capital"
                   aria-label="Delete capital"
-                  (click)="deleteCapital(cap)"
+                  (click)="actions.delete(cap)"
                 >
                   <i class="fas fa-trash-can"></i>
                 </button>
@@ -313,7 +317,7 @@
                           class="icon-btn"
                           title="Edit transfer"
                           aria-label="Edit transfer"
-                          (click)="editTransfer(t)"
+                          (click)="actions.editTransfer(t)"
                         >
                           <i class="fas fa-pen"></i>
                         </button>
@@ -322,7 +326,7 @@
                           class="icon-btn icon-btn-danger"
                           title="Delete & reverse"
                           aria-label="Delete and reverse"
-                          (click)="deleteTransfer(t.id)"
+                          (click)="actions.deleteTransfer(t.id)"
                         >
                           <i class="fas fa-trash-can"></i>
                         </button>

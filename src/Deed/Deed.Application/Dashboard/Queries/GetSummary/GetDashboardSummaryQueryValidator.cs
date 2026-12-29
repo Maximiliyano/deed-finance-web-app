@@ -1,4 +1,4 @@
-using Deed.Domain.Enums;
+using Deed.Application.Abstractions;
 using FluentValidation;
 
 namespace Deed.Application.Dashboard.Queries.GetSummary;
@@ -8,7 +8,7 @@ internal sealed class GetDashboardSummaryQueryValidator : AbstractValidator<GetD
     public GetDashboardSummaryQueryValidator()
     {
         RuleFor(q => q.Currency)
-            .Must(currency => Enum.TryParse<CurrencyType>(currency, out var parsed) && parsed != CurrencyType.None)
+            .MustBeSupportedCurrency()
             .When(q => q.Currency is not null);
 
         RuleFor(q => q.PeriodEnd)

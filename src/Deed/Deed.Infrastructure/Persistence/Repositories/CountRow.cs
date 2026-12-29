@@ -1,5 +1,3 @@
-using Microsoft.EntityFrameworkCore;
-
 namespace Deed.Infrastructure.Persistence.Repositories;
 
 internal sealed class CountRow

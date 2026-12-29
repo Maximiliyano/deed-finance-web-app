@@ -1,3 +1,4 @@
+using Deed.Application.Abstractions;
 using Deed.Application.Abstractions.Messaging;
 using Deed.Application.Auth;
 using Deed.Application.Capitals.Specifications;
@@ -61,7 +62,7 @@ internal sealed class CreateTransferRequestCommandHandler(
             SourceCapitalId = source.Id,
             Amount = command.Amount,
             Currency = source.Currency,
-            Note = string.IsNullOrWhiteSpace(command.Note) ? null : command.Note.Trim()
+            Note = command.Note.TrimOrNull()
         };
 
         requestRepository.Create(request);

@@ -1,4 +1,5 @@
 using Deed.Application.BankContacts.Responses;
+using Deed.Application.BankNotifications;
 using Deed.Application.BankNotifications.Import;
 using Deed.Domain.Entities;
 using Deed.Domain.Enums;
@@ -57,9 +58,7 @@ internal static class BankContactReapplyPlanner
         }
 
         var candidates = input.Notifications
-            .Where(n => n.Kind == BankNotificationKind.Transaction
-                && n.Direction != BankTransactionDirection.None
-                && n.ImportStatus is BankImportStatus.Pending or BankImportStatus.Imported)
+            .Where(n => n.IsConvertible())
             .ToList();
 
         var yourChoice = candidates.Count(n => n.SkipAutomation);
@@ -84,15 +83,11 @@ internal static class BankContactReapplyPlanner
     private static bool IsEligible(
         BankNotification notification,
         BankReapplyInput input)
-        => notification.Kind == BankNotificationKind.Transaction
-            && notification.Direction != BankTransactionDirection.None
+        => notification.IsConvertible()
             && !notification.SkipAutomation
-            && notification.BankConnectionId is { } connectionId
-            && input.Connections.TryGetValue(connectionId, out var connection)
-            && !connection.IsExcluded
-            && connection.CapitalId is not null
+            && HasLiveConnection(notification, input)
             && (notification.ImportStatus == BankImportStatus.Pending
-                || notification.ImportStatus == BankImportStatus.Imported && input.RecordCategories.ContainsKey(notification.ExternalId));
+                || input.RecordCategories.ContainsKey(notification.ExternalId));
 
     private static Dictionary<int, int> LinkDebts(
         BankReapplyInput input,
@@ -208,18 +203,10 @@ internal static class BankContactReapplyPlanner
         Func<BankNotification, BankCounterpartyMatch?> matchOf,
         List<BankReapplyAction> actions)
     {
-        var open = new Dictionary<int, List<Debt>>();
-
-        foreach (var debt in input.OpenDebts.Where(d => debtContacts.ContainsKey(d.Id)))
-        {
-            if (!open.TryGetValue(debtContacts[debt.Id], out var list))
-            {
-                list = [];
-                open[debtContacts[debt.Id]] = list;
-            }
-
-            list.Add(debt);
-        }
+        var open = input.OpenDebts
+            .Where(d => debtContacts.ContainsKey(d.Id))
+            .GroupBy(d => debtContacts[d.Id])
+            .ToDictionary(g => g.Key, g => g.ToList());
 
         foreach (var notification in eligible.Where(n => !used.Contains(n.Id)))
         {
@@ -240,7 +227,7 @@ internal static class BankContactReapplyPlanner
 
             var repayment = BankDebtRepaymentMatcher.Match(notification, match.ByIdentifier, debts, connection.CapitalId, input.Settings.RepaymentMaxDays);
 
-            if (repayment.Debt is { } closed)
+            if (repayment.Debt is { } closed && notification.Amount == closed.Amount - closed.RepaidAmount)
             {
                 debts.Remove(closed);
                 actions.Add(new BankReapplyAction(BankReapplyKind.Repayment, notification, Match: match, Debt: closed));
@@ -248,7 +235,7 @@ internal static class BankContactReapplyPlanner
                 continue;
             }
 
-            if (repayment.Unclear)
+            if (repayment.Unclear || repayment.Debt is not null)
             {
                 actions.Add(new BankReapplyAction(BankReapplyKind.NeedsYou, notification, Match: match, Reason: RepaymentUnclear));
 
@@ -258,7 +245,7 @@ internal static class BankContactReapplyPlanner
             switch (contact.Kind)
             {
                 case BankContactKind.Debt:
-                    debts.Add(NewDebt(notification, contact, currency, connection));
+                    debts.Add(BankDebtFactory.Create(notification, contact.Name, currency, connection.CapitalId, contact.Id));
                     actions.Add(new BankReapplyAction(BankReapplyKind.Debt, notification, Match: match));
                     break;
                 case BankContactKind.Gift:
@@ -285,28 +272,5 @@ internal static class BankContactReapplyPlanner
         }
 
         actions.Add(new BankReapplyAction(BankReapplyKind.Gift, notification, Match: match, CategoryId: categoryId));
-    }
-
-    private static Debt NewDebt(
-        BankNotification notification,
-        BankContact contact,
-        CurrencyType currency,
-        BankConnection connection)
-    {
-        var incoming = notification.Direction == BankTransactionDirection.Incoming;
-
-        return new Debt
-        {
-            Item = contact.Name,
-            Amount = notification.Amount,
-            Currency = currency,
-            Source = incoming ? contact.Name : "Me",
-            Recipient = incoming ? "Me" : contact.Name,
-            BorrowedAt = notification.OccurredAt,
-            Direction = incoming ? DebtDirection.Borrowed : DebtDirection.Lent,
-            CapitalId = connection.CapitalId,
-            BankExternalId = notification.ExternalId,
-            ContactId = contact.Id
-        };
     }
 }

@@ -3,6 +3,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+  min-height: var(--touch);
   cursor: pointer;
 }
 
@@ -20,4 +21,5 @@
 .toggle-hint {
   font-size: var(--fs-xs);
   color: var(--text-muted);
+  text-wrap: pretty;
 }

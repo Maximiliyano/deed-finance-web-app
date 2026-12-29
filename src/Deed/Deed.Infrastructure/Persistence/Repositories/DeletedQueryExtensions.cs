@@ -1,6 +1,4 @@
-using System.Linq.Expressions;
 using Deed.Domain.Entities;
-using Microsoft.EntityFrameworkCore;
 
 namespace Deed.Infrastructure.Persistence.Repositories;
 

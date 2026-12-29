@@ -11,7 +11,7 @@ internal sealed class ConnectPrivatCommandValidator : AbstractValidator<ConnectP
             .MaximumLength(512);
 
         RuleFor(c => c.Label)
-            .MaximumLength(64);
+            .MaximumLength(BankConnectionExtensions.MaxLabelLength);
 
         RuleFor(c => c.Currency)
             .MaximumLength(8);

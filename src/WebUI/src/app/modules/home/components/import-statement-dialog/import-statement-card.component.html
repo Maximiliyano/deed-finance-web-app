@@ -1,0 +1,137 @@
+<section class="card-block" [class.is-skipped]="state().mode === 'skip'">
+  <header class="card-head">
+    <strong>{{ state().card.card }}</strong>
+    <span class="badge">{{ state().card.currency ?? '—' }}</span>
+    <span class="form-hint">{{ state().card.rows.length }} rows, {{ newCount() }} new</span>
+  </header>
+
+  <div class="segmented" role="group" [attr.aria-label]="'Destination of ' + state().card.card">
+    <button
+      type="button"
+      class="segmented-btn"
+      [class.active]="state().mode === 'existing'"
+      [attr.aria-pressed]="state().mode === 'existing'"
+      [disabled]="capitals().length === 0"
+      (click)="modeChange.emit('existing')"
+    >
+      Update capital
+    </button>
+    <button
+      type="button"
+      class="segmented-btn"
+      [class.active]="state().mode === 'new'"
+      [attr.aria-pressed]="state().mode === 'new'"
+      (click)="modeChange.emit('new')"
+    >
+      Create capital
+    </button>
+    <button
+      type="button"
+      class="segmented-btn"
+      [class.active]="state().mode === 'skip'"
+      [attr.aria-pressed]="state().mode === 'skip'"
+      (click)="modeChange.emit('skip')"
+    >
+      Skip
+    </button>
+  </div>
+
+  @if (state().mode === 'existing') {
+    <div class="form-group">
+      <label class="form-label" [attr.for]="'capital-' + index()">Capital to update</label>
+      <select class="input" [id]="'capital-' + index()" (change)="onCapital($event)">
+        <option value="" disabled [selected]="state().capitalId === null">Select capital</option>
+        @for (capital of capitalChoices(); track capital.id) {
+          <option [value]="capital.id" [selected]="capital.id === state().capitalId">
+            {{ capital.name }} ({{ capital.currency }})
+          </option>
+        }
+      </select>
+    </div>
+  } @else if (state().mode === 'new') {
+    <div class="form-group">
+      <label class="form-label" [attr.for]="'name-' + index()">Name of the new capital</label>
+      <input
+        class="input"
+        type="text"
+        maxlength="64"
+        [id]="'name-' + index()"
+        [value]="state().newName"
+        (input)="onName($event)"
+      />
+    </div>
+  }
+
+  @if (state().mode !== 'skip') {
+    <div class="form-group">
+      <label class="form-label" [attr.for]="'balance-' + index()">Balance</label>
+      <select class="input" [id]="'balance-' + index()" (change)="onBalanceMode($event)">
+        <option value="Leave" [selected]="state().balanceMode === 'Leave'">
+          {{ state().mode === 'new' ? 'Start from 0' : 'Leave it alone' }}
+        </option>
+        <option value="Apply" [selected]="state().balanceMode === 'Apply'">Add the imported transactions to it</option>
+        <option
+          value="SetClosing"
+          [selected]="state().balanceMode === 'SetClosing'"
+          [disabled]="state().card.closingBalance === null"
+        >
+          Set it to the statement's rest
+          @if (state().card.closingBalance !== null) {
+            ({{ state().card.closingBalance | number: '1.2-2' }} {{ state().card.currency }})
+          } @else {
+            (not found in this file)
+          }
+        </option>
+      </select>
+    </div>
+
+    <div class="toolbar-actions">
+      <button type="button" class="btn btn-secondary btn-sm" (click)="selectNew.emit()">All new</button>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="selectNone.emit()">None</button>
+      <span class="form-hint">{{ chosenCount() }} selected</span>
+    </div>
+
+    <div class="table-wrap statement-table">
+      <table class="table table-stack">
+        <thead>
+          <tr>
+            <th></th>
+            <th>Date</th>
+            <th>Description</th>
+            <th>Amount</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of state().card.rows; track row.id) {
+            <tr [class.row-paid]="!selectable(row)">
+              <td>
+                <input
+                  type="checkbox"
+                  class="checkbox"
+                  [attr.aria-label]="'Import ' + row.description"
+                  [checked]="selected().has(row.id)"
+                  [disabled]="!selectable(row)"
+                  (change)="onRowToggle(row, $event)"
+                />
+              </td>
+              <td data-label="Date">{{ row.date | date: 'dd MMM yyyy' }}</td>
+              <td data-label="Description">
+                {{ row.description || '—' }}
+                @if (row.category) {
+                  <span class="row-category">{{ row.category }}</span>
+                }
+              </td>
+              <td data-label="Amount" [class.text-danger]="row.amount < 0">
+                {{ row.amount | number: '1.2-2' }} {{ row.currency }}
+              </td>
+              <td data-label="Status">
+                <span class="badge" [class.badge-warning]="row.status !== 'New'">{{ label(row.status) }}</span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

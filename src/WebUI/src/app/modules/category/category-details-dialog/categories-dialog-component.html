@@ -47,17 +47,19 @@
           </td>
 
           @if (isEditModeEnabled) {
-          <td data-label="Look" class="cat-look">
-            <app-icon-picker
-              [compact]="true"
-              [ngModel]="category.icon"
-              (ngModelChange)="category.icon = $event; onFieldChange(category.id)"
-            />
-            <app-color-picker
-              [compact]="true"
-              [ngModel]="category.color"
-              (ngModelChange)="category.color = $event; onFieldChange(category.id)"
-            />
+          <td data-label="Look">
+            <div class="cat-look">
+              <app-icon-picker
+                [compact]="true"
+                [ngModel]="category.icon"
+                (ngModelChange)="category.icon = $event; onFieldChange(category.id)"
+              />
+              <app-color-picker
+                [compact]="true"
+                [ngModel]="category.color"
+                (ngModelChange)="category.color = $event; onFieldChange(category.id)"
+              />
+            </div>
           </td>
           }
           <td data-label="Monthly limit" class="cat-num">

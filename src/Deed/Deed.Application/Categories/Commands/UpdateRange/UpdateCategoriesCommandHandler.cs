@@ -1,4 +1,5 @@
-﻿using Deed.Application.Abstractions.Caching;
+﻿using Deed.Application.Abstractions;
+using Deed.Application.Abstractions.Caching;
 using Deed.Application.Abstractions.Messaging;
 using Deed.Application.Categories.Specifications;
 using Deed.Domain.Errors;
@@ -7,7 +8,7 @@ using Deed.Domain.Results;
 
 namespace Deed.Application.Categories.Commands.UpdateRange;
 
-public sealed class UpdateCategoriesCommandHandler(
+internal sealed class UpdateCategoriesCommandHandler(
     ICategoryRepository repository,
     IUnitOfWork unitOfWork,
     ICacheService cache) : ICommandHandler<UpdateCategoriesCommand>
@@ -33,7 +34,7 @@ public sealed class UpdateCategoriesCommandHandler(
             selectedCategory.Name = updatedCategory.Name ?? selectedCategory.Name;
             selectedCategory.Type = updatedCategory.Type ?? selectedCategory.Type;
             selectedCategory.MonthlyLimit = updatedCategory.MonthlyLimit ?? selectedCategory.MonthlyLimit;
-            selectedCategory.Icon = CategoryExtensions.NormalizeIcon(updatedCategory.Icon);
+            selectedCategory.Icon = updatedCategory.Icon.TrimOrNull();
             selectedCategory.Color = CategoryExtensions.NormalizeColor(updatedCategory.Color);
         }
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

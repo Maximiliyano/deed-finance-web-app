@@ -1,11 +1,17 @@
 .meter-facts {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
   gap: var(--space-3);
+
+  .stat-value,
+  .form-hint {
+    overflow-wrap: anywhere;
+  }
 }
 
 .pay-hint {
   margin: 0;
   font-size: var(--fs-sm);
   color: var(--text-muted);
+  text-wrap: pretty;
 }

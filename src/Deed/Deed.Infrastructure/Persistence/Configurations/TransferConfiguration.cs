@@ -17,7 +17,7 @@ internal sealed class TransferConfiguration : IEntityTypeConfiguration<Transfer>
         builder.HasQueryFilter(c => !c.IsDeleted);
 
         builder.HasIndex(c => c.IsDeleted)
-            .HasFilter("[IsDeleted] = 0");
+            .HasFilter("\"IsDeleted\" = false");
 
         builder.HasIndex(c => new { c.CreatedBy, c.IsDeleted });
 
@@ -37,7 +37,7 @@ internal sealed class TransferConfiguration : IEntityTypeConfiguration<Transfer>
             .HasMaxLength(128);
 
         builder.HasIndex(x => new { x.CreatedBy, x.BankExternalId })
-            .HasFilter("[BankExternalId] IS NOT NULL AND [IsDeleted] = 0");
+            .HasFilter("\"BankExternalId\" IS NOT NULL AND \"IsDeleted\" = false");
 
         builder.Property(x => x.CreatedBy)
             .IsRequired()

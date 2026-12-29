@@ -21,15 +21,9 @@ internal sealed class CreateTransferCommandHandler(
         CreateTransferCommand command,
         CancellationToken cancellationToken)
     {
-        if (!user.IsAuthenticated)
+        if (await user.CheckAnonymousLimitAsync(() => transferRepository.CountAsync(new TransfersByUserSpecification(user.Id), cancellationToken)) is { } limit)
         {
-            var count = await transferRepository.CountAsync(
-                new TransfersByUserSpecification(user.Id), cancellationToken).ConfigureAwait(false);
-
-            if (count >= AuthConstants.EntityLimit)
-            {
-                return Result.Failure<int>(DomainErrors.Anonymous.LimitReached);
-            }
+            return Result.Failure<int>(limit);
         }
 
         if (command.SourceCapitalId == command.DestinationCapitalId)

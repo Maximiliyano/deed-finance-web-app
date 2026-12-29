@@ -32,6 +32,7 @@
       'icon main amount'
       '. restore restore';
     align-items: start;
+    padding: var(--space-3);
   }
 }
 
@@ -76,6 +77,7 @@
   font-size: var(--fs-sm);
   color: var(--text-light);
   overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
 .del-amount {

@@ -1,6 +1,6 @@
+using Deed.Application.Abstractions;
 using Deed.Application.Auth;
 using Deed.Application.Capitals.Commands.UpdateOrders;
-using Deed.Application.Capitals.Requests;
 using Deed.Domain.Repositories;
 using FluentAssertions;
 using NSubstitute;
@@ -25,7 +25,7 @@ public sealed class UpdateCapitalOrdersCommandHandlerTests
     public async Task Handle_Should_UpdateOrderIndexes_And_SaveChanges()
     {
         // Arrange
-        var command = new UpdateCapitalOrdersCommand(new List<CapitalOrder>
+        var command = new UpdateCapitalOrdersCommand(new List<EntityOrder>
         {
             new(1, 0),
             new(2, 1),

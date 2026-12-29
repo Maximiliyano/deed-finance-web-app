@@ -20,17 +20,11 @@ internal static class EndpointExtensions
         return services;
     }
 
-    internal static IApplicationBuilder MapEndpoints(
-        this WebApplication app,
-        RouteGroupBuilder? routeGroupBuilder = null)
+    internal static WebApplication MapEndpoints(this WebApplication app)
     {
-        IEnumerable<IEndpoint> endpoints = app.Services.GetRequiredService<IEnumerable<IEndpoint>>();
-
-        IEndpointRouteBuilder builder = routeGroupBuilder is null ? app : routeGroupBuilder;
-
-        foreach (IEndpoint endpoint in endpoints)
+        foreach (IEndpoint endpoint in app.Services.GetRequiredService<IEnumerable<IEndpoint>>())
         {
-            endpoint.MapEndpoint(builder);
+            endpoint.MapEndpoint(app);
         }
 
         return app;

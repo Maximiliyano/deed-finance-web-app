@@ -25,10 +25,7 @@ internal sealed class CancelBankHistoryCommandHandler(
 
         foreach (var connection in connections)
         {
-            connection.BackfillFrom = null;
-            connection.BackfillCursor = null;
-            connection.BackfillStartedAt = null;
-            connection.BackfillFailures = 0;
+            connection.StopBackfill();
         }
 
         if (connections.Count > 0)
