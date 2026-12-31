@@ -1,0 +1,42 @@
+{$DOMAIN::80} {
+  encode zstd gzip
+  @api path /api/* /signin-oidc /signout-callback-oidc /health /health/*
+  handle @api {
+   request_body {
+    max_size 5MB
+   }
+   reverse_proxy deed.api:8080
+  }
+
+  handle {
+   root * /srv
+
+   header {
+    X-Content-Type-Options nosniff
+    X-Frame-Options DENY
+    Referrer-Policy strict-origin-when-cross-origin
+    Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+   }
+
+   @asset {
+    path *.js *.css *.woff2 *.png *.jpg *.jpeg *.svg *.ico
+    file
+   }
+   handle @asset {
+    header Cache-Control "public, max-age=31536000"
+    file_server
+   }
+
+   @missing path *.js *.css *.woff2 *.png *.jpg *.jpeg *.svg *.ico
+   handle @missing {
+    respond 404
+   }
+
+   handle {
+    header Cache-Control no-cache
+    try_files {path} /index.html
+    file_server
+   }
+  }
+}

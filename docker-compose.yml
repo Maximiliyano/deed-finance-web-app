@@ -4,11 +4,11 @@ name: deed
 # tunnel, ports) comes from the git-ignored .env file, see .env.example.
 #
 #   docker compose up -d --build                           API + PostgreSQL + Redis
-#   docker compose --profile ui up -d --build              + nginx-served web UI
+#   docker compose --profile ui up -d --build              + web UI served by Caddy (HTTPS when DOMAIN is set)
 #   docker compose --profile backup --profile tunnel ...   + daily pg_dump and Cloudflare tunnel
 #
 # Small VM with an external PostgreSQL (DATABASE_CONNECTION in .env, API_IMAGE pulled from the registry):
-#   docker compose --profile tunnel up -d --no-deps deed.api deed.redis deed.tunnel
+#   docker compose --profile ui up -d --no-deps deed.api deed.redis deed.webui
 
 services:
   deed.api:
@@ -25,7 +25,6 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
       DatabaseConnection: ${DATABASE_CONNECTION:-Host=deed.postgres;Port=5432;Database=${POSTGRES_DB:-deed};Username=${POSTGRES_USER:-deed};Password=${POSTGRES_PASSWORD}}
-      MigrateOnStartup: ${MIGRATE_ON_STARTUP:-true}
       ConnectionStrings__Redis: deed.redis:6379
       WebUrlSettings__UIUrl: ${UI_URL:-http://localhost:4200}
       ProxySettings__Key: ${PROXY_SECRET:-}
@@ -114,7 +113,7 @@ services:
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
 
   deed.webui:
-    image: deed-webui
+    image: ${WEBUI_IMAGE:-deed-webui}
     profiles: ["ui"]
     build:
       context: ./src/WebUI
@@ -122,9 +121,18 @@ services:
     restart: unless-stopped
     depends_on:
       - deed.api
+    environment:
+      DOMAIN: ${DOMAIN:-:80}
     ports:
       - "${UI_PORT:-4200}:80"
+      - "${HTTPS_PORT:-4443}:443"
+      - "${HTTPS_PORT:-4443}:443/udp"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
 
 volumes:
   postgres-data:
   redis-data:
+  caddy-data:
+  caddy-config:
