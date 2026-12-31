@@ -7,7 +7,7 @@ name: deed
 #   docker compose --profile ui up -d --build              + web UI served by Caddy (HTTPS when DOMAIN is set)
 #   docker compose --profile backup --profile tunnel ...   + daily pg_dump and Cloudflare tunnel
 #
-# Small VM with an external PostgreSQL (DATABASE_CONNECTION in .env, API_IMAGE pulled from the registry):
+# Server with images pulled from the registry (API_IMAGE, WEBUI_IMAGE), after deed.postgres is up:
 #   docker compose --profile ui up -d --no-deps deed.api deed.redis deed.webui
 
 services:

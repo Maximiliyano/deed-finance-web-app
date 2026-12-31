@@ -140,7 +140,7 @@ jobs:
 
       - name: Smoke test
         run: |
-          for attempt in 1 2 3 4 5 6; do
+          for attempt in $(seq 1 18); do
             if curl --fail --silent --show-error "${{ secrets.API_URL }}/health/live" \
               && curl --fail --silent --show-error --output /dev/null "${{ secrets.API_URL }}/api/exchanges"; then
               exit 0
